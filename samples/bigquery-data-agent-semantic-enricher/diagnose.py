@@ -50,8 +50,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "-m",
         "--model",
-        default=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
-        help="시맨틱 메타데이터 지능형 생성용 Gemini 모델 (기본값: gemini-3.8-flash, 리전: global)",
+        default=os.getenv("GEMINI_MODEL", "gemini-4-hydrogen"),
+        help="시맨틱 메타데이터 지능형 생성용 Gemini 모델 (기본값: gemini-4-hydrogen, 리전: global)",
     )
     parser.add_argument(
         "--apply",
@@ -243,9 +243,9 @@ def generate_semantic_description_with_gemini(
     table_id: str,
     field_name: str,
     field_type: str,
-    model_name: str = "gemini-3.8-flash",
+    model_name: str = "gemini-4-hydrogen",
 ) -> str:
-    """Gemini API(gemini-3.8-flash)를 활용하여 컬럼의 표준 시맨틱 비즈니스 설명을 생성한다."""
+    """Gemini API(gemini-4-hydrogen)를 활용하여 컬럼의 표준 시맨틱 비즈니스 설명을 생성한다."""
     try:
         from google import genai
         client = genai.Client(location="global")
@@ -411,7 +411,7 @@ def inspect_live_dataset(
     location: str,
     enrich: bool,
     apply: bool,
-    model_name: str = "gemini-3.8-flash",
+    model_name: str = "gemini-4-hydrogen",
 ) -> None:
     """실제 BigQuery 환경의 데이터셋 스키마를 점검하고 보강한다."""
     try:

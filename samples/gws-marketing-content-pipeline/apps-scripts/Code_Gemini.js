@@ -98,7 +98,7 @@ function validateGeminiApiKey(apiKey) {
   if (!apiKey || !apiKey.trim()) return false;
   try {
     var baseUrl = (CONFIG && CONFIG.BASE_URL) || "https://generativelanguage.googleapis.com/v1beta/models";
-    var testModel = (CONFIG && CONFIG.GEMINI_MODEL) || "gemini-3.8-flash";
+    var testModel = (CONFIG && CONFIG.GEMINI_MODEL) || "gemini-4-hydrogen";
     var testUrl = baseUrl + "/" + testModel + ":generateContent?key=" + apiKey.trim();
     var payload = {
       contents: [{ role: "user", parts: [{ text: "ping" }] }],
@@ -176,7 +176,7 @@ function callGemini(systemInstruction, userContent, modelOverride, maxTokensOver
   if (!apiKey) {
     throw new Error("Gemini API Key가 등록되지 않았습니다. 사이드바 상단 온보딩 배너의 [API Key 등록] 버튼을 눌러 키를 입력해 주십시오.");
   }
-  var targetModel = modelOverride || CONFIG.MODEL_GENERATOR || CONFIG.GEMINI_MODEL || "gemini-3.8-flash";
+  var targetModel = modelOverride || CONFIG.MODEL_GENERATOR || CONFIG.GEMINI_MODEL || "gemini-4-hydrogen";
   var endpoint = CONFIG.BASE_URL + "/" + targetModel + ":generateContent?key=" + apiKey;
   var maxTokens = maxTokensOverride || 8192;
 
@@ -237,7 +237,7 @@ function callGeminiMultimodal(prompt, mediaBlob, modelOverride) {
   if (!apiKey) {
     throw new Error("Gemini API Key가 등록되지 않았습니다. 사이드바 상단 온보딩 배너의 [API Key 등록] 버튼을 눌러 키를 입력해 주십시오.");
   }
-  var targetModel = modelOverride || CONFIG.MODEL_GENERATOR || "gemini-3.8-flash";
+  var targetModel = modelOverride || CONFIG.MODEL_GENERATOR || "gemini-4-hydrogen";
   var endpoint = CONFIG.BASE_URL + "/" + targetModel + ":generateContent?key=" + apiKey;
 
   var mimeType = mediaBlob.getContentType();

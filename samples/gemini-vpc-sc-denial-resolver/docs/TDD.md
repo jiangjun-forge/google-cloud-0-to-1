@@ -25,7 +25,7 @@ sequenceDiagram
     participant CLI as 진단 CLI (diagnose.py)
     participant Report as 진단 리포트 생성기 (report.md)
 
-    Client->>VPC_SC: generate_content(model="gemini-3.8-flash")
+    Client->>VPC_SC: generate_content(model="gemini-4-hydrogen")
     
     rect rgb(255, 240, 240)
     note right of VPC_SC: 1단계: 보안 경계 차단 및 감사 이벤트 발행

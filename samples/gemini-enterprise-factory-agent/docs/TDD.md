@@ -10,50 +10,38 @@ All contents, designs, and code examples are subject to change, modification, or
 프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
 -->
 
-# Gemini Enterprise 자율형 사내 노코드 에이전트 팩토리 기술 상세 설계서 (TDD)
+# Gemini Enterprise 자율형 사내 노코드 에이전트 벌크 팩토리 기술 상세 설계서 (TDD)
 
-본 문서는 사내 Gemini Enterprise app 환경에서 비개발자 임직원의 자율 에이전트 제작을 지원하는 메타 에이전트 팩토리의 시스템 아키텍처, 기술 상세 설계, 인터페이스 명세 및 검증 계획을 정의한다.
+본 문서는 정적 카탈로그 없이 **실시간 GE App 사용 로그(BigQuery), 고객 제공 사내 문서/API 스펙, 실시간 웹 검색(Google Search Grounding)** 3대 소스를 입력받아 원하는 수량(`N`개)의 노코드 에이전트를 중복 없이 일괄 합성 및 배치 등록하는 벌크 팩토리의 기술 상세 설계서다.
 
 ---
 
 ## 1. 시스템 아키텍처 및 런타임 상호작용 시퀀스
 
-본 도구의 런타임 제어 및 데이터 상호작용 흐름은 아래 시퀀스 다이어그램과 같다. Cloud IAM 권한이 없는 사내 현업 임직원(Zero IAM)이 Gemini Enterprise app 대화창에서 노코드 에이전트 팩토리와 대화형 인터뷰를 진행하고 승인하면, Agent Engine 런타임의 도구가 전용 대행 서비스 계정의 토큰을 획득하여 Discovery Engine REST API를 통해 신규 커스텀 에이전트를 사내 갤러리에 자동 등록한다.
-
 ```mermaid
 sequenceDiagram
-    actor User as 사내 임직원 (Zero IAM)
-    participant Portal as Gemini Enterprise (웹 포털)
-    participant Engine as Agent Engine (AdkApp 샌드박스)
-    participant Tool as register_nocode_agent_tool
-    participant Auth as Google ADC (인라인 클로저)
-    participant DiscEng as Discovery Engine REST API
+    actor Admin as 관리자 / 현업 담당자
+    participant Factory as Bulk Factory Engine (diagnose.py / Agent Engine)
+    participant Sources as 3대 실시간 소스 (BQ Logs / Docs / Web Search)
+    participant LLM as Gemini Flash (gemini-4-hydrogen, global)
+    participant DiscEng as Discovery Engine (/r/agents)
 
-    User->>Portal: "@에이전트 팩토리, 사내 VOC 분석 에이전트 만들어 줘"
-    Portal->>Engine: 세션 쿼리 전달 (Streaming)
-    Engine->>User: 3대 핵심 요소 대화형 인터뷰 (역할, 업무 지침, 도구 연동)
-    User->>Engine: 인터뷰 답변 완료 및 생성 승인 ("응, 등록해 줘")
+    Admin->>Factory: --source logs|docs|web --count N 실행
+    Factory->>DiscEng: GET .../agents (기등록 슬러그 목록 선조회)
+    DiscEng-->>Factory: existing_slugs 반환 (중복 제거 기준)
 
-    rect rgb(240, 245, 255)
-    note right of Engine: 격리된 도구 실행 및 토큰 획득 단계
-    Engine->>Tool: execute(agent_name, prompt, tools)
-    Tool->>Auth: default_credentials.with_scopes()
-    Auth-->>Tool: Bearer Access Token 발급
-    end
+    Factory->>Sources: 소스 데이터 수집 (2.0초 타임아웃 및 PII 마스킹)
+    Sources-->>Factory: 정제된 업무 컨텍스트 반환
+    Factory->>LLM: N개 에이전트 명세 일괄 합성 (adkAgentDefinition + 3계층 슬러그)
+    LLM-->>Factory: 후보 에이전트 N건 (중복 슬러그 자동 스킵)
 
-    rect rgb(240, 255, 245)
-    note right of Tool: Discovery Engine REST API 사내 갤러리 등록
-    Tool->>DiscEng: POST /assistants/default_assistant/agents<br/>(adkAgentDefinition, displayName, instructions)
-    alt 등록 성공 (200 OK)
-        DiscEng-->>Tool: Agent Response (state=ENABLED, agent_id 반환)
-        Tool-->>Engine: ToolResult("사내 갤러리 등록 완료")
-        Engine-->>Portal: 최종 완료 카드 및 갤러리 링크 노출
-        Portal-->>User: "새 에이전트가 사내 갤러리에 등록되었습니다!"
-    else API 호출 오류 (403 / 409)
-        DiscEng-->>Tool: Error Response
-        Tool-->>Engine: ToolError("권한 부족 또는 중복 슬러그")
-        Engine-->>User: 오류 안내 및 롤백 가이드 제시
-    end
+    alt --private 미지정 (기본 즉시 노출)
+        Factory->>DiscEng: POST .../agents (scope=ALL_USERS, batch-id 라벨)
+        DiscEng-->>Factory: /r/agents 즉시 노출 및 배치 등록 완료
+        Factory-->>Admin: report.md 요약표 및 선별 비공개/회수 가이드 출력
+    else --cleanup-batch <id>
+        Factory->>DiscEng: DELETE .../agents (해당 batch-id 일괄 회수)
+        DiscEng-->>Factory: 배치 롤백 완료
     end
 ```
 
@@ -63,81 +51,57 @@ sequenceDiagram
 
 | 비즈니스 요구 사항 (BRD) | 기능적 기술 요구 사항 (FR) | 비기능적 기술 요구 사항 (NFR) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (메타 에이전트 배포 및 자유 프롬프팅) | **FR-01** (메타 에이전트 배포 및 자유 프롬프팅 지원) | **NFR-01** (무의존성 및 단일 Python 실행) | `diagnose.py` |
-| **BR-02** (14대 엔터프라이즈 에이전트 카탈로그) | **FR-02** (14대 엔터프라이즈 에이전트 카탈로그 및 선택기) | **NFR-02** (초경량 패키징 원칙) | `catalog.yaml`, `diagnose.py` |
-| **BR-03** (실시간 검색 보강) | **FR-03** (실시간 검색 기반 지침 합성) | **NFR-03** (결정론적 가상 실행 보장) | `diagnose.py` 합성 엔진 |
-| **BR-04** (무권한 대행 등록) | **FR-04** (서비스 계정 대행 등록 도구) | **NFR-01**, **NFR-02** | `diagnose.py` 배포 모듈 |
-| **BR-05** (표준 지침 규격 자동 삽입) | **FR-05** (표준 지침 및 가드레일 자동 주입) | **NFR-03** (가상 실행 및 가명 마스킹) | `diagnose.py`, `report.md` |
-| **BR-06** (표준 리소스 라벨링) | **FR-05** (표준 라벨링 주입 및 리포트) | **NFR-04** (4대 표준 라벨링 준수) | `diagnose.py` |
-| **BR-07** (선언적 레시피 및 케밥 케이스) | **FR-06** (4단계 캐스케이드 카탈로그 로더 및 검증기) | **NFR-05** (에어갭 무중단 회복 탄력성) | `catalog.yaml`, `diagnose.py` |
-| **BR-08** (오프라인 회복 탄력성) | **FR-06** (4단계 캐스케이드 카탈로그 로더 및 검증기) | **NFR-05** (에어갭 무중단 회복 탄력성) | `diagnose.py` |
-| **BR-09** (사전 슬러그/ID 전용 중복 검증) | **FR-07** (사전 슬러그/ID 전용 중복 검증 인터셉터) | **NFR-03** (결정론적 가상 실행 보장) | `diagnose.py` |
+| **BR-01** (Zero-Catalog 다중 소스 벌크 팩토리) | **FR-01** (`--source`, `--count` 벌크 오케스트레이션) | **NFR-01** (무의존성 및 단일 Python 실행) | `diagnose.py` |
+| **BR-02** (실시간 GE App Usage 로그 발굴) | **FR-02** (BigQuery 감사 로그 PII 마스킹 및 Top-N 추출) | **NFR-02** (양방향 PII 보호 및 가명화) | `diagnose.py` |
+| **BR-03** (고객 제공 소스 업무 분해) | **FR-03** (사내 문서/OpenAPI/CSV 청킹 및 분해 합성) | **NFR-01**, **NFR-03** | `diagnose.py` |
+| **BR-04** (실시간 웹 검색 즉석 벌크 합성) | **FR-04** (Google Search Grounding 업종별 N개 합성) | **NFR-04** (2.0초 타임아웃 및 폴백) | `diagnose.py` |
+| **BR-05** (기본 전사 노출 및 선별 비공개/회수) | **FR-05** (`ALL_USERS` 기본 등록, `--private` 및 `--cleanup-batch`) | **NFR-03** (결정론적 가상 실행 보장) | `diagnose.py`, `report.md` |
+| **BR-06** (표준 지침 규격 자동 삽입) | **FR-06** (5대 골든 룰 및 무학습 서약 주입) | **NFR-02** | `diagnose.py` |
+| **BR-07** (표준 리소스 라벨링 의무화) | **FR-06** (4대 표준 라벨 + `batch-id` 주입) | **NFR-01** | `diagnose.py` |
+| **BR-08** (사전 슬러그/ID 중복 제거 게이트) | **FR-07** (`/r/agents` 선조회 및 3계층 슬러그 중복 스킵) | **NFR-03** | `diagnose.py` |
+| **BR-09** (폐쇄망 및 외부 장애 회복 탄력성) | **FR-04**, **FR-08** (타임아웃 및 결정론적 폴백 시드) | **NFR-04** | `diagnose.py` |
 
 ---
 
 ## 3. 기능 기술 요구 사항 명세 (Functional Requirements)
 
-### FR-01: 메타 에이전트 배포 및 자유 프롬프팅 지원
-- 관리자 실행 시 사내 GCP 프로젝트 ID, 리전(Location), 대상 Gemini Enterprise app 인스턴스 ID, 대행 서비스 계정의 IAM 권한을 계층형 캐스케이드(CLI > `.env` > `gcloud config`)로 자동 탐지한다.
-- 대행 서비스 계정에 `roles/discoveryengine.editor` 권한이 정상 부여되어 있는지 사전 점검하고 이상 유무를 진단한다.
-- 사용자가 카탈로그 프리셋 외에 자유 프롬프트(`--prompt` 또는 번호 `0` 선택)를 인가할 경우, 자연어 지침을 기반으로 실시간 검색 및 지침 합성을 유연하게 수행한다.
-- `python diagnose.py` 기본 실행 시 실제 Gemini Enterprise app 메타데이터 등록 API를 호출하여 `@에이전트 팩토리`를 등록한다.
+### FR-01: Zero-Catalog 다중 소스 벌크 오케스트레이션 (`--source`, `--count`)
+- 정적 카탈로그 파일 의존성을 제거하고 `--source`(`logs`, `docs`, `web`) 및 `--count N`(기본값 5, 최대 50) 인자로 N개의 에이전트 명세를 단일 파이프라인에서 일괄 생성한다.
+- 공통 환경 변수(`PROJECT_ID`, `LOCATION=global`, `GE_APP_ID`, `GEMINI_MODEL=gemini-4-hydrogen`)를 계층형 폴백으로 자동 탐지한다.
 
-### FR-02: 14대 엔터프라이즈 에이전트 카탈로그 및 대화형 선택기
-- 사내 실무(인사/조직, 복리후생, KPI 평가, 경비 전표 사전 검토, 연말정산 상담, 표준 계약서 검토, 직무 교육/역량 안내, IT 헬프데스크, 시설 예약, 제안서 작성, VOC 분류, 회의록 요약, 보도자료 작성, 구매/협력사 관리 등)에 특화된 14대 엔터프라이즈 에이전트 카탈로그(`catalog.yaml`)를 제공한다.
-- 터미널 실행(`sys.stdin.isatty()`) 시 대화형 번호 선택기(`[0] 자유 프롬프트 직접 입력`, `[1] ... [2] ...`)를 렌더링하여 비개발자도 엔터 입력만으로 즉시 시나리오를 선택할 수 있도록 지원한다.
-- 비대화형 환경이나 스크립트 실행 시 `--chip`, `--catalog`, 또는 `--prompt` 인자로 직접 지정할 수 있도록 지원한다.
-- 모든 에이전트는 Gemini Enterprise app 대화창에서 골뱅이 멘션(`@<slug>`)으로 즉시 호출할 수 있도록 핸들을 표준 매핑한다.
+### FR-02: 실시간 GE App Usage 로그 기반 Top-N 추출 (`--source=logs`)
+- BigQuery 감사 로그 테이블(`BQ_LOG_TABLE` 또는 `cloudaudit_googleapis_com_data_access`)에서 최근 30일 사용자 질의를 조회한다.
+- 주민등록번호, 계좌번호, 휴대전화, 이메일 등 PII를 인라인 마스킹한 뒤 빈출 업무 패턴 Top-N을 군집화하여 에이전트 후보로 변환한다.
 
-### FR-03: 실시간 Google Search Grounding 기반 지침 합성
-- 선택된 칩이나 사용자 입력 프롬프트를 시드(Seed)로 하여, 실시간 Google Search를 통해 해당 업무 영역의 최신 규정, 업계 모범 실무 절차, 필수 확인 항목을 수집한다.
-- 수집된 정보를 바탕으로 Gemini 모델이 아래 5대 골든 프롬프트 규격으로 시스템 지침(Instructions)을 합성한다:
-  1. `Role & Identity`: 업무 페르소나 및 책임 범위
-  2. `Standard Workflow`: 실시간 검색으로 보강된 단계별 표준 작업 절차
-  3. `Enterprise Guardrails`: 개인 식별 정보 보호 및 사실 기반 검증 수칙
-  4. `Fallback Rules`: 정보 부족 또는 권한 외 요청 시 담당 부서 안내 절차
-  5. `Starter Prompts`: Gemini Enterprise app 진입 시 표시될 4가지 대표 추천 질문
+### FR-03: 고객 제공 소스 업무 분해 합성 (`--source=docs`)
+- `--input-path`로 전달된 로컬 파일 또는 디렉터리(`*.md`, `*.txt`, `*.json`, `*.yaml`, `*.csv`)를 읽어 독립 업무 단위로 분해하고 N개의 에이전트를 합성한다.
 
-### FR-04: 대행 서비스 계정(Delegated Service Account) 등록 도구 정의
-- 메타 에이전트가 Gemini Enterprise app 내부에서 호출할 에이전트 등록 도구(Tool Definition)의 JSON 스키마를 생성한다.
-- 도구 실행 시 일반 임직원의 계정이 아닌 전용 서비스 계정(`ge-agent-factory-sa`)의 자격 증명으로 Discovery Engine / Agent API를 호출하여 대상 에이전트를 등록한다.
-- 등록된 에이전트의 공개 범위를 기본적으로 `Private`(작성자 개인 및 소속 팀 전용)으로 지정하여 무분별한 전사 노출을 차단한다.
+### FR-04: 실시간 웹 검색 기반 업종별 즉석 벌크 합성 (`--source=web`)
+- `--topic`(예: `"국내 이커머스 셀러 지원 및 정산"`)을 입력받아 Gemini Flash (`gemini-4-hydrogen`, `global`)와 Google Search Grounding을 결합해 최신 업계 표준 에이전트 N개를 즉석 생성한다.
 
-### FR-05: 엔터프라이즈 가드레일 강제 주입 및 마크다운 리포트 자동 생성
-- 생성되는 모든 에이전트의 지침서에 구글 무학습(No-Training), 인적 검토 배제, 사내 기밀 정보 보호 가드레일을 시스템 수준에서 강제 삽입한다.
-- 진단 및 생성 완료 시 생성된 에이전트의 전체 명세, 지침서 본문, 권장 스타터 질문, Gemini Enterprise app 접속 딥링크를 포함하는 `report.md`를 자동으로 생성 및 덮어쓴다.
+### FR-05: 기본 전사 노출(`ALL_USERS`) 및 선별 비공개/회수(`--private`, `--cleanup-batch`)
+- 기본 실행 시 생성된 에이전트를 `/r/agents`에 `ALL_USERS`로 즉시 노출해 요청자가 바로 확인·호출할 수 있게 하며(`--private`로 비공개 생성 선택 가능), 고유 `batch-id`(`bulk-YYYYMMDD-HHMMSS`)를 부여한다.
+- 일반 임직원(Zero IAM)이 호출하므로 전용 대행 서비스 계정에는 수퍼 권한 대신 최소 권한(`roles/discoveryengine.editor`)만 부여한다.
+- 관리자 검토 후 불필요한 항목만 `PRIVATE`으로 내리거나 `--cleanup-batch <id>`로 해당 배치 전체를 안전하게 회수한다.
 
-### FR-06: 4단계 캐스케이드 카탈로그 로더 및 케밥 케이스 슬러그 검증
-- 외부 선언적 카탈로그 파일(`catalog.yaml`)을 파싱하여 동적으로 에이전트 목록을 적재한다.
-- 4단계 캐스케이드 로딩 순서를 보장한다:
-  1. CLI 인자(`--catalog <path>`)
-  2. 로컬 작업 디렉터리 파일(`samples/gemini-enterprise-factory-agent/catalog.yaml`)
-  3. 사내 원격 URL(네트워크 통신 시 소켓 타임아웃 2.0초 강제)
-  4. 내장 결정론적 하드코딩 폴백 시드(무인터넷 환경 대응)
-- 적재된 모든 에이전트의 슬러그가 정규식 `^[a-z0-9]+(-[a-z0-9]+)*$`을 충족하는 3단계 소문자 케밥 케이스(kebab-case)인지 엄격히 검증한다.
+### FR-06: 표준 지침 규격 및 4대 표준 라벨 주입
+- 모든 에이전트 지침에 무학습(No-Training), PII 마스킹, 환각 방지 폴백 원칙을 자동 삽입한다.
+- 리소스 생성 시 `managed-by=google-cloud-0-to-1,scenario=gemini-enterprise-factory-agent,env=sample,created-by=customer-engineer` 4대 표준 라벨을 부여한다.
 
-### FR-07: 사전 슬러그/ID 전용 중복 검증 인터셉터
-- 신규 에이전트 등록 요청 시 기등록된 에이전트와의 시스템 고유 슬러그(`slug`, 케밥 케이스 ID) 일치 여부를 사전에 가로채어 검증한다.
-- 자연어 디스플레이 이름의 부분 매칭이나 퍼지 일치는 오탐(False Positive)을 유발하여 유사한 업무 목적의 신규 에이전트 생성을 가로막으므로 전면 배제하고, 오로지 고유 식별자인 영문 슬러그(ID)가 정확히 일치할 때만 중복으로 차단한다.
-- 클라우드 대화형 런타임(GE App) 0단계 사전 검증 도구(`check_agent_duplicate_tool(slug: str)`):
-  - 사용자가 특정 업무나 칩을 선택하면 1단계 인터뷰를 시작하기 전에 해당 업무의 고유 슬러그를 도출하여 Discovery Engine API로 기등록 에이전트 목록의 슬러그 태그(`[Slug: ...]`) 및 디스플레이 명칭을 스캔한다.
-  - 기등록 슬러그(중복) 발견 시 1~4단계 인터뷰를 일절 진행하지 않고, 즉시 첫 턴에서 사내 갤러리(/r/agents) 링크와 함께 이미 해당 슬러그 ID로 등록되어 활성화되어 있음을 알리고 기존 에이전트 대화 또는 설정을 업데이트할 것인지 안내한다.
-  - 신규 슬러그일 때만 1단계(목적 파악) 인터뷰로 진입하여 불필요한 대화 낭비를 최소화한다.
+### FR-07: 사전 슬러그/ID 중복 제거 게이트
+- 벌크 합성 전 `/r/agents` 기등록 슬러그 목록을 선조회하고, 3계층 소문자 케밥 케이스(`^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+$`)가 일치하는 후보는 자동 스킵한다.
+
+### FR-08: 폐쇄망 및 외부 장애 회복 탄력성
+- 외부 네트워크 및 API 호출에 2.0초 소켓 타임아웃을 강제하고, `--dry-run` 또는 오프라인 장애 시 결정론적 모의 합성 시드로 중단 없이 `report.md`를 생성한다.
 
 ---
 
 ## 4. 비기능 기술 요구 사항 명세 (Non-Functional Requirements)
 
-### NFR-01: 무의존성 및 순수 Python 단일 실행 원칙
-- 외부 쉘 스크립트나 무거운 웹 프레임워크(FastAPI 등)에 의존하지 않고, 순수 Python 단일 파일(`python diagnose.py`)로 자립 실행이 가능해야 한다.
-- 크로스 플랫폼(Linux, macOS, Windows) 호환성을 지원한다.
-
-### NFR-02: 초경량 패키징 및 단일 디렉터리 완결성
-- 1,750개에 달하는 외부 정적 데이터셋 의존을 전면 배제하고, 수 KB 수준의 내장 칩 메타데이터와 실시간 검색 결합으로 전체 프로젝트 파일 크기를 수십 KB 수준으로 초경량화한다.
-
-### NFR-03: 결정론적 가상 실행(--dry-run) 및 사내 식별 정보 마스킹
-- `--dry-run` 모드 실행 시 실제 GCP API 호출 및 인터넷 검색 없이도 내장된 결정론적 모의 엔진을 통해 메모리 상에서 신속하게 정상 동작을 스모크 테스트할 수 있어야 한다.
-- 가상 실행 시 사내 프로젝트 ID나 실제 환경 정보의 유출을 방지하기 위해 가명(`sample-project-id`, `sample-ge-app-id`)을 철저히 적용한다.
+- **NFR-01 (순수 Python 단일 실행)**: `python diagnose.py` 단일 명령으로 Linux/macOS/Windows에서 동작한다.
+- **NFR-02 (양방향 PII 보호)**: 로그 수집 단계와 에이전트 지침 모두에서 개인 식별 정보를 마스킹한다.
+- **NFR-03 (결정론적 가상 실행)**: `--dry-run` 모드에서는 `sample-project-id` 가명을 사용해 외부 API 호출 없이 N개 벌크 합성을 시뮬레이션한다.
+- **NFR-04 (타임아웃 방어)**: 모든 외부 엔드포인트 호출에 2.0초~10.0초 타임아웃을 적용해 프로세스 멈춤(Hang)을 방지한다.
 
 ### NFR-04: 사내 거버넌스 4대 필수 표준 라벨링 준수
 - 사내 거버넌스, FinOps 비용 배분 및 미정리 자원 자동 추적을 위해, 생성되는 모든 에이전트 매니페스트 및 관련 클라우드 리소스에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-factory-agent`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입한다.

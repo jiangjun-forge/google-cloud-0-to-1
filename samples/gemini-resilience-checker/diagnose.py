@@ -136,7 +136,7 @@ def generate_with_retry(client, model_id, prompt):
 # 2. 주 모델(Gemini Flash) 일시 장애 시 대체 안정화 모델로 자동 우회
 def generate_with_fallback(client, prompt):
   try:
-    return generate_with_retry(client, 'gemini-3.8-flash', prompt)
+    return generate_with_retry(client, 'gemini-4-hydrogen', prompt)
   except Exception as e:
     print(f'[안내] 주 모델 호출 실패로 폴백 모델로 즉시 우회한다: {e}')
     return generate_with_retry(client, 'gemini-3.5-flash', prompt)
@@ -206,7 +206,7 @@ def generate_with_retry(client, model_id, prompt):
 # 2. 주 모델(Gemini Flash) 일시 장애 시 대체 안정화 모델로 자동 우회
 def generate_with_fallback(client, prompt):
   try:
-    return generate_with_retry(client, 'gemini-3.8-flash', prompt)
+    return generate_with_retry(client, 'gemini-4-hydrogen', prompt)
   except Exception as e:
     print(f'[안내] 주 모델 호출 실패로 폴백 모델로 즉시 우회한다: {{e}}')
     return generate_with_retry(client, 'gemini-3.5-flash', prompt)

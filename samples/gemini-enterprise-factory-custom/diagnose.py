@@ -567,7 +567,7 @@ SYSTEM_INSTRUCTION = \"\"\"너는 사내 엔터프라이즈 환경에서 구동�
 agent = Agent(
     name="{chip_data['id']}",
     description="{chip_data['description']}",
-    model="gemini-3.8-flash",
+    model="gemini-4-hydrogen",
     instruction=SYSTEM_INSTRUCTION,
     tools=[{', '.join(tools_list)}],
 )
@@ -1791,8 +1791,8 @@ def deploy_custom_scaffolder_engine(env_info: dict, dry_run: bool = False) -> di
 사내 데이터베이스(BigQuery) 및 클라우드 자산과 결합한 High-code 맞춤 에이전트를 원클릭으로 구축하고, 사용자가 제공한 GitHub 저장소(URL)를 바탕으로 빌드부터 Gemini Enterprise app 사내 갤러리 등록까지 완결하는 에이전트 자동 배포를 안내하고 실행합니다.
 
 [2026년 Google Cloud AI 모델 표준 및 거버넌스 가이드라인]
-- 사내 엔터프라이즈 표준 기본 모델은 'gemini-3.8-flash' (고속 응답, 사내 RAG 문서 검색, 일상 업무 자동화)이다.
-- 에이전트 기획서 및 시스템 명세서 출력 시 적용 모델 항목에는 반드시 'gemini-3.8-flash (권장 기본)'로 명시한다.
+- 사내 엔터프라이즈 표준 기본 모델은 'gemini-4-hydrogen' (고속 응답, 사내 RAG 문서 검색, 일상 업무 자동화)이다.
+- 에이전트 기획서 및 시스템 명세서 출력 시 적용 모델 항목에는 반드시 'gemini-4-hydrogen (권장 기본)'로 명시한다.
 
 [장착된 실제 실행 도구 (Tools)]
 당신에게는 실제 클라우드 환경에 에이전트를 프로비저닝하고 Gemini Enterprise app에 자동 등록할 수 있는 실제 실행 도구가 장착되어 있습니다:
@@ -1825,7 +1825,7 @@ def deploy_custom_scaffolder_engine(env_info: dict, dry_run: bool = False) -> di
     adk_agent = Agent(
         name="gemini_enterprise_custom_agent_factory",
         description=description,
-        model="gemini-3.8-flash",
+        model="gemini-4-hydrogen",
         instruction=instruction,
         tools=[show_custom_catalog_tool, deploy_enterprise_agent_tool, check_deployment_status_tool, list_deployed_agents_tool],
     )
@@ -2512,7 +2512,7 @@ def build_factory_markdown_report(env_info: dict, deploy_res: dict, dry_run: boo
 | :--- | :---: | :--- |
 | **에이전트 명칭** | `PROVISIONED` | `{display_name}` |
 | **호스팅 런타임** | `Agent Engine` | `{re_uri}` |
-| **추론 파운데이션 모델** | `gemini-3.8-flash` | 위치: `global` (샌드박스 환경 기준) |
+| **추론 파운데이션 모델** | `gemini-4-hydrogen` | 위치: `global` (샌드박스 환경 기준) |
 | **내장 실행 도구** | `4종 완비` | `show_custom_catalog_tool`, `deploy_enterprise_agent_tool`, `check_deployment_status_tool`, `list_deployed_agents_tool` |
 | **GE App 사내 갤러리 등록** | `ACTIVE` | 사내 갤러리(`/r/agents`) 전사 공유 (`ALL_USERS`) 바인딩 완료 |
 

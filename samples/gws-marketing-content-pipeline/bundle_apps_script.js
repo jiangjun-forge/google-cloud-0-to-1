@@ -30,10 +30,10 @@ var CONFIG = {
   // Google AI Studio 엔드포인트 및 태스크별 최적 모델 지정 (As of 2026-10-15)
   // 단일 모델에 의존하지 않고 작업별 특성(속도, 이미지, 영상, 추론)에 맞추어 검증된 모델을 취사선택함
   BASE_URL: "https://generativelanguage.googleapis.com/v1beta/models",
-  GEMINI_MODEL: "gemini-3.8-flash",
-  MODEL_GENERATOR: "gemini-3.8-flash", // 콘텐츠 발상 및 멀티모달 소재 생성 모델
-  MODEL_JUDGE: "gemini-3.8-flash", // AI 페르소나 다면 평가 및 가드레일 판정 모델
-  MODEL_COPILOT: "gemini-3.8-flash", // AI 코파일럿 대화 및 상황 인지 고속 반응 모델 (Gemini Flash)
+  GEMINI_MODEL: "gemini-4-hydrogen",
+  MODEL_GENERATOR: "gemini-4-hydrogen", // 콘텐츠 발상 및 멀티모달 소재 생성 모델
+  MODEL_JUDGE: "gemini-4-hydrogen", // AI 페르소나 다면 평가 및 가드레일 판정 모델
+  MODEL_COPILOT: "gemini-4-hydrogen", // AI 코파일럿 대화 및 상황 인지 고속 반응 모델 (Gemini Flash)
   IMAGE_MODEL_NAME: "gemini-nano-banana-2.1", // 광고 소재 비주얼 이미지 생성 최신 공식 GA 모델 (Nano Banana 2.1)
   VIDEO_MODEL_NAME: "veo-3.1-fast-generate-preview", // 모바일 숏폼 영상 생성 25초 모델 (Veo 3.1 Fast)
   EMBEDDING_MODEL: "gemini-embedding-001", // 한국어 및 다국어 통합 MRL 지원 텍스트 임베딩 모델
@@ -247,7 +247,7 @@ function validateGeminiApiKey(apiKey) {
   if (!apiKey || !apiKey.trim()) return false;
   try {
     var baseUrl = (CONFIG && CONFIG.BASE_URL) || "https://generativelanguage.googleapis.com/v1beta/models";
-    var testModel = (CONFIG && CONFIG.GEMINI_MODEL) || "gemini-3.8-flash";
+    var testModel = (CONFIG && CONFIG.GEMINI_MODEL) || "gemini-4-hydrogen";
     var testUrl = baseUrl + "/" + testModel + ":generateContent?key=" + apiKey.trim();
     var payload = {
       contents: [{ role: "user", parts: [{ text: "ping" }] }],
@@ -325,7 +325,7 @@ function callGemini(systemInstruction, userContent, modelOverride, maxTokensOver
   if (!apiKey) {
     throw new Error("Gemini API Key가 등록되지 않았습니다. 사이드바 상단 온보딩 배너의 [API Key 등록] 버튼을 눌러 키를 입력해 주십시오.");
   }
-  var targetModel = modelOverride || CONFIG.MODEL_GENERATOR || CONFIG.GEMINI_MODEL || "gemini-3.8-flash";
+  var targetModel = modelOverride || CONFIG.MODEL_GENERATOR || CONFIG.GEMINI_MODEL || "gemini-4-hydrogen";
   var endpoint = CONFIG.BASE_URL + "/" + targetModel + ":generateContent?key=" + apiKey;
   var maxTokens = maxTokensOverride || 8192;
 
@@ -386,7 +386,7 @@ function callGeminiMultimodal(prompt, mediaBlob, modelOverride) {
   if (!apiKey) {
     throw new Error("Gemini API Key가 등록되지 않았습니다. 사이드바 상단 온보딩 배너의 [API Key 등록] 버튼을 눌러 키를 입력해 주십시오.");
   }
-  var targetModel = modelOverride || CONFIG.MODEL_GENERATOR || "gemini-3.8-flash";
+  var targetModel = modelOverride || CONFIG.MODEL_GENERATOR || "gemini-4-hydrogen";
   var endpoint = CONFIG.BASE_URL + "/" + targetModel + ":generateContent?key=" + apiKey;
 
   var mimeType = mediaBlob.getContentType();
@@ -4941,7 +4941,7 @@ function askPipelineAssistant(userMessage) {
     "}";
 
   try {
-    var copilotModel = (CONFIG && CONFIG.MODEL_COPILOT) || "gemini-3.8-flash";
+    var copilotModel = (CONFIG && CONFIG.MODEL_COPILOT) || "gemini-4-hydrogen";
     var rawResponse = callGemini(systemInstruction, userMessage.trim(), copilotModel, 1024);
     var cleanJson = (rawResponse || "").trim();
     if (cleanJson.indexOf("```json") !== -1) {

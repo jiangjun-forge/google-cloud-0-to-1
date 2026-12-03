@@ -14,9 +14,9 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# Gemini Enterprise In-Chat Factory: 어드민 및 거버넌스 모듈 (gemini-enterprise-factory-admin)
+# Gemini Enterprise In-Chat Factory: 어드민 및 배치 거버넌스 모듈 (gemini-enterprise-factory-admin)
 
-사내 IT 어드민과 운영 담당자가 Gemini Enterprise app 채팅창에서 사내 등록 에이전트 및 데이터 저장소(Data Store) 현황 조회, 테스트 에이전트 일괄 상태 변경/공유 범위 조정, BigQuery 감사 로그 분석 쿼리 및 로그 싱크 구성을 자연어로 즉시 처리하는 사내 어드민 전담 에이전트 배포 모듈이다. (As of 2026-11-10)
+사내 IT 어드민과 운영 담당자가 Gemini Enterprise app의 **벌크 배치(`batch-id`) 일괄 검증·승격(`ALL_USERS`)·회수, 실시간 커넥터 동기화/ACL 헬스체크, 30/60일 미사용 ROI 감사 및 BigQuery 사용량 텔레메트리 분석**을 통합 수행하는 어드민 전담 거버넌스 모듈이다. (As of 2026-12-03)
 
 ---
 

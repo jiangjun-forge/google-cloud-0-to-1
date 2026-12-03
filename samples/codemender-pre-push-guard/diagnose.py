@@ -21,7 +21,7 @@ STANDARD_LABELS = (
     f"managed-by=google-cloud-0-to-1,scenario={SCENARIO_SLUG},"
     "env=sample,created-by=customer-engineer"
 )
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-4-hydrogen"
 DEFAULT_LOCATION = "global"
 DEFAULT_FAIL_ON = "CRITICAL,HIGH"
 

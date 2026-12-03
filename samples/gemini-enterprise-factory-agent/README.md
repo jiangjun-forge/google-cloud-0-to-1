@@ -14,9 +14,10 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# Gemini Enterprise In-Chat Factory: 노코드 에이전트 팩토리 모듈 (gemini-enterprise-factory-agent)
+# Gemini Enterprise In-Chat Factory: 노코드 에이전트 벌크 팩토리 모듈 (gemini-enterprise-factory-agent)
 
-`Gemini Enterprise In-Chat Factory`의 5대 핵심 모듈 중 노코드 에이전트 생성을 담당하는 도구로, Gemini Enterprise app 환경에서 비개발자 임직원이 복잡한 클라우드 콘솔이나 IAM 권한 없이도 웹 대화창 내에서 14대 엔터프라이즈 카탈로그 추천 칩 선택과 실시간 검색 그라운딩을 통해 사내 승인된 노코드(No-code) 에이전트를 자율 생성하고 전용 대행 서비스 계정으로 안전하게 등록하는 자율형 사내 에이전트 팩토리 모듈이다. (As of 2026-11-07)
+`Gemini Enterprise In-Chat Factory`의 노코드 에이전트 벌크 생성 모듈이다.
+정적 카탈로그나 단건 대화형 입력에 의존하지 않고, **실시간 GE App 사용 로그(BigQuery), 고객 제공 사내 문서/API 스펙, 실시간 웹 검색(Google Search Grounding)** 3대 소스에서 원하는 수량(`N`개)의 노코드 에이전트를 중복 없이 일괄 합성하여 즉시 노출(`ALL_USERS`, 선택 시 `--private`) 배치로 등록한다. (As of 2026-12-03)
 
 ---
 

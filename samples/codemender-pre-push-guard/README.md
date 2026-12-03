@@ -52,7 +52,7 @@ python diagnose.py
 CodeMender Git 푸시 사전 보안 검수 가드레일 (codemender-pre-push-guard)
 ========================================================================
 [*] 대상 프로젝트 : sample-project-id (global)
-[*] 스캔 모델     : gemini-3.8-flash
+[*] 스캔 모델     : gemini-4-hydrogen
 [*] 차단 임계치   : CRITICAL,HIGH
 [*] 실행 모드     : 가상 실행 (--dry-run)
 
@@ -61,7 +61,7 @@ CodeMender Git 푸시 사전 보안 검수 가드레일 (codemender-pre-push-gua
 ------------------------------------------------------------------------
   [PASS] 1. CodeMender CLI 설치: cm version 0.23.0 (모의 시뮬레이션)
   [PASS] 2. cm health 인증 및 인가: Endpoint https://aiplatform.googleapis.com (global) | Project sample-project-id -> HEALTHY
-  [PASS] 3. Git pre-push 훅 구성: cm find . --diff --quick -y --plain --fail-on=CRITICAL,HIGH --model=gemini-3.8-flash (차단 정책 활성)
+  [PASS] 3. Git pre-push 훅 구성: cm find . --diff --quick -y --plain --fail-on=CRITICAL,HIGH --model=gemini-4-hydrogen (차단 정책 활성)
   [PASS] 4. 모의 취약점 차단 시뮬레이션: CRITICAL/HIGH 0건 검출 -> 푸시 허용 (0건 누출)
 ------------------------------------------------------------------------
 [완료] 상세 진단 리포트가 저장되었다: report.md
@@ -109,7 +109,7 @@ python diagnose.py --install-hook
 ```
 2. **사전 보안 검수 수동 실행 (푸시 전 변경 파일 점검)**:
 ```bash
-cm find . --diff --quick -y --plain --fail-on=CRITICAL,HIGH --model=gemini-3.8-flash
+cm find . --diff --quick -y --plain --fail-on=CRITICAL,HIGH --model=gemini-4-hydrogen
 ```
 3. **사내 거버넌스 4대 표준 리소스 라벨링**:
 ```bash

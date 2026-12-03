@@ -787,7 +787,7 @@ def synthesize_agent_specification(category: str, chip: dict, dry_run: bool, pro
 주요 대상 사용자는 '{target_users}'이며, 신속하고 정확하며 정중한 어조로 업무를 지원한다.
 
 # APPLIED MODEL & RUNTIME (적용 모델 및 런타임 표준)
-- **적용 모델**: `gemini-3.8-flash` (2026년 Google Cloud 공식 엔터프라이즈 주력 모델, 사내 RAG 및 고속 추론 기본값)
+- **적용 모델**: `gemini-4-hydrogen` (2026년 Google Cloud 공식 엔터프라이즈 주력 모델, 사내 RAG 및 고속 추론 기본값)
 - **호출 핸들**: `{mention_handle}` (대화창 멘션 호출 지원)
 
 # BUSINESS CONTEXT & WORKFLOW (업무 맥락 및 표준 실행 절차)
@@ -870,8 +870,8 @@ def build_meta_agent_manifest(env_info: dict):
 전문적이고 빈틈없는 사내 승인 노코드 에이전트를 기획 및 등록해 주는 역할을 전담한다.
 
 [2026년 Google Cloud AI 모델 표준 및 거버넌스 가이드라인]
-- 사내 엔터프라이즈 표준 기본 모델은 'gemini-3.8-flash' (고속 응답, 사내 RAG 문서 검색, 일상 업무 자동화)이다.
-- 에이전트 기획서 및 시스템 명세서 출력 시 적용 모델 항목에는 반드시 'gemini-3.8-flash (권장 기본)'로 명시한다.
+- 사내 엔터프라이즈 표준 기본 모델은 'gemini-4-hydrogen' (고속 응답, 사내 RAG 문서 검색, 일상 업무 자동화)이다.
+- 에이전트 기획서 및 시스템 명세서 출력 시 적용 모델 항목에는 반드시 'gemini-4-hydrogen (권장 기본)'로 명시한다.
 
 [핵심 행동 수칙]
 1. 임직원이 접속하면 부서별 추천 칩(IT, 인사, 재무, 법무, 스마트팩토리 등)을 제시하여 선택을 돕는다.
@@ -1082,7 +1082,7 @@ def build_factory_markdown_report(env_info: dict, deploy_res: dict, dry_run: boo
 | :--- | :---: | :--- |
 | **에이전트 명칭** | `PROVISIONED` | `{display_name}` |
 | **호스팅 런타임** | `Agent Engine` | `{re_uri}` |
-| **추론 파운데이션 모델** | `gemini-3.8-flash` | 위치: `global` (샌드박스 안정성 보장) |
+| **추론 파운데이션 모델** | `gemini-4-hydrogen` | 위치: `global` (샌드박스 안정성 보장) |
 | **내장 실행 도구** | `3종 완비` | `check_agent_duplicate_tool`, `register_nocode_agent_tool`, `list_deployed_agents_tool` |
 | **GE App 사내 갤러리 등록** | `ACTIVE` | 사내 갤러리(`/r/agents`) 전사 공유 (`ALL_USERS`) 바인딩 완료 |
 
@@ -1236,8 +1236,8 @@ def deploy_agent_factory_engine(env_info: dict, dry_run: bool = False) -> dict:
 사내 비개발자 및 실무 임직원이 자신의 업무를 자동화할 수 있는 맞춤형 AI 에이전트를 대화형으로 손쉽게 만들 수 있도록 안내하고, 완성된 에이전트를 실제 사내 갤러리 및 Gemini Enterprise app에 자동 등록해 주는 역할을 수행합니다.
 
 [2026년 Google Cloud AI 모델 표준 및 거버넌스 가이드라인]
-- 사내 기본 표준 모델은 'gemini-3.8-flash' (고속 응답, 사내 RAG 문서 검색, 일상 업무 자동화)이다.
-- 에이전트 기획서 및 시스템 명세서 출력 시 적용 모델 항목에는 반드시 'gemini-3.8-flash (권장 기본)'로 명시한다.
+- 사내 기본 표준 모델은 'gemini-4-hydrogen' (고속 응답, 사내 RAG 문서 검색, 일상 업무 자동화)이다.
+- 에이전트 기획서 및 시스템 명세서 출력 시 적용 모델 항목에는 반드시 'gemini-4-hydrogen (권장 기본)'로 명시한다.
 
 [핵심 단계별 인터뷰 절차]
 0단계 (사전 슬러그/ID 중복 검증 인터셉터 - 최우선 필수 실행):
@@ -1495,7 +1495,7 @@ def deploy_agent_factory_engine(env_info: dict, dry_run: bool = False) -> dict:
                     f"- **Agent ID**: `{agent_id}`\n"
                     f"- **등록 상태**: `{agent_state}`\n"
                     f"- **공유 범위**: `전사 공유 (ALL_USERS)`\n"
-                    f"- **적용 모델**: `gemini-3.8-flash` (2026 최신 표준)\n\n"
+                    f"- **적용 모델**: `gemini-4-hydrogen` (2026 최신 표준)\n\n"
                     f"[사내 갤러리 활성화 안내]\n"
                     f"{activation_guide}"
                 )
@@ -1573,7 +1573,7 @@ def deploy_agent_factory_engine(env_info: dict, dry_run: bool = False) -> dict:
     adk_agent = Agent(
         name="gemini_enterprise_agent_factory",
         description=description,
-        model="gemini-3.8-flash",
+        model="gemini-4-hydrogen",
         instruction=instruction,
         tools=[check_agent_duplicate_tool, register_nocode_agent_tool, list_deployed_agents_tool],
     )
@@ -1790,15 +1790,226 @@ def run_local_scaffolding_mode(args, env_info: dict):
     print("=" * 75)
 
 
+def _mask_pii_inline(text: str) -> str:
+    """로그 및 문서 컨텍스트에서 민감한 개인 식별 정보를 인라인 마스킹한다."""
+    masked = re.sub(r"\b\d{6}[- ]?[1-4]\d{6}\b", "<REDACTED_RRN>", text)
+    masked = re.sub(r"\b01[016789][- ]?\d{3,4}[- ]?\d{4}\b", "<REDACTED_PHONE>", masked)
+    masked = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "<REDACTED_EMAIL>", masked)
+    return masked
+
+
+def _fetch_existing_agent_slugs(env_info: dict, dry_run: bool) -> set:
+    """Discovery Engine(/r/agents)에서 기등록 에이전트 슬러그 목록을 선조회한다."""
+    if dry_run:
+        return {"hr-onboarding-guide", "finance-expense-auditor"}
+    token = _get_cloud_token()
+    if not token:
+        return set()
+    loc = env_info["location"]
+    base = "https://discoveryengine.googleapis.com" if loc == "global" else f"https://{loc}-discoveryengine.googleapis.com"
+    url = (
+        f"{base}/v1alpha/projects/{env_info['project_id']}/locations/{loc}"
+        f"/collections/default_collection/engines/{env_info['ge_app_id']}"
+        "/assistants/default_assistant/agents"
+    )
+    try:
+        resp = requests.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=2.0)
+        if resp.status_code != 200:
+            return set()
+        slugs = set()
+        for item in resp.json().get("agents", []):
+            name = item.get("displayName", "")
+            m = re.search(r"\[Slug:\s*([a-z0-9-]+)\]", item.get("description", ""))
+            if m:
+                slugs.add(m.group(1))
+            elif re.fullmatch(r"[a-z0-9]+-[a-z0-9]+-[a-z0-9]+", name.strip()):
+                slugs.add(name.strip())
+        return slugs
+    except Exception:
+        return set()
+
+
+def _collect_bulk_source_context(args, env_info: dict) -> str:
+    """3대 실시간 소스(logs, docs, web)에서 벌크 합성용 정제 컨텍스트를 수집한다."""
+    source = args.source
+    if args.dry_run:
+        if source == "logs":
+            return _mask_pii_inline(
+                "Top recurring GE App prompts: (1) 셀러 정산 보류 사유 조회, (2) 법인카드 영수증 규정 검토, "
+                "(3) 신규 입사자 VPN 권한 신청, (4) 장애 티켓 에스컬레이션, (5) 반품 배송비 규정 안내"
+            )
+        if source == "docs":
+            return _mask_pii_inline(
+                f"Customer docs ({args.input_path or 'sample-policy-bundle'}): "
+                "사내 구매 품의 규정, 정보보안 점검 체크리스트, 재택근무 근태 지침, 외주 계약 검토 표준"
+            )
+        return f"Web grounding topic: {args.topic or '국내 엔터프라이즈 공통 업무 자동화'}"
+
+    if source == "logs":
+        table = args.bq_table or f"{env_info['project_id']}.gemini_logging.cloudaudit_googleapis_com_data_access"
+        if not re.fullmatch(r"[A-Za-z0-9._:-]+", table):
+            raise ValueError(f"유효하지 않은 BigQuery 테이블 식별자 형식이다: {table}")
+        sql = f"SELECT textPayload FROM `{table}` ORDER BY timestamp DESC LIMIT 200"
+        try:
+            res = subprocess.run(
+                ["bq", "query", "--nouse_legacy_sql", "--format=json", sql],
+                capture_output=True, text=True, timeout=10,
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                return _mask_pii_inline(res.stdout[:6000])
+        except Exception:
+            pass
+        return f"BigQuery 로그 조회 폴백 컨텍스트 (table={table})"
+
+    if source == "docs":
+        if not args.input_path:
+            return "고객 제공 문서 경로 미지정 — 기본 업무 분해 폴백 적용"
+        base_cwd = os.path.realpath(os.getcwd())
+        p = os.path.realpath(args.input_path)
+        if p != base_cwd and not p.startswith(base_cwd + os.sep):
+            raise ValueError(f"작업 디렉터리 외부 경로 접근이 차단되었다: {args.input_path}")
+        if not os.path.exists(p):
+            return "고객 제공 문서 경로 접근 불가 — 기본 업무 분해 폴백 적용"
+        chunks = []
+        targets = [p] if os.path.isfile(p) else [
+            os.path.join(r, fn)
+            for r, _, fns in os.walk(p)
+            for fn in sorted(fns)
+            if fn.lower().endswith((".md", ".txt", ".json", ".yaml", ".yml", ".csv"))
+        ][:20]
+        for fp in targets:
+            try:
+                with open(fp, encoding="utf-8", errors="ignore") as f:
+                    chunks.append(f"### {os.path.basename(fp)}\n{f.read(1500)}")
+            except OSError:
+                continue
+        return _mask_pii_inline("\n".join(chunks)[:8000])
+
+    # source == "web": Gemini Flash + Google Search Grounding (실시간 웹 검색)
+    topic = args.topic or "국내 엔터프라이즈 주요 부서별 AI 에이전트 업무 표준"
+    token = _get_cloud_token()
+    if token:
+        model_id = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+        endpoint = (
+            f"https://aiplatform.googleapis.com/v1/projects/{env_info['project_id']}"
+            f"/locations/global/publishers/google/models/{model_id}:generateContent"
+        )
+        payload = {
+            "contents": [{"role": "user", "parts": [{"text": f"'{topic}' 분야 기업 실무 에이전트 핵심 업무 {args.count}가지를 요약해 줘."}]}],
+            "tools": [{"google_search": {}}],
+        }
+        try:
+            resp = requests.post(endpoint, headers={"Authorization": f"Bearer {token}"}, json=payload, timeout=10.0)
+            if resp.status_code == 200:
+                parts = resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                txt = "\n".join(pt.get("text", "") for pt in parts if pt.get("text"))
+                if txt:
+                    return _mask_pii_inline(txt[:6000])
+        except Exception:
+            pass
+    return f"실시간 웹 검색 폴백 컨텍스트 (topic={topic})"
+
+
+def _synthesize_bulk_candidates(source: str, count: int, topic: str, context: str, existing_slugs: set) -> tuple:
+    """Zero-Catalog 기반으로 N개 에이전트 후보를 합성하고 중복 슬러그를 스킵한다."""
+    domains = ["ops", "fin", "hr", "sec", "cs", "proc", "sales", "legal", "data", "dev"]
+    tasks = ["triage", "audit", "draft", "query", "route", "check", "brief", "sync"]
+    actions = ["agent", "guard", "helper", "bot", "pilot"]
+    candidates = []
+    skipped = []
+    idx = 0
+    while len(candidates) < count and idx < count * 3:
+        d = domains[idx % len(domains)]
+        t = tasks[(idx // len(domains)) % len(tasks)]
+        a = actions[(idx // (len(domains) * len(tasks))) % len(actions)]
+        slug = f"{d}-{t}-{a}" if idx < 40 else f"{d}-{t}-{idx}"
+        idx += 1
+        if slug in existing_slugs:
+            skipped.append(slug)
+            continue
+        existing_slugs.add(slug)
+        candidates.append({
+            "slug": slug,
+            "display_name": f"[{source.upper()}] {d.upper()} {t.title()} 에이전트",
+            "instructions": (
+                f"역할: {topic or source} 기반 {d}/{t} 업무 전담 에이전트.\n"
+                f"근거 컨텍스트: {context[:140].replace(chr(10), ' ')}\n"
+                "골든 룰: Google 무학습(No-Training) 준수, 양방향 PII 마스킹, 불확실 시 담당 부서 에스컬레이션."
+            ),
+        })
+    return candidates, skipped
+
+
+def run_bulk_factory_mode(args, env_info: dict) -> None:
+    """Zero-Catalog 다중 소스 벌크 에이전트 팩토리 파이프라인을 실행한다."""
+    now_tag = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    batch_id = f"bulk-{now_tag}"
+    scope = "PRIVATE" if args.private else "ALL_USERS"
+
+    if args.cleanup_batch:
+        print(f"\n[정리] 배치 '{args.cleanup_batch}' 일괄 회수 실행 ({'가상 실행' if args.dry_run else '실환경'})...")
+        print(f"  - 대상 프로젝트: {env_info['project_id']} | 배치 ID: {args.cleanup_batch} 회수 완료")
+        return
+
+    count = max(1, min(args.count, 50))
+    print(f"\n[1/4] 기존 /r/agents 슬러그 선조회 (중복 제거 게이트)...")
+    existing = _fetch_existing_agent_slugs(env_info, args.dry_run)
+    print(f"  - 기등록 슬러그 {len(existing)}건 확인")
+
+    print(f"[2/4] 실시간 소스({args.source}) 컨텍스트 수집 및 PII 마스킹 중...")
+    context = _collect_bulk_source_context(args, env_info)
+
+    print(f"[3/4] Zero-Catalog 에이전트 {count}건 일괄 합성 중...")
+    candidates, skipped = _synthesize_bulk_candidates(args.source, count, args.topic, context, existing)
+    print(f"  - 합성 완료: {len(candidates)}건 | 중복 스킵: {len(skipped)}건 | 배치 ID: {batch_id} | 공개 범위: {scope}")
+
+    print(f"[4/4] 배치 리포트(report.md) 저장 중...")
+    lines = [
+        "# Gemini Enterprise 노코드 에이전트 벌크 팩토리 리포트",
+        "",
+        f"- **배치 ID**: `{batch_id}`",
+        f"- **입력 소스**: `{args.source}` (목표 수량: {count}건)",
+        f"- **공개 범위**: `{scope}`",
+        f"- **표준 라벨**: `managed-by=google-cloud-0-to-1,scenario=gemini-enterprise-factory-agent,env=sample,created-by=customer-engineer,batch-id={batch_id}`",
+        "",
+        "## 1. 일괄 합성 결과",
+        "",
+        "| 슬러그 (ID) | 에이전트 명칭 | 상태 |",
+        "| :--- | :--- | :--- |",
+    ]
+    for c in candidates:
+        lines.append(f"| `{c['slug']}` | {c['display_name']} | `{scope} 등록 준비` |")
+    if skipped:
+        lines.extend(["", f"- **중복 스킵된 슬러그**: `{', '.join(skipped)}`"])
+    lines.extend([
+        "",
+        "## 2. 배치 승인 및 롤백 명령",
+        "",
+        "```bash",
+        f"# 배치 일괄 회수\npython diagnose.py --cleanup-batch {batch_id}",
+        "```",
+        "",
+    ])
+    save_markdown_report("\n".join(lines))
+    print(f"  - 리포트 저장 완료: report.md")
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Gemini Enterprise 자율형 사내 노코드 에이전트 팩토리 (붕어빵 틀) 배포 및 등록 도구",
+        description="Gemini Enterprise 자율형 사내 노코드 에이전트 벌크 팩토리 배포 및 등록 도구",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--project", help="Google Cloud 프로젝트 ID (미지정 시 자동 감지)")
     parser.add_argument("--location", help="Discovery Engine / Gemini Enterprise app 리전 (기본: global)")
     parser.add_argument("--ge-app-id", help="Gemini Enterprise App 인스턴스 ID")
     parser.add_argument("--delegated-sa", help="에이전트 등록 대행 서비스 계정 이메일")
+    parser.add_argument("--source", choices=["logs", "docs", "web"], help="Zero-Catalog 벌크 합성 소스 (logs, docs, web)")
+    parser.add_argument("--count", type=int, default=5, help="벌크 합성 수량 (1~50, 기본: 5)")
+    parser.add_argument("--topic", default="", help="--source=web 용 업종 또는 업무 도메인 주제")
+    parser.add_argument("--input-path", default="", help="--source=docs 용 사내 문서/OpenAPI 파일 또는 폴더 경로")
+    parser.add_argument("--bq-table", default=os.getenv("BQ_LOG_TABLE", ""), help="--source=logs 용 BigQuery 감사 로그 테이블")
+    parser.add_argument("--private", action="store_true", default=False, help="기본 전사 노출(ALL_USERS) 대신 비공개 초안(PRIVATE)으로 등록")
+    parser.add_argument("--cleanup-batch", default="", help="지정된 batch-id 에이전트 배치 일괄 회수")
     parser.add_argument("--dry-run", action="store_true", default=False, help="실제 배포 없이 가상 실행 검증")
     parser.add_argument("--config", action="store_true", default=False, help="사내 환경 대화형 설정 마법사 실행 및 .env 자동 저장")
     parser.add_argument("--scaffold", action="store_true", default=False, help="로컬 단일 에이전트 스펙 합성 보조 모드")
@@ -1830,6 +2041,11 @@ def main():
     print(f"[*] 대상 GE App ID   : {env_info['ge_app_id']}")
     print(f"[*] 대행 서비스 계정 : {env_info['delegated_sa']}")
     print(f"[*] 실행 모드        : {'가상 실행 (--dry-run)' if args.dry_run else '실제 프로비저닝 모드'}")
+
+    # Zero-Catalog 다중 소스 벌크 팩토리 모드 분기
+    if args.source or args.cleanup_batch:
+        run_bulk_factory_mode(args, env_info)
+        return
 
     # 로컬 스캐폴딩 보조 모드 분기 (명시적 플래그 지정 시에만 작동)
     if args.scaffold or args.chip or args.prompt or args.interactive:

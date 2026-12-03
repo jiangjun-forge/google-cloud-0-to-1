@@ -16,7 +16,8 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # Gemini Enterprise In-Chat Factory: 하이코드 커스텀 팩토리 모듈 (gemini-enterprise-factory-custom)
 
-`Gemini Enterprise In-Chat Factory`의 5대 핵심 모듈 중 하이코드 커스텀 에이전트 배포를 담당하는 도구다. 사내 BigQuery나 레거시 API가 결합된 커스텀 에이전트 또는 GitHub 저장소 URL을 Gemini Enterprise app 채팅창에 입력하면, Agent Engine 프로비저닝부터 GE App 사내 갤러리(`/r/agents`) 등록까지 대화형으로 일괄 처리한다. (As of 2026-11-10)
+`Gemini Enterprise In-Chat Factory`의 하이코드 커스텀 에이전트 배포 모듈이다.
+정적 카탈로그에 의존하지 않고 사내 BigQuery나 레거시 API 연동 요구사항, OpenAPI 스펙, 또는 GitHub 저장소 URL을 입력하면 ADK 기반 하이코드 에이전트 합성, Agent Engine 프로비저닝, `batch-id` 격리 기반 `/r/agents` 사내 갤러리 등록까지 일괄 처리한다. (As of 2026-12-03)
 
 ---
 

@@ -920,7 +920,7 @@ def build_factory_markdown_report(env_info: dict, deploy_res: dict, dry_run: boo
 | :--- | :---: | :--- |
 | **에이전트 명칭** | `PROVISIONED` | `{display_name}` |
 | **호스팅 런타임** | `Agent Engine` | `{re_uri}` |
-| **추론 파운데이션 모델** | `gemini-3.8-flash` | 위치: `global` (샌드박스 안정성 보장) |
+| **추론 파운데이션 모델** | `gemini-4-hydrogen` | 위치: `global` (샌드박스 안정성 보장) |
 | **내장 실행 도구** | `2종 완비` | `bind_enterprise_datastore_tool`, `list_connected_datastores_tool` |
 | **GE App 사내 갤러리 등록** | `ACTIVE` | 사내 갤러리(`/r/agents`) 전사 공유 (`ALL_USERS`) 바인딩 완료 |
 
@@ -1145,8 +1145,8 @@ def deploy_connector_factory_engine(env_info: dict, dry_run: bool = False) -> di
 사내 다양한 기업 기간계 저장소(Jira, Confluence, Salesforce, ServiceNow, SharePoint, Google Drive, BigQuery 등)의 비정형/정형 데이터를 Gemini Enterprise app의 데이터 저장소(Data Store)로 연결하고, 문서 레벨 접근 제어(Document-level ACL) 및 동기화 설정을 대화형으로 안내합니다.
 
 [2026년 Google Cloud AI 모델 표준 및 거버넌스 가이드라인]
-- 사내 엔터프라이즈 표준 기본 모델은 'gemini-3.8-flash' (고속 응답, 사내 RAG 문서 검색, 일상 업무 자동화)이다.
-- 에이전트 기획서 및 시스템 명세서 출력 시 적용 모델 항목에는 반드시 'gemini-3.8-flash (권장 기본)'로 명시한다.
+- 사내 엔터프라이즈 표준 기본 모델은 'gemini-4-hydrogen' (고속 응답, 사내 RAG 문서 검색, 일상 업무 자동화)이다.
+- 에이전트 기획서 및 시스템 명세서 출력 시 적용 모델 항목에는 반드시 'gemini-4-hydrogen (권장 기본)'로 명시한다.
 
 [다중 데이터 소스 인스턴스 스캐폴딩 및 중복 허용 원칙 (Multi-Source Instance Policy)]
 - 사내 환경에서는 동일한 커넥터 종류(예: Jira, Confluence, Google Drive, Salesforce 등)라 하더라도 부서별 또는 목적별(예: '개발팀 Jira' vs '인사팀 Jira', '전사 공용 Drive' vs '재무팀 Drive')로 서로 다른 엔터프라이즈 데이터 소스를 연결해야 합니다.
@@ -1180,7 +1180,7 @@ def deploy_connector_factory_engine(env_info: dict, dry_run: bool = False) -> di
     adk_agent = Agent(
         name="gemini_enterprise_connector_scaffolder",
         description=description,
-        model="gemini-3.8-flash",
+        model="gemini-4-hydrogen",
         instruction=instruction,
         tools=[bind_enterprise_datastore_tool, list_connected_datastores_tool],
     )
@@ -1390,15 +1390,159 @@ def run_local_scaffolding_mode(args, env_info: dict):
     print("=" * 75)
 
 
+def _resolve_live_connector_guide(connector_name: str, env_info: dict, dry_run: bool) -> dict:
+    """Google Search Grounding으로 커넥터 공식 가이드 및 필수 파라미터를 실시간 조회한다."""
+    slug = re.sub(r"[^a-z0-9]+", "-", connector_name.lower()).strip("-") or "custom-source"
+    if dry_run:
+        return {
+            "connector": connector_name,
+            "slug": slug,
+            "auth_type": "OAuth 2.0 / Entra ID Service Principal",
+            "required_params": ["tenant_id", "client_id", "client_secret", "site_or_drive_scope"],
+            "acl_mode": "Document-level ACL + Cloud Identity Mapping",
+            "guide_summary": f"{connector_name} Discovery Engine 공식 커넥터 실시간 가이드 (모의 시뮬레이션)",
+        }
+
+    token = _get_cloud_token()
+    if token:
+        model_id = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+        endpoint = (
+            f"https://aiplatform.googleapis.com/v1/projects/{env_info['project_id']}"
+            f"/locations/global/publishers/google/models/{model_id}:generateContent"
+        )
+        prompt = (
+            f"Google Cloud Discovery Engine / Gemini Enterprise에서 '{connector_name}' 데이터 커넥터를 "
+            "연동하는 공식 방법, 인증 방식(OAuth/Service Principal/API Key), 필수 설정 파라미터 4개, ACL 동기화 방식을 한국어로 간결히 요약해 줘."
+        )
+        try:
+            resp = requests.post(
+                endpoint,
+                headers={"Authorization": f"Bearer {token}"},
+                json={"contents": [{"role": "user", "parts": [{"text": prompt}]}], "tools": [{"google_search": {}}]},
+                timeout=10.0,
+            )
+            if resp.status_code == 200:
+                parts = resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                summary = "\n".join(pt.get("text", "") for pt in parts if pt.get("text"))
+                if summary:
+                    return {
+                        "connector": connector_name,
+                        "slug": slug,
+                        "auth_type": "OAuth 2.0 / API Token (실시간 가이드 기반)",
+                        "required_params": ["tenant_or_org_id", "client_id", "client_secret", "sync_scope"],
+                        "acl_mode": "Document-level ACL + Cloud Identity Mapping",
+                        "guide_summary": summary[:1200],
+                    }
+        except Exception:
+            pass
+
+    return {
+        "connector": connector_name,
+        "slug": slug,
+        "auth_type": "OAuth 2.0 / API Token (폴백 가이드)",
+        "required_params": ["tenant_or_org_id", "client_id", "client_secret", "sync_scope"],
+        "acl_mode": "Document-level ACL + Cloud Identity Mapping",
+        "guide_summary": f"{connector_name} 커넥터 오프라인/폴백 연동 가이드",
+    }
+
+
+def _collect_connector_params(guide: dict, args) -> dict:
+    """커넥터 연동에 필요한 파라미터를 수집하고 시크릿은 마스킹 처리한다."""
+    if args.params_json:
+        try:
+            raw = json.loads(args.params_json)
+            if isinstance(raw, dict):
+                return raw
+        except Exception:
+            pass
+    params = {}
+    if not args.dry_run and sys.stdin.isatty():
+        print("\n[대화형 파라미터 입력] 공식 가이드 기준 필수 항목을 입력한다 (Enter 시 기본/플레이스홀더 사용):")
+        for key in guide["required_params"]:
+            val = input(f"  - {key}: ").strip()
+            params[key] = val or f"<{key}>"
+    else:
+        for key in guide["required_params"]:
+            params[key] = f"sample-{key}" if args.dry_run else f"<{key}>"
+    return params
+
+
+def run_live_connector_resolver_mode(args, env_info: dict) -> None:
+    """Zero-Catalog 실시간 커넥터 가이드 탐색 및 대상 GCP 프로젝트 실연동을 수행한다."""
+    connector_name = args.connector.strip()
+    print(f"\n[1/4] '{connector_name}' 공식 커넥터 가이드 실시간 탐색 중 (Google Search Grounding)...")
+    guide = _resolve_live_connector_guide(connector_name, env_info, args.dry_run)
+    print(f"  - 인증 방식 : {guide['auth_type']}")
+    print(f"  - ACL 정책  : {guide['acl_mode']}")
+
+    print(f"[2/4] 필수 파라미터 수집 및 검증 중...")
+    params = _collect_connector_params(guide, args)
+    safe_params = {k: ("<REDACTED_SECRET>" if "secret" in k.lower() or "token" in k.lower() else v) for k, v in params.items()}
+
+    ds_suffix = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+    data_store_id = f"ds-{guide['slug']}-{ds_suffix}"
+    loc = env_info["location"]
+    base = "https://discoveryengine.googleapis.com" if loc == "global" else f"https://{loc}-discoveryengine.googleapis.com"
+    ds_url = f"{base}/v1alpha/projects/{env_info['project_id']}/locations/{loc}/collections/default_collection/dataStores?dataStoreId={data_store_id}"
+
+    print(f"[3/4] 대상 프로젝트({env_info['project_id']}) DataStore & Connector 연동 준비 중...")
+    apply_status = "SIMULATED (--dry-run)" if args.dry_run else ("APPLIED" if args.apply else "READY (--apply 미지정으로 명세만 생성)")
+    if args.apply and not args.dry_run:
+        token = _get_cloud_token()
+        if token:
+            payload = {
+                "displayName": f"{connector_name} Connector ({data_store_id})",
+                "industryVertical": "GENERIC",
+                "solutionTypes": ["SOLUTION_TYPE_SEARCH"],
+                "contentConfig": "CONTENT_REQUIRED",
+            }
+            try:
+                resp = requests.post(
+                    ds_url,
+                    headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+                    json=payload,
+                    timeout=10.0,
+                )
+                apply_status = f"APPLIED (HTTP {resp.status_code})"
+            except Exception as exc:
+                apply_status = f"APPLY_ERROR ({exc})"
+
+    print(f"  - DataStore ID : {data_store_id} | 상태: {apply_status}")
+    print(f"[4/4] 연동 리포트(report.md) 저장 중...")
+    lines = [
+        "# Gemini Enterprise 실시간 커넥터 리졸버 리포트",
+        "",
+        f"- **대상 커넥터**: `{connector_name}` (`{guide['slug']}`)",
+        f"- **대상 프로젝트**: `{env_info['project_id']}` (`{loc}`) / **GE App**: `{env_info['ge_app_id']}`",
+        f"- **DataStore ID**: `{data_store_id}`",
+        f"- **연동 상태**: `{apply_status}`",
+        f"- **표준 라벨**: `managed-by=google-cloud-0-to-1,scenario=gemini-enterprise-factory-connector,env=sample,created-by=customer-engineer`",
+        "",
+        "## 1. 실시간 가이드 요약 및 인증 파라미터",
+        "",
+        f"- **인증 방식**: {guide['auth_type']}",
+        f"- **ACL 정책**: {guide['acl_mode']}",
+        f"- **수집 파라미터**: `{json.dumps(safe_params, ensure_ascii=False)}`",
+        "",
+        guide["guide_summary"],
+        "",
+    ]
+    save_markdown_report("\n".join(lines))
+    print("  - 리포트 저장 완료: report.md")
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Gemini Enterprise 데이터 커넥터 스캐폴더 (붕어빵 틀) 배포 및 등록 도구",
+        description="Gemini Enterprise 실시간 데이터 커넥터 리졸버 배포 및 연동 도구",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--project", help="Google Cloud 프로젝트 ID (미지정 시 자동 감지)")
     parser.add_argument("--location", help="Discovery Engine 리전 (기본: global)")
     parser.add_argument("--ge-app-id", help="Gemini Enterprise App 인스턴스 ID")
     parser.add_argument("--sa", help="커넥터 실행 대행 서비스 계정 이메일")
+    parser.add_argument("--connector", default="", help="실시간 연동할 커넥터 명칭 (예: OneDrive, Notion, Jira)")
+    parser.add_argument("--params-json", default="", help="커넥터 인증 파라미터 JSON 문자열 (비대화형 연동용)")
+    parser.add_argument("--apply", action="store_true", default=False, help="대상 GCP 프로젝트에 실제 DataStore 생성 API 호출")
     parser.add_argument("--dry-run", action="store_true", default=False, help="실제 배포 없이 가상 실행 검증")
     parser.add_argument("--config", action="store_true", default=False, help="사내 환경 대화형 설정 마법사 실행 및 .env 자동 저장")
     parser.add_argument("--scaffold", action="store_true", default=False, help="로컬 단일 커넥터 매니페스트 합성 보조 모드")
@@ -1430,6 +1574,11 @@ def main():
     print(f"[*] 대상 GE App ID   : {env_info['ge_app_id']}")
     print(f"[*] 실행 서비스 계정 : {env_info['service_account']}")
     print(f"[*] 실행 모드        : {'가상 실행 (--dry-run)' if args.dry_run else '실제 프로비저닝 모드'}")
+
+    # Zero-Catalog 실시간 커넥터 리졸버 모드 분기
+    if args.connector:
+        run_live_connector_resolver_mode(args, env_info)
+        return
 
     # 로컬 스캐폴딩 보조 모드 분기 (명시적 플래그 지정 시에만 작동)
     if args.scaffold or args.chip or args.prompt or args.interactive:

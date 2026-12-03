@@ -105,7 +105,7 @@ sequenceDiagram
 - `-p`, `--project`: 대상 GCP 프로젝트 ID (미지정 시 gcloud 기본 프로젝트 자동 감지).
 - `-d`, `--dataset`: 진단 대상 BigQuery 데이터셋 ID (기본값: `cymbal_gold`).
 - `-l`, `--location`: 리전 (기본값: `asia-northeast3`).
-- `-m`, `--model`: 시맨틱 메타데이터 생성용 Gemini 모델 ID (기본값: `gemini-3.8-flash`, 호출 리전: `global`).
+- `-m`, `--model`: 시맨틱 메타데이터 생성용 Gemini 모델 ID (기본값: `gemini-4-hydrogen`, 호출 리전: `global`).
 - `--dry-run`: 가상 모의 실행 모드.
 - `--enrich`: 지능형 보강 계획 수립 및 비즈니스 용어집 YAML 생성 활성화.
 - `--apply`: 생성된 설명을 실제 BigQuery 스키마 메타데이터 및 4대 필수 라벨에 반영(`client.update_table`).

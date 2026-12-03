@@ -386,8 +386,8 @@ def main():
   parser.add_argument(
       "-m",
       "--model",
-      default=os.getenv("MODEL_ID") or "gemini-3.8-flash",
-      help="대상 모델 식별자 (기본값: gemini-3.8-flash)",
+      default=os.getenv("MODEL_ID") or "gemini-4-hydrogen",
+      help="대상 모델 식별자 (기본값: gemini-4-hydrogen)",
   )
   parser.add_argument(
       "--skip-inference",

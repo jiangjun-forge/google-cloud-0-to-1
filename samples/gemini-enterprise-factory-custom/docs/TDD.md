@@ -78,8 +78,8 @@ sequenceDiagram
 | **BR-06** (엔터프라이즈 보안 및 격리 준수) | **FR-06** (IAM 권한 진단 및 마크다운 리포트) | **NFR-03** (가명 마스킹 및 보안 준수) | `diagnose.py`, `report.md` |
 | **BR-07** (표준 리소스 라벨링) | **FR-03**, **FR-06** (라벨링 자동 주입) | **NFR-04** (4대 표준 라벨링 준수) | `diagnose.py`, `deploy.py` |
 | **BR-08** (2단계 무인 고객 온보딩 여정) | **FR-06** (Agent Engine ChatOps 런타임) | **NFR-05** (단독 배포 및 자원 격리성) | `diagnose.py` |
-| **BR-09** (4대 핵심 팩토리 추천 칩 및 단독 배포) | **FR-07** (4대 핵심 팩토리 칩 및 단독 배포 도구) | **NFR-05** (단독 배포 및 자원 격리성) | `diagnose.py`, `catalog.yaml` |
-| **BR-10** (선언적 커스텀 레시피 아키텍처) | **FR-08** (선언적 YAML 레시피 및 케밥 케이스 슬러그) | **NFR-01** (코드 수정 없는 확장성) | `catalog.yaml`, `diagnose.py` |
+| **BR-09** (Zero-Catalog 저장소·OpenAPI·요구사항 직결 합성) | **FR-07** (`--repo-url` / `--openapi-spec` 직결 합성 및 배포) | **NFR-05** (단독 배포 및 자원 격리성) | `diagnose.py` |
+| **BR-10** (배치 식별자 및 `PRIVATE` 초안 격리) | **FR-08** (`batch-id` 라벨링 및 `PRIVATE` 초안 등록) | **NFR-01** (표준 거버넌스 연계) | `diagnose.py` |
 | **BR-11** (폐쇄망 환경 회복 탄력성 보장) | **FR-09** (4계층 캐스케이드 로더 및 타임아웃 방어) | **NFR-06** (2.0초 소켓 타임아웃 및 무중단 폴백) | `diagnose.py` |
 | **BR-12** (사전 중복 검증 인터셉터) | **FR-10** (사전 슬러그 및 명칭 중복 검증 인터셉터) | **NFR-01** (설정 충돌 사전 예방) | `diagnose.py` |
 

@@ -28,7 +28,7 @@ sequenceDiagram
 
     Marketer->>UI: [Step 1~3 기획 및 제작 명세서 도출]
     UI->>GAS: onPlanSpecGeneration()
-    GAS->>Gemini: generateContent(아이디어 메모, gemini-3.8-flash)
+    GAS->>Gemini: generateContent(아이디어 메모, gemini-4-hydrogen)
     Gemini-->>GAS: PLAN 기획서 및 SPEC 명세서 텍스트
     GAS->>Drive: PLAN / SPEC Google Docs 문서 생성 및 저장
 
@@ -173,7 +173,7 @@ sequenceDiagram
    - 번들 파일(`bundle_apps_script.js`, `bootstrap.js`) SyntaxError 제로 검증 (2개 항목)
    - 미디어 제작 스펙 자연어 동적 컴파일 및 독스 보고서 헤더 검증 (4개 항목, 총 26개 테스트)
 4. **Google AI Studio API Key 라이브 엔드포인트 연동 검증 (`tests/test_live_api.py`)**:
-   - `probe_live_gemini_text`: 실제 `gemini-3.8-flash` 텍스트 생성 엔드포인트 직접 호출 및 응답 검증
+   - `probe_live_gemini_text`: 실제 `gemini-4-hydrogen` 텍스트 생성 엔드포인트 직접 호출 및 응답 검증
    - `probe_live_nano_banana_image`: 실제 `gemini-nano-banana-2.1` 비주얼 이미지 생성 엔드포인트 직접 호출 및 응답 검증
 
 ### 로컬 터미널 실행 명령어

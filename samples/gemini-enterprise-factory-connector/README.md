@@ -14,9 +14,10 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# Gemini Enterprise In-Chat Factory: 기간계 데이터 및 MCP 커넥터 모듈 (gemini-enterprise-factory-connector)
+# Gemini Enterprise In-Chat Factory: 실시간 데이터 커넥터 리졸버 모듈 (gemini-enterprise-factory-connector)
 
-`Gemini Enterprise In-Chat Factory`의 5대 핵심 모듈 중 사내 기간계 데이터 연동을 담당하는 도구로, Google Drive나 BigQuery 같은 1P 자산 외에 Jira, Confluence, Salesforce, ServiceNow, SharePoint, SAP 등 14대 엔터프라이즈 3P SaaS 시스템의 데이터를 Gemini Enterprise app에 연결할 수 있도록 데이터 저장소(Data Store) 구성 매니페스트와 ACL 동기화 설정을 대화창 내에서 자율 생성해 주는 사내 커넥터 스캐폴더 엔지니어링 모듈이다. (As of 2026-11-10)
+`Gemini Enterprise In-Chat Factory`의 실시간 기간계 데이터 커넥터 연동 모듈이다.
+정적 카탈로그에 의존하지 않고 사용자가 입력한 커넥터 명칭(`OneDrive`, `Notion`, `Jira` 등)을 기반으로 실시간 Google Cloud 공식 커넥터 가이드와 스키마를 검색·파싱한 뒤, 대화형 파라미터 수집 및 대상 GCP 프로젝트 실연동(`DataStore` & `DataConnector` 생성 및 엔진 바인딩)까지 수행한다. (As of 2026-12-03)
 
 ---
 

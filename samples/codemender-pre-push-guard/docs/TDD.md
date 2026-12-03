@@ -27,7 +27,7 @@ sequenceDiagram
     participant Remote as 원격 Git 저장소
 
     Dev->>Git: git push 실행
-    Git->>CM: cm find . --diff --quick -y --plain --fail-on=CRITICAL,HIGH --model=gemini-3.8-flash
+    Git->>CM: cm find . --diff --quick -y --plain --fail-on=CRITICAL,HIGH --model=gemini-4-hydrogen
     CM->>API: StartSession (Google ADC / OAuth 토큰)
     API-->>CM: 세션 개통 및 로컬 도구 요청 스트리밍
     CM->>CM: 로컬 샌드박스 내 변경분 및 1-hop 호출자 분석
@@ -48,7 +48,7 @@ sequenceDiagram
 | :--- | :--- | :--- |
 | **FR-01** | `BR-01` | `run_diagnostics()`: `cm --version` 및 `cm health --plain -y` 실행으로 인증/도달성/인가를 점검한다. |
 | **FR-02** | `BR-02` | `install_git_pre_push_hook()`: `.git/hooks/pre-push`에 `--fail-on=CRITICAL,HIGH` 차단 게이트를 설치한다. |
-| **FR-03** | `BR-03` | `build_pre_push_hook_script()`: `--diff --quick -y --plain --model=gemini-3.8-flash` 경량 검수 명령을 생성한다. |
+| **FR-03** | `BR-03` | `build_pre_push_hook_script()`: `--diff --quick -y --plain --model=gemini-4-hydrogen` 경량 검수 명령을 생성한다. |
 | **FR-04** | `BR-04` | `generate_markdown_report()`: 점검 결과 및 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 `report.md`로 저장한다. |
 
 ## 3. 비기능 요구 사항 (NFR) 및 CLI 상세 옵션
@@ -58,7 +58,7 @@ sequenceDiagram
 - **세부 CLI 옵션**:
   - `-p`, `--project`: 대상 Google Cloud 프로젝트 ID (미지정 시 `gcloud config` 자동 감지)
   - `--location`: CodeMender 호출 리전 (기본값: `global`)
-  - `--model`: 스캔 모델 ID (기본값: `gemini-3.8-flash`)
+  - `--model`: 스캔 모델 ID (기본값: `gemini-4-hydrogen`)
   - `--fail-on`: 푸시 차단 심각도 임계치 (기본값: `CRITICAL,HIGH`)
   - `--path`: 스캔 범위 점검 대상 경로 (기본값: `.`)
   - `--install-hook`: `.git/hooks/pre-push` 훅 자동 설치

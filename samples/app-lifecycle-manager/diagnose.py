@@ -285,7 +285,7 @@ def build_seed_apps(project_id: str = "sample-project-id") -> List[AppRecord]:
             env_vars={
                 "GCP_PROJECT_ID": project_id,
                 "TAX_DB_API_KEY": "sample-tax-api-key-placeholder",
-                "GEMINI_MODEL": "gemini-3.8-flash",
+                "GEMINI_MODEL": "gemini-4-hydrogen",
             },
             cryo_gcs_uri=f"{archive_bucket}/tax-precedent-spa-001/",
             rehydrate_command=f"gcloud storage cat {archive_bucket}/tax-precedent-spa-001/rehydrate.sh | bash",
@@ -314,7 +314,7 @@ def build_seed_apps(project_id: str = "sample-project-id") -> List[AppRecord]:
             env_vars={
                 "GCP_PROJECT_ID": project_id,
                 "ERP_BEARER_TOKEN": "sample-erp-bearer-token-placeholder",
-                "GEMINI_MODEL": "gemini-3.8-flash",
+                "GEMINI_MODEL": "gemini-4-hydrogen",
             },
         ),
         AppRecord(
@@ -341,7 +341,7 @@ def build_seed_apps(project_id: str = "sample-project-id") -> List[AppRecord]:
             env_vars={
                 "GCP_PROJECT_ID": project_id,
                 "DOCUSIGN_CLIENT_SECRET": "ds-secret-44109-xyz",
-                "GEMINI_MODEL": "gemini-3.8-flash",
+                "GEMINI_MODEL": "gemini-4-hydrogen",
             },
         ),
         AppRecord(
@@ -368,7 +368,7 @@ def build_seed_apps(project_id: str = "sample-project-id") -> List[AppRecord]:
             env_vars={
                 "GCP_PROJECT_ID": project_id,
                 "AD_NETWORK_API_KEY": "ads-key-88210-secret",
-                "GEMINI_MODEL": "gemini-3.8-flash",
+                "GEMINI_MODEL": "gemini-4-hydrogen",
             },
         ),
         AppRecord(
@@ -395,7 +395,7 @@ def build_seed_apps(project_id: str = "sample-project-id") -> List[AppRecord]:
             env_vars={
                 "GCP_PROJECT_ID": project_id,
                 "CUSTOMS_WEBHOOK_PASSWORD": "pw-customs-99201",
-                "GEMINI_MODEL": "gemini-3.8-flash",
+                "GEMINI_MODEL": "gemini-4-hydrogen",
             },
         ),
         AppRecord(
@@ -422,7 +422,7 @@ def build_seed_apps(project_id: str = "sample-project-id") -> List[AppRecord]:
             env_vars={
                 "GCP_PROJECT_ID": project_id,
                 "SERVICENOW_API_TOKEN": "sn-prod-token-7712",
-                "GEMINI_MODEL": "gemini-3.8-flash",
+                "GEMINI_MODEL": "gemini-4-hydrogen",
             },
         ),
         AppRecord(
@@ -447,7 +447,7 @@ def build_seed_apps(project_id: str = "sample-project-id") -> List[AppRecord]:
             container_image_digest="sha256:7d865e959b2466918c9863afca942d0fb89d7c9ac0c99bafc3749504ded97730",
             env_vars={
                 "GCP_PROJECT_ID": project_id,
-                "GEMINI_MODEL": "gemini-3.8-flash",
+                "GEMINI_MODEL": "gemini-4-hydrogen",
             },
         ),
     ]
@@ -1432,7 +1432,7 @@ def run_config_wizard() -> int:
         f"BQ_DATASET_ID={ds}\n"
         f"GCS_BUCKET_NAME={bucket}\n"
         "GOOGLE_CLOUD_LOCATION=global\n"
-        "GEMINI_MODEL=gemini-3.8-flash\n"
+        "GEMINI_MODEL=gemini-4-hydrogen\n"
     )
     env_path.write_text(env_content, encoding="utf-8")
     print(f"[완료] 환경 설정이 저장되었다: {env_path}", flush=True)

@@ -483,7 +483,7 @@ function askPipelineAssistant(userMessage) {
     "}";
 
   try {
-    var copilotModel = (CONFIG && CONFIG.MODEL_COPILOT) || "gemini-3.8-flash";
+    var copilotModel = (CONFIG && CONFIG.MODEL_COPILOT) || "gemini-4-hydrogen";
     var rawResponse = callGemini(systemInstruction, userMessage.trim(), copilotModel, 1024);
     var cleanJson = (rawResponse || "").trim();
     if (cleanJson.indexOf("```json") !== -1) {

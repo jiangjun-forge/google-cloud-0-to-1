@@ -21,7 +21,7 @@ BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
 def probe_live_gemini_text(api_key: str) -> Optional[str]:
     """Gemini 텍스트 모델 직접 호출 프로브."""
-    url = f"{BASE_URL}/models/gemini-3.8-flash:generateContent?key={api_key}"
+    url = f"{BASE_URL}/models/gemini-4-hydrogen:generateContent?key={api_key}"
     payload = {
         "contents": [
             {
@@ -43,7 +43,7 @@ def probe_live_gemini_text(api_key: str) -> Optional[str]:
             usage = data.get("usageMetadata", {})
             total_tokens = usage.get("totalTokenCount", 0)
             text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-            print(f"  성공: gemini-3.8-flash 응답 수신 (소모 토큰: {total_tokens}) -> {text}")
+            print(f"  성공: gemini-4-hydrogen 응답 수신 (소모 토큰: {total_tokens}) -> {text}")
             return text
     except Exception as e:
         print(f"  실패: Gemini 텍스트 호출 오류: {e}")

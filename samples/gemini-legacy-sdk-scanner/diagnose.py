@@ -148,7 +148,7 @@ client = genai.Client(api_key="YOUR_API_KEY")
 
 # 2. 콘텐츠 생성 호출
 response = client.models.generate_content(
-    model="gemini-3.8-flash",
+    model="gemini-4-hydrogen",
     contents="최신 SDK 적용 테스트용 프롬프트다."
 )
 print(response.text)

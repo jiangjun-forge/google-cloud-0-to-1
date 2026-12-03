@@ -35,7 +35,7 @@ sequenceDiagram
 
     rect rgb(245, 240, 255)
     note right of VertexAI: 2단계: Gemini API 호출 및 내장 자동 스트리밍 적재
-    CLI->>VertexAI: generate_content(model="gemini-3.8-flash", prompt="...")
+    CLI->>VertexAI: generate_content(model="gemini-4-hydrogen", prompt="...")
     VertexAI->>VertexAI: 프롬프트 추론 및 토큰 메타데이터 산출
     VertexAI-->>CLI: GenerationResponse(응답 텍스트 반환)
     VertexAI->>BQ: streaming_insert(prompt, response, user_identity, token_counts)
