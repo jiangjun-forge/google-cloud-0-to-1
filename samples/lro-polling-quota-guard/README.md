@@ -24,7 +24,7 @@ Google Cloud 비동기 장기 실행 작업(LRO, Long-Running Operations) 파이
 
 사내 운영 환경에서 아래 증상이 발생한다면 즉시 진단 대상이다:
 - [ ] Speech-to-Text V2 (`BatchRecognize`), Document AI (`BatchProcessDocuments`), Video Intelligence (`AnnotateVideo`), Translation V3 (`BatchTranslateDocument`) 등 대용량 비동기 배치 파이프라인에서 원인 모를 `429 RESOURCE_EXHAUSTED` 에러가 발생한다.
-- [ ] Google Cloud 콘솔 할당량 대시보드에서 주 작업 요청 지표(예: `BatchRecognize requests`, `BatchProcess requests`)는 한도 대비 여유가 충분한데 서비스가 중단된다.
+- [ ] Google Cloud 콘솔 할당량 대시보드에서 주 작업 요청 지표(예: `BatchRecognize requests`, `BatchProcess requests`)는 한도의 50% 미만으로 여유가 있음에도 서비스가 중단된다.
 - [ ] Python 코드에서 `operation = client.some_batch_method(...)` 실행 후 `operation.result()`로 동기 블로킹 대기하고 있다.
 - [ ] 다수의 워커 스레드나 프로세스가 동시에 작업을 대기하면서 Google 클라이언트 SDK의 내부 폴링 주기로 인해 리전당 `operation_requests` 쿼터(기본 120~150 RPM)를 순식간에 초과하고 있다.
 

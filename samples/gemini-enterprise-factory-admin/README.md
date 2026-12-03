@@ -23,7 +23,7 @@ All contents, designs, and code examples are subject to change, modification, or
 ## 1. 발생 증상 및 진단 대상 체크리스트
 
 사내 Gemini Enterprise app 운영 중 다음과 같은 관리 이슈가 발생하고 있다면 본 모듈을 적용한다:
-- [ ] **에이전트 및 스킬 스프롤(Sprawl) 정리 필요**: 임직원들이 생성한 다수의 에이전트 및 도구 중 테스트/임시 에이전트, 60일 이상 미호출 좀비 에이전트, 퇴사자 고아 에이전트를 키워드나 상태 조건으로 빠르게 선별해 일괄 비활성화(`DISABLED`)하거나 공유 범위(`ALL_USERS`/`PRIVATE`)를 조정해야 하는 경우
+- [ ] **에이전트 및 스킬 스프롤(Sprawl) 정리 필요**: 임직원들이 생성한 다수의 에이전트 및 도구 중 테스트/임시 에이전트, 60일 이상 미호출 좀비 에이전트, 퇴사자 고아 에이전트를 키워드나 상태 조건으로 단일 명령으로 선별해 일괄 비활성화(`DISABLED`)하거나 공유 범위(`ALL_USERS`/`PRIVATE`)를 조정해야 하는 경우
 - [ ] **데이터 커넥터 및 에이전트 현황 한눈에 파악**: GE App에 등록된 전체 에이전트, 스킬, 연결된 데이터 저장소(Data Store)와 관리 콘솔 직접 링크를 채팅창에서 바로 확인하고자 하는 경우
 - [ ] **사용량 텔레메트리 SQL 및 로그 싱크 부재**: Cloud Logging 필터를 일일이 작성하지 않고 부서별/계정별 토큰 소비량 톱 10, 429 할당량 초과 패턴, 60일 미사용 에이전트를 조회하는 BigQuery 감사 SQL과 로그 라우터 싱크(Log Sink) 구성 가이드를 바로 얻고자 하는 경우
 - [ ] **콘솔 메뉴 탐색 부담**: Workspace 또는 클라우드 운영 담당자가 Agent Platform, Discovery Engine, BigQuery, Log Router 관리 페이지 URL을 매번 찾지 않고 딥링크로 바로 이동하고자 하는 경우

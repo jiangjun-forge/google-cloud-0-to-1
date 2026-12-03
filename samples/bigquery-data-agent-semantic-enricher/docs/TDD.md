@@ -135,7 +135,7 @@ sequenceDiagram
 | **FR-02** | Column Description | 30% | 필드의 의미, 유효 범위, 계산 방식 기술 여부 | 모호한 컬럼(예: `amt`, `discount`)에 대한 환각 및 엉뚱한 조건절 생성 방어 |
 | **FR-03** | Data Profile Stats | 20% | Knowledge Catalog Data Profile 스캔(카디널리티, min/max, null 비율) 수집 여부 | 에이전트가 실제 데이터에 존재하는 유효한 범주형 값(Enum)으로 필터링하도록 보장 |
 | **FR-04** | Glossary Formula | 20% | Knowledge Catalog 비즈니스 수식(`Formula`) 연동 여부 | `SAFE_DIVIDE`, 세금/할인 적용 등 핵심 계산 메트릭의 왜곡 없는 일관된 수식 생성 |
-| **FR-05** | Gemini Semantic Generator | N/A | 최신 `gemini-3.8-flash`(리전: `global`) 모델을 통해 설명 부실 컬럼의 비즈니스 의미와 제약조건을 자동 생성하고 휴리스틱으로 부드럽게 폴백 | 비개발자 및 데이터 엔지니어의 메타데이터 작성 수작업 공수 90% 이상 절감 |
+| **FR-05** | Gemini Semantic Generator | N/A | 최신 Gemini Flash(`global` 리전) 모델을 통해 설명 부실 컬럼의 비즈니스 의미와 제약조건을 자동 생성하고 휴리스틱으로 부드럽게 폴백 | 비개발자 및 데이터 엔지니어의 메타데이터 작성 수작업 공수 90% 이상 절감 |
 
 ---
 

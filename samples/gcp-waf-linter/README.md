@@ -123,7 +123,8 @@ flowchart TB
   4. **신뢰성, 회복 탄력성 및 상태 무결성 (`R-12`~`R-14`)**: 다중 영역 `RTO`/`RPO`, 비동기 멱등성 잠금, 타임아웃/백오프/폴백 경로
   5. **관측성, 감사 추적 및 평가 파이프라인 (`R-15`~`R-17`)**: OpenTelemetry/Eval CI/CD 게이트, WORM 불변 감사 로그, 4대 표준 라벨링
   6. **지연 시간 최적화 및 토큰 경제성 (`R-18`~`R-19`)**: 종단간 `p95`/`TTFT` 목표, 토큰 상한, 캐시 TTL, 스캔 절감
-  7. **ADR, 논리 모순 교차 검증 및 가독성 (`R-20`~`R-25`)**: 트레이드오프 근거화, MVP vs Scale 분리, **명세 내부 논리 모순 교차 검출(`Read-Only` vs DML, PII 마스킹 vs Raw 로깅, SLA vs 타임아웃 역전)**, **장문 만연체, 헤딩 계층 건너뛰기 및 검증 불가 모호어(Weasel Words) 검출**, **Google Cloud 최신 서비스, 모델 및 SDK 버전 업그레이드 가이드(구형 명칭, 퇴역 AI 모델, 구형 SDK, 레거시 인프라 탐지)**
+  7. **ADR, 논리 모순 교차 검증 및 가독성 (`R-20`~`R-25`)**: 트레이드오프 근거화, MVP vs Scale 분리, **명세 내부 논리 모순 교차 검출(`Read-Only` vs DML, PII 마스킹 vs Raw 로깅, SLA vs 타임아웃 역전, `text-multilingual-embedding-002` MRL 오용, `VPC-SC` vs `allUsers`)**, **장문 만연체, 헤딩 계층 건너뛰기, 깨진 상대 링크 및 모호어(Weasel Words) 검출**, **Google Cloud 최신 서비스, 모델 및 SDK 버전 업그레이드 가이드 및 버전 고정 스택 인벤토리(Section 4.2) 추출**
+- **WAF 5대 기둥 매핑 및 고급 실행 옵션**: 25개 항목은 Google Cloud WAF 5대 기둥(`Operational Excellence`, `Security, Privacy & Compliance`, `Reliability`, `Cost Optimization`, `Performance Optimization`)으로 집계되며, 부정 문맥(`out of scope`, `TBD`, `제외` 등)은 `WARN`으로 방어한다. 세부 옵션(`--profile auto|agent|general`, `--deprecation-catalog`, `--baseline`, `--format json`)은 `docs/TDD.md`를 참고한다.
 
 ---
 

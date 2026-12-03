@@ -16,7 +16,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 엔터프라이즈 AI 앱 생애 주기 및 콜드라인 냉동 거버넌스 진단기 (app-lifecycle-manager)
 
-현업 바이브 코딩과 노코드 빌더로 대량 생성된 사내 AI 앱(웹앱 SPA, `Agent Engine`, `Cloud Run` API)의 중복 개발을 `BigQuery Vector Search`(`gemini-embedding-001`)와 `Knowledge Catalog`로 사전 차단하고, 호출 텔레메트리(`Hit-Count & TTL`)와 `BigQuery Graph`(`GQL`) 멀티홉 호출 리니지 역추적을 통해 유휴 1회성 앱(96% 코호트)은 활성 호출자 안전 차단 후 월 `$0.02` `Cloud Storage Coldline` 냉동 타임캡슐(`rehydrate.sh` 1분 부활 스크립트 포함)로 동결하며, 고빈도 핵심 앱(4% 코호트)은 정식 프로덕션 파이프라인으로 승격시키는 5단계 생애 주기 관리 도구다. (As of 2026-11-14)
+현업 바이브 코딩과 노코드 빌더로 대량 생성된 사내 AI 앱(웹앱 SPA, `Agent Engine`, `Cloud Run` API)의 중복 개발을 `BigQuery Vector Search`(Gemini 임베딩 모델)와 `Knowledge Catalog`로 사전 차단한다.
+호출 텔레메트리(`Hit-Count & TTL`)와 `BigQuery Graph`(`GQL`) 리니지 역추적으로 유휴 1회성 앱(96% 코호트)은 활성 호출자 차단 후 월 `$0.02` `Cloud Storage Coldline` 타임캡슐(`rehydrate.sh`)로 동결한다.
+고빈도 핵심 앱(4% 코호트)은 정식 프로덕션 파이프라인으로 승격시키는 5단계 생애 주기 관리 도구다. (As of 2026-11-14)
 
 ---
 
@@ -96,7 +98,7 @@ flowchart TB
     end
 
     subgraph L4["Layer 4: Target Backend & Data"]
-        G["BigQuery Vector Search (gemini-embedding-001) & BigQuery Property Graph (GQL)"]
+        G["BigQuery Vector Search (Gemini Embedding) & BigQuery Property Graph (GQL)"]
         H["Knowledge Catalog (Aspect) & Cloud Storage Coldline 타임캡슐 볼트 (asia-northeast3)"]
     end
 
@@ -113,7 +115,8 @@ flowchart TB
 
 ## 4. 조치 가이드 및 권장 설정
 
-진단 리포트(`report.md`)에서 식별된 유휴 1회성 앱 냉동 보관 및 프로덕션 승격을 수행할 때에는 사내 거버넌스 및 FinOps 비용 귀속을 위해 **4대 필수 표준 라벨(`managed-by=google-cloud-0-to-1,scenario=app-lifecycle-manager,env=sample,created-by=customer-engineer`)**을 반드시 적용한다.
+유휴 1회성 앱 냉동 보관 및 프로덕션 승격을 수행할 때에는 사내 거버넌스 및 FinOps 비용 귀속을 위해 4대 필수 표준 라벨을 반드시 적용한다.
+(`managed-by=google-cloud-0-to-1,scenario=app-lifecycle-manager,env=sample,created-by=customer-engineer`)
 
 ### 1) 콜드라인 냉동 타임캡슐 버킷 생성 (서울 리전)
 ```bash
@@ -158,9 +161,11 @@ gcloud storage cat gs://YOUR_PROJECT_ID-onetime-archive/q3-board-deck-kpi-visual
 ## 6. 기술적 배경 및 아키텍처 원리 (Deep Dive)
 
 - **왜 단순 삭제가 아니라 '임베딩 색인 + 콜드라인 타임캡슐'인가?**:
-  바이브 코딩으로 생성된 96%의 1회성 앱을 단순 삭제하면 지식 자산(시스템 프롬프트, 스키마, 컨테이너 다이제스트)이 영구 소멸되어 타 부서가 동일한 앱을 다시 개발하게 된다. 반면 컴퓨트(`min-instances`)와 서비스 계정 권한만 회수하고 아티팩트를 월 `$0.02`의 `Cloud Storage Coldline` 타임캡슐로 동결한 뒤 `BigQuery Vector Search`(`gemini-embedding-001`)와 `Knowledge Catalog`에 색인해 두면, 유휴 컴퓨트 비용과 보안 공격 표면을 0으로 수렴시키면서도 자연어 검색 한 번으로 60초 만에 즉시 복원할 수 있다.
+  바이브 코딩으로 생성된 96%의 1회성 앱을 단순 삭제하면 지식 자산(시스템 프롬프트, 스키마, 컨테이너 다이제스트)이 영구 소멸되어 타 부서가 동일한 앱을 다시 개발하게 된다.
+  반면 컴퓨트(`min-instances`)와 서비스 계정 권한만 회수하고 아티팩트를 월 `$0.02`의 `Cloud Storage Coldline` 타임캡슐로 동결한 뒤 `BigQuery Vector Search`(Gemini 임베딩 모델)와 `Knowledge Catalog`에 색인해 두면, 유휴 비용과 공격 표면을 0으로 수렴시키면서 자연어 검색으로 60초 만에 복원할 수 있다.
 - **BigQuery Graph (`GQL`) 기반 블라스트 반경 검증**:
-  `(UpstreamCaller)-[INVOKES]->(OneTimeApp)-[DEPENDS_ON]->(GCPResource)` 프로퍼티 그래프를 통해 `Cloud Scheduler`, `Eventarc`, `Workflows`, `Pub/Sub`, 타 에이전트(`A2A`) 등 모든 인바운드 호출 경로를 역추적하고 결정론적 차단 명령어를 먼저 생성함으로써 폐기 시 운영 장애를 원천 차단한다.
+  `(UpstreamCaller)-[INVOKES]->(OneTimeApp)-[DEPENDS_ON]->(GCPResource)` 프로퍼티 그래프를 통해 인바운드 호출 경로(`Cloud Scheduler`, `Eventarc`, `Workflows`, `Pub/Sub`, `A2A`)를 역추적한다.
+  결정론적 차단 명령어를 먼저 생성함으로써 폐기 시 운영 장애를 원천 차단한다.
 - **상세 설계 문서**:
   - 비즈니스 요구 사항 명세서: [docs/BRD.md](docs/BRD.md)
   - 기술 상세 설계서 및 시퀀스 다이어그램: [docs/TDD.md](docs/TDD.md)

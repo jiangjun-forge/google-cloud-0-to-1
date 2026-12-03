@@ -14,7 +14,8 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 1. 시스템 아키텍처 및 런타임 상호작용 시퀀스
 
-본 솔루션은 Google Cloud 프로젝트 및 로컬 Python 런타임 환경에 의존하지 않는 서버리스 웹 네이티브(Web-Native) Zero-GCP 아키텍처로 설계되었다. 사용자의 Google Sheets에 바인딩된 Apps Script 엔진을 컨트롤 타워로 삼아, Google Drive, Google Docs, Google Forms 및 Google AI Studio API Key 기반 Gemini REST API를 유기적으로 조율한다.
+본 솔루션은 Google Cloud 프로젝트 및 로컬 Python 런타임 환경에 의존하지 않는 서버리스 웹 네이티브(Web-Native) Zero-GCP 아키텍처로 설계되었다.
+사용자의 Google Sheets에 바인딩된 Apps Script 엔진을 컨트롤 타워로 삼아 Google Drive, Google Docs, Google Forms 및 Google AI Studio API Key 기반 Gemini REST API를 조율한다.
 
 ```mermaid
 sequenceDiagram
@@ -75,15 +76,16 @@ sequenceDiagram
 ## 3. 핵심 구성 요소 및 연동 체계
 1. **Google Apps Script 런타임**:
    - Google Sheets 상단 액션 중심 커스텀 메뉴 (`[마케팅 콘텐츠 파이프라인]`) 및 사이드바 제어 패널 통합 제공
-   - 도메인별 책임 분리 기반 9대 코어 모듈(`Code_Config.js`, `Code_Content.js`, `Code_Feedback.js`, `Code_Gemini.js`, `Code_Menu.js`, `Code_Prompts.js`, `Code_Sidebar.js`, `Code_Utils.js`, `Code_Workspace.js`) 및 마케터 원클릭 배포용 단일 번들(`bundle_apps_script.js`), 경량 무수정 부트스트랩(`bootstrap.js`), 로컬 고속 사전 검증기 지원
+   - 도메인별 책임 분리 기반 9대 코어 모듈(`Code_Config.js`, `Code_Content.js`, `Code_Feedback.js`, `Code_Gemini.js`, `Code_Menu.js`, `Code_Prompts.js`, `Code_Sidebar.js`, `Code_Utils.js`, `Code_Workspace.js`)을 제공한다.
+   - 마케터 원클릭 배포용 단일 번들(`bundle_apps_script.js`), 경량 부트스트랩(`bootstrap.js`), 로컬 사전 검증기를 지원한다.
 2. **Google AI Studio API Key 기반 Gemini REST 엔드포인트 직접 연동 (태스크별 최적 모델 선정, As of 2026-10-15)**:
    - Google Cloud 콘솔 프로젝트 및 결제 계정 등록 없이, 개인 Google 계정으로 Google AI Studio에서 발급받은 API Key(`?key=...`)를 통해 `generativelanguage.googleapis.com` 엔드포인트를 직접 호출 (Zero-GCP Dependency)
    - 취득된 API Key는 Apps Script `UserProperties`에 사용자별로 안전하게 격리 보관되며, 미등록 시 대화상자 프롬프트를 통해 1회 입력받아 자동 영구 유지
    - 단일 모델에 의존하지 않고 각 작업의 속도, 처리 용량, 비용 효율성을 고려하여 검증된 모델을 취사선택하여 연동
-   - `gemini-3.8-flash`: 빠른 응답 속도와 긴 컨텍스트 처리를 위한 아이디어 구체화, PLAN 기획서 및 SPEC 명세서 컴파일, AI 페르소나 다면 평가 및 VLM 비디오 VoC 심층 분석, 복합 피드백 기반 1차(rv-01), 2차(rv-02) 콘텐츠 심층 보정
-   - `gemini-nano-banana-2.1`: 16:9 가로 배너, 9:16 모바일 포스터, 1:1 정방형 SNS 피드 이미지 규격에 최적화된 고효율 비주얼 소재 생성 (보조: `gemini-3.1-flash-image`, `imagen-4.0-generate-001`)
-   - `veo-3.1-fast-generate-preview`: 브라우저 타임아웃을 방어하며 9:16 모바일 숏폼 영상(shorts) 콘티 기반 세로 비디오 소재를 생성하는 고속 모델 (보조: `veo-3.1-generate-preview`)
-   - `gemini-embedding-001`: 한국어 및 다국어 통합 MRL 지원 텍스트 임베딩 모델로, 128차원 MRL(Matryoshka Representation Learning) 축소 차원을 적용하여 페르소나로부터 도출된 세부 의견 포인트를 고속 임베딩
+   - Gemini Flash 계열: 아이디어 구체화, PLAN/SPEC 컴파일, AI 페르소나 다면 평가, VLM 비디오 VoC 심층 분석 및 1차/2차 콘텐츠 보정
+   - Gemini 이미지 생성 모델(Nano Banana / Imagen 계열): 16:9 가로 배너, 9:16 모바일 포스터, 1:1 정방형 SNS 피드 비주얼 소재 생성
+   - Veo 고속 생성 모델: 브라우저 타임아웃을 방어하며 9:16 모바일 숏폼 영상(shorts) 콘티 기반 세로 비디오 소재 생성
+   - Gemini 임베딩 모델: 한국어 및 다국어 통합 MRL(128차원 축소)을 적용하여 페르소나 세부 의견 포인트를 고속 임베딩
 3. **외부 경량 시각화 및 데이터 REST API**:
    - QuickChart REST API (`https://quickchart.io/qr`): Google Forms 모바일 설문 접속용 QR 코드 이미지를 실시간 렌더링하여 Google Sheets 및 폼에 자동 바인딩
    - Hugging Face Datasets Server REST API (`https://datasets-server.huggingface.co/rows`): 공개 데이터셋으로부터 타깃 인구통계 페르소나 데이터 직접 인출 및 표준 정규화
@@ -144,7 +146,8 @@ sequenceDiagram
 
 ## 4. 개발자 사전 검증: 로컬 에뮬레이션 및 모듈러 테스트 러너 명세 (test_pipeline.py)
 
-마케터 배포용 Apps Script 코드(`bundle_apps_script.js`)의 경량성을 보존하기 위해, 브라우저 런타임에는 일체의 무거운 테스트 코드를 포함하지 않는다. 대신 개발자가 깃 푸시(Git Push)를 집행하기 전 로컬 환경에서 마케터 업무 흐름 E2E 시나리오, LLM 비정형 사족 방어 파서 단위 테스트, 그리고 Google AI Studio 라이브 API 직접 프로브를 포함한 통합 테스트 수이트(`test_pipeline.py` 및 `tests/`)를 제공하여 신속하게 전수 검증할 수 있도록 지원한다.
+마케터 배포용 Apps Script 코드(`bundle_apps_script.js`)의 경량성을 보존하기 위해 브라우저 런타임에는 테스트 코드를 포함하지 않는다.
+대신 개발자가 Git Push 전 로컬에서 E2E 시나리오, LLM 파서 단위 테스트, 라이브 API 프로브를 실행하는 통합 테스트 수이트(`test_pipeline.py` 및 `tests/`)를 제공한다.
 
 ### 4대 핵심 테스트 영역 및 모듈 구조
 
@@ -159,7 +162,8 @@ sequenceDiagram
    - `test_conversational_chatter_prefix_and_suffix`: 앞뒤 대화형 사족 문구가 포함된 응답의 경계 슬라이싱 검증
    - `test_corrupted_json_fallback`: 완전히 깨진 비정형 텍스트 유입 시 안전한 기본값(fallback) 반환 검증
    - `test_markdown_codeblock_wrapped`: 마크다운 백틱(```json) 감싸임 안전 파싱 검증
-   - `test_artifact_link_round_tagging`, `test_copilot_deterministic_fallback_rules`, `test_dashboard_numeric_sanitization_rules`, `test_feedback_cluster_points_self_healing`, `test_first_feedback_round_auto_detection`, `test_korean_spacing_in_code_and_docs`, `test_persona_evaluation_links_json_dataset`, `test_persona_feedback_dataset_structure`: 총 12개 엣지 케이스 단위 검증
+   - `test_artifact_link_round_tagging`, `test_copilot_deterministic_fallback_rules`, `test_dashboard_numeric_sanitization_rules`, `test_feedback_cluster_points_self_healing` 검증
+   - `test_first_feedback_round_auto_detection`, `test_korean_spacing_in_code_and_docs`, `test_persona_evaluation_links_json_dataset`, `test_persona_feedback_dataset_structure` 검증 (총 12개 엣지 케이스)
 3. **Apps Script 코어 9대 모듈 기능별 단위 테스트 (`tests/test_gas_units.js`)**:
    - Node.js/V8 런타임 환경에서 `gas_mock.js` 기반 Google Apps Script 글로벌 객체(`SpreadsheetApp`, `DriveApp`, `PropertiesService`, `CacheService`, `UrlFetchApp` 등)를 모킹하여 코어 9대 모듈 단위 검증
    - `Code_Utils.js` JSON 파싱 및 컬럼 너비/실행 내역 서식 검증 (11개 항목)
@@ -193,8 +197,10 @@ python3 test_pipeline.py --live --api-key "AIzaSy..."
 ## 5. 향후 확장 및 엔터프라이즈 아키텍처 고려 사항 (Future Architecture Considerations)
 
 - **대규모 비정형 자산 질의 및 컨텍스트 캐싱(Context Caching) 아키텍처**:
-  - **현재 구현 상태**: 사이드바 AI 코파일럿(`askPipelineAssistant`)은 파이프라인의 실시간 상태 메타데이터(약 500~800 토큰)를 주입받아 구동되며, Google Drive 스캔 부하를 방지하기 위해 Apps Script의 30초 로컬 사용자 캐시(`CacheService`)와 LLM 장애 시 신속한 응답을 제공하는 결정론적 룰 기반 폴백 엔진(`getDeterministicFallback`)을 적용했다.
+  - **현재 구현 상태**: 사이드바 AI 코파일럿(`askPipelineAssistant`)은 실시간 상태 메타데이터(약 500~800 토큰)로 구동된다.
+    Google Drive 스캔 부하를 줄이기 위해 30초 로컬 캐시(`CacheService`)와 결정론적 폴백 엔진(`getDeterministicFallback`)을 적용했다.
   - **대형화 시 고려 사항 (Scale-up Considerations)**:
     - 마케터가 기획서(PLAN), 제작 명세서(SPEC), 타깃 AI 페르소나, 브랜드 가이드라인(톤앤매너, 금지어), 과거 누적 피드백 등 수천~수만 토큰에 달하는 원천 자산의 본문 내용을 코파일럿에게 직접 질의하는 '캠페인 자산 인텔리전스'로 고도화할 때,
     - Gemini API 공식 Context Caching(`POST v1beta/cachedContents`) 또는 Vertex AI Search / Agent Platform RAG 아키텍처 연동을 검토한다.
-    - 단, 공식 Context Caching은 유료 결제 계정 연결 필수, 시간당 스토리지 보관료 발생, 마케터의 실시간 문서 편집에 따른 캐시 무효화 및 재생성 수명 주기 오버헤드가 발생하므로, 단기적으로는 Gemini Flash의 1M 토큰 윈도우 다이렉트 추론(Zero-GCP Dependency API Key 유지)을 채택하고, 향후 수백 페이지의 브랜드 매뉴얼 등 엔터프라이즈 자산 대형화 시점에 캐싱을 정식 도입한다.
+    - 단, 공식 Context Caching은 유료 결제 계정 연결, 시간당 보관료, 문서 편집 시 캐시 재생성 오버헤드가 발생한다.
+      따라서 단기적으로는 Gemini Flash 1M 토큰 윈도우를 유지하고, 수백 페이지 자산 대형화 시점에 캐싱을 정식 도입한다.

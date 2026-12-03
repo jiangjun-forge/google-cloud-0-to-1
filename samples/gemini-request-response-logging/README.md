@@ -111,7 +111,7 @@ flowchart TB
     end
 
     subgraph Layer4["4. 대상 백엔드 서비스 계층 (Target Backend Services)"]
-        Model["Vertex AI 파운데이션 모델<br/>(gemini-3.8-flash)"]
+        Model["Vertex AI 파운데이션 모델<br/>(Gemini Flash)"]
         BQTable[("BigQuery 파티션 로그 테이블<br/>(gcp_logs.model_request_response_logs)")]
     end
 

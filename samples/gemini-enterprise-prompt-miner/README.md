@@ -16,7 +16,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # Gemini Enterprise 프롬프트 마이너: In-Chat Factory 상류 발굴 엔진 (gemini-enterprise-prompt-miner)
 
-`Gemini Enterprise In-Chat Factory`의 상류(Upstream) 업무 발굴 엔진으로, Gemini Enterprise app에 누적된 사용자 질의(Prompt) 로그를 BigQuery에서 수집하고, 인라인 PII 마스킹과 멀티 턴 대화 세션 묶음 정제를 거쳐 BigQuery 내장 임베딩(`ML.GENERATE_EMBEDDING`) 및 자율 적응형(Auto-K) 군집화를 통해 임직원의 실제 3R(반복성 Repetitive, 규칙성 Rule-based, 검색 집약성 Retrieval-heavy) 마이크로 업무를 발굴하여 `GE In-Chat Factory` 5대 모듈로 즉시 전환 가능한 사내 도구(`Tool`) 및 에이전트 명세를 자동 도출하는 엔터프라이즈 실무 도구다. (As of 2026-11-07)
+`Gemini Enterprise In-Chat Factory`의 상류(Upstream) 업무 발굴 엔진이다.
+Gemini Enterprise app에 누적된 사용자 질의(Prompt) 로그를 BigQuery에서 수집하고, 인라인 PII 마스킹과 멀티 턴 세션 묶음 정제를 거쳐 BigQuery 내장 임베딩(`ML.GENERATE_EMBEDDING`) 및 자율 적응형(Auto-K) 군집화를 수행한다.
+이를 통해 임직원의 3R(반복성, 규칙성, 검색 집약성) 마이크로 업무를 발굴하여 즉시 전환 가능한 사내 도구(`Tool`) 및 에이전트 명세를 자동 도출한다. (As of 2026-11-07)
 
 ---
 
@@ -37,7 +39,8 @@ All contents, designs, and code examples are subject to change, modification, or
   3. **프라이버시 및 보안 규제 장벽**: 질의 로그에 포함될 수 있는 개인 식별 정보(주민번호, 계좌번호, 연락처 등)와 임직원 계정 유출 위험으로 인해 데이터 분석 착수 자체가 차단되는 문제
 - **본 솔루션의 해결 방식 (Solution)**:
   - BigQuery 감사 로그에서 멀티 턴 대화 세션을 자동 수집하고, 인라인 정규식 살균 엔진으로 6대 민감 PII를 선제 마스킹하며 계정을 솔트 해시 가명(`emp-xxxx`)으로 비식별화한다.
-  - BigQuery 내장 SQL 함수(`ML.GENERATE_EMBEDDING`)와 자율 적응형 K-Means++(Auto-K)를 결합하여, 상투적 대분류를 탈피한 10~30여 개의 구체적인 3R(반복성 Repetitive, 규칙성 Rule-based, 검색 집약성 Retrieval-heavy) 마이크로 업무를 발굴하고 즉시 배포 가능한 도구(Tool) 및 에이전트(RAG / Autonomous) 명세를 자동 도출한다.
+  - BigQuery 내장 SQL 함수(`ML.GENERATE_EMBEDDING`)와 자율 적응형 K-Means++(Auto-K)를 결합해 상투적 대분류를 탈피한 10~30여 개의 3R 마이크로 업무를 발굴한다.
+  - 발굴된 업무별로 즉시 배포 가능한 도구(Tool) 및 에이전트(RAG / Autonomous) 명세를 자동 도출한다.
 
 ### 1.2 최종 산출물 3종 세트 미리보기 (Deliverables & Visual Preview)
 본 도구를 실행(`python diagnose.py`)하면 다음 3가지 구체적인 엔터프라이즈 자산이 생성된다:
@@ -231,7 +234,8 @@ BigQuery 데이터세트 및 관련 리소스 생성 시 4대 표준 라벨을 �
 ## 6. 기술적 배경 및 아키텍처 원리 (Deep Dive)
 
 ### 1) 한국어 및 다국어 통합 MRL 임베딩 모델 (`gemini-embedding-001`)
-* **한국어 언어학적 특성 보존 및 MRL 지원**: 영어 중심 모델(`text-embedding-005`)이나 고정 768차원 모델(`text-multilingual-embedding-002`, MRL 미지원)과 달리, `gemini-embedding-001`은 한국어의 복잡한 교착어 형태소 결합, 종결 어미 변형, 사내 이커머스/도메인 전문 어휘를 의미 손실 없이 포착하면서 `output_dimensionality` MRL 차원 축소를 네이티브 지원한다.
+* **한국어 언어학적 특성 보존 및 MRL 지원**: 영어 중심 모델(`text-embedding-005`)이나 고정 768차원 모델(`text-multilingual-embedding-002`, MRL 미지원)과 달리 한국어 교착어 형태소와 도메인 어휘를 의미 손실 없이 포착한다.
+  `gemini-embedding-001`은 `output_dimensionality` 기반 MRL 차원 축소를 네이티브 지원한다.
 * **SQL 네이티브 실행**: 복잡한 클라이언트 SDK 의존성 없이 BigQuery `ML.GENERATE_EMBEDDING` 단일 함수로 대량의 텍스트를 초당 수만 건 단위로 신속하게 벡터화한다.
 
 ### 2) 벡터 차원 최적화 트레이드오프: 512차원 스위트 스폿 (MRL)
