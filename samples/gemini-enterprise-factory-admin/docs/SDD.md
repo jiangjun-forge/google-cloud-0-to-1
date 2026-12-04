@@ -1,0 +1,109 @@
+<!--
+Copyright 2026 Google LLC. All Rights Reserved.
+SPDX-License-Identifier: Apache-2.0
+
+NOTICE: This code/repository is owned by Google LLC and provided under the Apache-2.0 License.
+It is strictly provided as an EXAMPLE/REFERENCE ONLY and is NOT INTENDED FOR PRODUCTION USE.
+All contents, designs, and code examples are subject to change, modification, or removal at any time without notice.
+
+[고지 사항] 본 저장소 및 문서는 구글 (Google LLC) 소유이며 Apache 2.0 라이선스 하에 예시 (Sample) 용도로 제공된다.
+프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
+-->
+
+> [!IMPORTANT]
+> **구글 (Google LLC) 참조용 샘플 고지 사항**:
+> 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
+
+# 시스템 설계서 (SDD): Gemini Enterprise 어드민 및 배치 거버넌스 모듈 (`gemini-enterprise-factory-admin`)
+
+본 문서는 사내 IT 어드민과 운영 담당자가 Gemini Enterprise app의 벌크 배치(`batch-id`) 일괄 검증, 승격(`ALL_USERS`), 선별 비공개(`PRIVATE`), 회수, 커넥터 동기화/ACL 헬스체크, 30/60일 미사용 ROI 감사 및 BigQuery 텔레메트리 분석을 통합 수행하기 위한 시스템 아키텍처와 비기능 거버넌스 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 세부 CLI 옵션과 구현 명세는 [TDD](TDD.md)에서 다룬다.
+
+---
+
+## 1. 시스템 런타임 토폴로지 (4-Layer Architecture)
+
+```mermaid
+flowchart TB
+    subgraph Client["1. 사용자 인터랙션 (Gemini Enterprise 웹 포털)"]
+        AdminUser["사내 IT 어드민 / 운영 담당자"] -->|"1. 자연어 관리 및 감사 질의"| GEApp["Gemini Enterprise app<br/>사내 갤러리 (/r/agents)"]
+    end
+
+    subgraph Security["2. 보안 및 인가 경계 (Security & IAM Boundary)"]
+        AdminGuard["관리자 그룹 인가 및 EUC OAuth Pass-through<br/>(roles/discoveryengine.admin, roles/aiplatform.user)"]
+    end
+
+    subgraph Runtime["3. Agent Engine 호스팅 런타임 (Google ADK)"]
+        Engine["Agent Engine<br/>(Gemini Flash)"]
+        Tools["내장 어드민 도구 8종<br/>(목록 조회 / 배치 제어 / 감사 SQL / 콘솔 딥링크)"]
+        Engine -->|"3. 내장 어드민 도구 실행"| Tools
+    end
+
+    subgraph Backend["4. Gemini Enterprise 및 로그 백엔드"]
+        DiscEng["Discovery Engine API<br/>(에이전트 레지스트리 & 커넥터)"]
+        Audit["BigQuery 감사 데이터셋 & Cloud Logging"]
+    end
+
+    GEApp -->|"2. 어드민 세션 인가 검증"| AdminGuard
+    AdminGuard -->|"인가 통과"| Engine
+    Tools -->|"4. 에이전트 및 Data Store 조회/제어"| DiscEng
+    Tools -->|"5. 감사 SQL 및 싱크 가이드 반환"| Audit
+    Tools -->|"6. 조치 결과 및 콘솔 딥링크 반환"| GEApp
+
+    classDef portal fill:#e8f0fe,stroke:#4285f4,stroke-width:2px;
+    classDef security fill:#fef7e0,stroke:#f9ab00,stroke-width:2px;
+    classDef runtime fill:#e6f4ea,stroke:#34a853,stroke-width:2px;
+    classDef backend fill:#fce8e6,stroke:#ea4335,stroke-width:2px;
+
+    class AdminUser,GEApp portal;
+    class AdminGuard security;
+    class Engine,Tools runtime;
+    class DiscEng,Audit backend;
+```
+
+---
+
+## 2. 종단간 런타임 상호작용 시퀀스 (Runtime Sequence)
+
+```mermaid
+sequenceDiagram
+    actor Admin as IT / 클라우드 어드민
+    participant Portal as Gemini Enterprise (/r/agents)
+    participant Engine as Agent Engine / CLI (diagnose.py)
+    participant DiscAPI as Discovery Engine (Agents & DataStores)
+    participant MetricAPI as Cloud Logging & BigQuery
+
+    Admin->>Engine: --batch-id bulk-* 또는 --connector-health 실행
+    Engine->>DiscAPI: GET .../agents 및 .../dataStores 조회
+    DiscAPI-->>Engine: 배치 소속 에이전트/스킬 및 커넥터 동기화 상태 반환
+
+    alt --promote-batch <id>
+        Engine->>DiscAPI: PATCH .../agents/{id} (sharingConfig=ALL_USERS)
+        DiscAPI-->>Engine: 200 OK (일괄 공개 완료)
+    else --cleanup-batch <id>
+        Engine->>DiscAPI: DELETE .../agents/{id}
+        DiscAPI-->>Engine: 200 OK (배치 일괄 회수 완료)
+    else --connector-health
+        Engine->>MetricAPI: 동기화 실패/토큰 만료/30~60일 미사용 ROI 감사 SQL 생성
+        MetricAPI-->>Engine: 감사 결과 및 복구 가이드 반환
+    end
+    Engine-->>Portal: 거버넌스 감사 리포트(report.md) 출력
+```
+
+---
+
+## 3. 아키텍처 설계 원리 및 보안 경계 (Design Rationale & Security Boundary)
+
+- **핵심 설계 원리 (Core Design Rationale)**: 사내 임직원이 대량으로 에이전트와 스킬을 생성하는 환경에서는 테스트/좀비 자산 스프롤(Sprawl)과 커넥터 동기화 장애를 단일 제어 평면에서 통제해야 한다. 본 모듈은 Agent Engine(Google ADK) 기반 어드민 전담 에이전트와 CLI 제어기(`diagnose.py`)를 결합하여 `batch-id` 단위 일괄 승격, 선별 비공개, 회수, 커넥터 헬스체크 및 BigQuery ROI 감사 SQL을 통합 제공한다.
+- **보안 및 최소 권한 경계**: 권한 상승 방지를 위해 어드민 제어 모듈은 Gemini Enterprise app 접속자 권한 승계(EUC OAuth Pass-through) 또는 관리자 그룹 인가 경계 내에서만 실행한다. Discovery Engine 제어(`roles/discoveryengine.admin`), Agent Engine 실행(`roles/aiplatform.user`), 로그 싱크 구성(`roles/logging.configWriter`), BigQuery 감사 조회(`roles/bigquery.dataViewer`) 권한으로 역할을 분리한다.
+- **복원력 및 폴백 설계**: 외부 엔드포인트 조회 시 2.0초~10.0초 소켓 타임아웃을 강제하여 에어갭 또는 오프라인 환경에서도 프로세스 멈춤을 방지한다. `--dry-run` 모드에서는 실제 배포나 삭제 없이 `sample-project-id` 가명으로 전체 거버넌스 로직과 `report.md` 생성을 결정론적으로 검증한다.
+
+---
+
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+
+| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
+| :--- | :--- | :--- |
+| **NFR-01** | **순수 Python 단일 실행** | `python diagnose.py` 단일 명령으로 동작하며 비대화형 CI/CD 환경에서도 입력 대기 없이 종료한다. |
+| **NFR-02** | **4대 필수 라벨 및 PII 비노출** | 생성되는 모든 어드민 인프라 및 BigQuery 리소스에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-factory-admin`, `env=sample`, `created-by=customer-engineer`)을 강제하고 자격 증명 평문 노출을 차단한다. |
+| **NFR-03** | **결정론적 가상 실행 보장** | `--dry-run` 모드에서 `sample-project-id` 및 `sample-ge-app-id` 가명으로 전체 프로비저닝 명세와 배치 거버넌스 로직을 검증한다. |
+| **NFR-04** | **타임아웃 방어 및 기본 모델/리전 정책** | 2.0초~10.0초 소켓 타임아웃으로 에어갭 환경 회복 탄력성을 보장하며, Gemini 모델 기본값(`gemini-4-hydrogen`), Discovery Engine 및 Gemini 호출 리전 `global`, 일반 GCP 인프라 기본 리전 `asia-northeast3` 표준을 준수한다. |

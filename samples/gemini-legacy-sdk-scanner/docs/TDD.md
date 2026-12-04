@@ -10,76 +10,79 @@ All contents, designs, and code examples are subject to change, modification, or
 프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
 -->
 
-# 기술 상세 설계서 (TDD): 구형 Gemini SDK 탐색 및 신규 SDK 마이그레이션 진단기 (`gemini-legacy-sdk-scanner`)
+> [!IMPORTANT]
+> **구글 (Google LLC) 참조용 샘플 고지 사항**:
+> 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-## 1. 시스템 아키텍처 및 런타임 상호작용 시퀀스
+# 기술 상세 설계서 (TDD): 구형 Gemini SDK 탐색 및 신규 SDK 마이그레이션 진단기 (gemini-legacy-sdk-scanner)
 
-본 도구의 런타임 제어 및 데이터 상호작용 흐름은 아래 시퀀스 다이어그램과 같다. 개발자가 소스 디렉터리 경로를 전달하여 스캐너를 실행하면 대상 파일들을 재귀 탐색하고 AST/정규식 매칭을 통해 구형 SDK 임포트 및 메서드 호출을 특정하여 행 번호 및 신규 `google-genai` 전환 코드를 도출한다.
+본 문서는 로컬 소스 코드 디렉터리에서 구형 Gemini SDK(`google.generativeai`, `vertexai.generative_models`) 호출 부위를 정적 탐색하고 최신 `google-genai` 통일 SDK 전환 가이드를 생성하는 `gemini-legacy-sdk-scanner`의 CLI 옵션, 환경 변수, 기능 구현 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 토폴로지와 시퀀스 및 비기능 거버넌스 규약은 [SDD](SDD.md)에서 다룬다.
 
-```mermaid
-sequenceDiagram
-    actor Dev as 애플리케이션 개발자
-    participant CLI as 스캐너 CLI (diagnose.py)
-    participant FileSys as 로컬 파일 시스템 (*.py, *.sh, *.ipynb)
-    participant Pattern as 구형 SDK 패턴 매칭 엔진
-    participant Guide as 코드 변환 및 리포트 엔진
+---
 
-    Dev->>CLI: python diagnose.py -p ./src
-    
-    rect rgb(240, 245, 255)
-    note right of CLI: 1단계: 대상 디렉터리 재귀 탐색 및 파일 수집
-    CLI->>FileSys: os.walk(path, extensions=[.py, .sh, .ipynb])
-    FileSys-->>CLI: 검사 대상 소스 파일 목록 반환
-    end
+## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
 
-    rect rgb(245, 240, 255)
-    note right of CLI: 2단계: 정적 패턴 매칭 및 취약점 검출
-    loop 각 파일 순회
-        CLI->>Pattern: match(google.generativeai, vertexai.generative_models, genai.configure)
-        Pattern-->>CLI: 검출된 구형 SDK 호출 및 행 번호 반환
-    end
-    end
+| BRD (BR-*) | SDD (NFR-*) | TDD (FR-*) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | **FR-01** (계층형 환경 설정 및 스캔 경로 확정) | `diagnose.py` |
+| **BR-02** (구형 SDK 및 모델명 정적 탐색) | **NFR-01** (최소 권한 준수) | **FR-02** (AST/정규식 기반 구형 SDK 호출 검출) | `diagnose.py` |
+| **BR-03** (가상 실행 스모크 테스트 지원) | **NFR-03** (민감 정보 비식별화) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` |
+| **BR-04** (신규 `google-genai` 마이그레이션 가이드) | **NFR-04** (4대 표준 리소스 라벨링) | **FR-04** (1:1 코드 변환 스니펫 및 리포트 생성) | `diagnose.py`, `report.md` |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **NFR-04** (4대 표준 리소스 라벨링) | **FR-05** (4대 필수 표준 라벨링 주입) | `diagnose.py` |
 
-    rect rgb(255, 245, 240)
-    note right of CLI: 3단계: 신규 google-genai 마이그레이션 처방 합성
-    CLI->>Guide: build_replacement_snippet(findings)
-    Guide-->>CLI: 통일 SDK 클라이언트 초기화 및 generate_content 예제 생성
-    end
+---
 
-    CLI-->>Dev: 파일별 검출 상세 표 및 report.md 생성
+## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+
+| 옵션 (Flags) | 타입 | 기본값 | 설명 |
+| :--- | :--- | :--- | :--- |
+| `--dry-run` | `bool` (플래그) | `False` | 실제 스캔 없이 가상 모의 취약 코드를 기반으로 리포트 시뮬레이션 |
+| `--config` | `bool` (플래그) | `False` | 사내 환경 대화형 설정 마법사 실행 및 `.env` 자동 저장 |
+| `--project` | `str` | `PROJECT_ID` 또는 `""` | 대상 Google Cloud 프로젝트 ID (선택 사항) |
+| `-p`, `--path` | `str` | `SCAN_PATH` 또는 `.` | 스캔 대상 소스 코드 디렉터리 경로 |
+
+### 실전 호출 예시
+
+```bash
+# 1. 특정 백엔드 서비스 디렉터리 정적 스캔 및 report.md 생성
+python diagnose.py -p ./services/chat_backend
+
+# 2. 프로젝트 ID를 명시하여 상위 모노레포 전수 감사
+python diagnose.py --path /path/to/monorepo --project my-gcp-project
+
+# 3. 실제 파일 스캔 없이 내장 모의 취약 코드로 마이그레이션 리포트 검증
+python diagnose.py --dry-run
 ```
 
 ---
 
-## 2. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
 
-| 비즈니스 요구 사항 (BRD) | 기능적 기술 요구 사항 (FR) | 비기능적 기술 요구 사항 (NFR) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
-| **BR-02** (구형 SDK 및 모델명 정적 탐색) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (가상 실행 스모크 테스트 지원) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
-| **BR-04** (신규 google-genai 마이그레이션 가이드) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리) | **NFR-04** (표준 리소스 라벨링) | `diagnose.py`, `report.md` |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 표준 라벨링 주입) | **NFR-04** (표준 리소스 라벨링) | `diagnose.py` |
+| 환경 변수 키 | 용도 | 기본값 및 폴백 규칙 |
+| :--- | :--- | :--- |
+| `SCAN_PATH` | 정적 스캔 대상 소스 코드 디렉터리 경로 | `-p`/`--path` 미지정 시 참조, 최종 기본값 `.` (현재 디렉터리) |
+| `PROJECT_ID` | 대상 Google Cloud 프로젝트 ID (선택 사항) | `--project` 미지정 시 `gcloud config get-value project` 자동 감지 |
+
+### 5단계 계층형 폴백 우선순위
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
 
 ---
 
-## 3. 기능적 기술 요구 사항 (Functional Requirements)
+## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 | 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
 | :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config, --dry-run, --path`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다. |
-| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 대상 Google Cloud 리소스의 메타데이터, 정책, 할당량 또는 로그 지표를 수집하여 정상(`PASS`), 주의(`WARN`), 위험(`FAIL`) 등급을 산출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 Google Cloud API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준)과 CLI 복구 명령어를 출력하여 즉각적인 후속 조치를 지원한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 표준 라벨링 주입** | 신규 SDK 기반 마이그레이션 파이프라인 및 클라우드 리소스 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입한다. |
+| **FR-01** | **BR-01** | **계층형 환경 설정 및 스캔 경로 확정** | CLI 인자(`--config`, `--dry-run`, `-p`/`--path`, `--project`) > `.env` > 기본값(`.`) 순으로 스캔 대상 경로를 확정한다. |
+| **FR-02** | **BR-02** | **AST/정규식 기반 구형 SDK 호출 검출** | `.py`, `.sh`, `.ipynb` 파일을 재귀 순회하여 `google.generativeai`, `vertexai.generative_models`, `genai.configure`, `GenerativeModel` 호출 위치와 행 번호를 검출한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 로컬 파일 탐색을 우회하고 내장 모의 취약 코드를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04** | **신규 `google-genai` 1:1 마이그레이션 처방** | 검출된 파일과 라인마다 `from google import genai`, `genai.Client()`, `client.models.generate_content(model="gemini-4-hydrogen", ...)` 전환 코드를 터미널과 `report.md`에 출력한다. |
+| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 표준 라벨링 주입** | 신규 SDK 기반 클라우드 리소스 및 마이그레이션 파이프라인 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-legacy-sdk-scanner`, `env=sample`, `created-by=customer-engineer`)을 반영한다. |
 
 ---
 
-## 4. 비기능적 기술 요구 사항 (Non-Functional Requirements)
+## 5. 산출물 및 검증 기준 (Outputs & Verification)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/viewer`)만을 요구하며, 불필요한 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기(Hang) 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **사내 거버넌스 4대 필수 표준 라벨링 준수** | 사내 거버넌스, FinOps 비용 배분 및 자원 추적성을 위해 모든 생성 매니페스트 및 리소스에 4대 표준 라벨을 필수로 주입한다. |
+- **표준 리포트 (`report.md`)**: 실행 시 현재 디렉터리에 자동 생성 및 덮어쓰기되며, 검출된 파일 목록, 행 번호, 원문 코드 및 신규 `google-genai` 전환 비교표를 포함한다.
+- **검증 절차**:
+  - `python diagnose.py --help`: 전체 4개 CLI 플래그와 도움말 출력 정상 확인
+  - `python diagnose.py --dry-run`: 실제 디렉터리 스캔 없이 종료 코드 0 반환 및 모의 취약 코드 기반 `report.md` 생성 확인

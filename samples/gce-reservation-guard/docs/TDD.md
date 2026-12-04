@@ -10,63 +10,70 @@ All contents, designs, and code examples are subject to change, modification, or
 프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
 -->
 
+> [!IMPORTANT]
+> **구글 (Google LLC) 참조용 샘플 고지 사항**:
+> 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
+
 # 기술 상세 설계서 (TDD): Compute Engine 하드웨어 예약 및 CUD 용량 보장 통합 진단기
 
-## 1. 시스템 아키텍처 및 런타임 상호작용 시퀀스
+본 문서는 `gce-reservation-guard` 도구의 CLI 인터페이스, 환경 변수 폴백 규격, 기능 요구 사항(FR-01~) 및 산출물 검증 기준을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 4계층 시스템 토폴로지와 시퀀스 다이어그램 및 비기능 거버넌스(NFR-01~)는 [SDD](SDD.md)에서 다룬다.
 
-본 도구의 런타임 제어 및 데이터 상호작용 흐름은 아래 시퀀스 다이어그램과 같다. Cloud Audit Logs의 스톡아웃 이벤트를 역추적하고, CUD 약정 코어 대비 물리적 온디맨드 Reservation 확보율을 계산하며, Future Reservation(FR)의 미제출(`DRAFTING`) 상태를 검출하여 하드웨어 가용성을 보장한다.
+---
 
-```mermaid
-sequenceDiagram
-    actor Admin as 인프라 / FinOps 관리자
-    participant CLI as 진단 CLI (diagnose.py)
-    participant Logging as Cloud Logging (감사 로그)
-    participant CUD as Compute Engine (CUD 약정)
-    participant Res as Compute Engine (온디맨드 예약)
-    participant FR as Compute Engine (Future Reservation)
-    participant Report as 진단 리포트 생성기 (report.md)
+## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
 
-    Admin->>CLI: python diagnose.py --dry-run
-    
-    rect rgb(240, 245, 255)
-    note right of Logging: 1단계: ZONE_RESOURCE_POOL_EXHAUSTED 역추적
-    CLI->>Logging: entries.list(filter='protoPayload.status.message:"ZONE_RESOURCE_POOL_EXHAUSTED"')
-    Logging-->>CLI: StockoutEvents (발생 존, 머신 타입, 타임스탬프)
-    end
+| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (스톡아웃 감사 로그 역추적) | **NFR-01** (최소 IAM 권한 준수) | **FR-01** (스톡아웃 감사 로그 분석) | `diagnose.py` (`query_stockout_audit_logs`) |
+| **BR-02** (CUD 대조 및 무방비 약정 진단) | **NFR-01** (최소 IAM 권한 준수) | **FR-02** (CUD 약정 및 온디맨드 Reservation 대조) | `diagnose.py` (`check_cud_reservation_coverage`) |
+| **BR-03** (Future Reservation 미제출 검출) | **NFR-02** (가상 모드 지원) | **FR-03** (Future Reservation 상태 파싱 및 미제출 탐지) | `diagnose.py` (`audit_future_reservations`) |
+| **BR-04** (자동 리포트 및 조치 처방) | **NFR-03** (민감 정보 비식별화) | **FR-04** (마크다운 리포트 자동 생성) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-05** (표준 리소스 라벨링 적용 의무화) | **NFR-04** (표준 리소스 라벨링 준수) | **FR-02, FR-04** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
 
-    rect rgb(245, 240, 255)
-    note right of CUD: 2단계: CUD 약정 vs 온디맨드 예약 대조
-    CLI->>CUD: commitments.list(region="asia-northeast3")
-    CUD-->>CLI: CUDList (약정 vCPU 총량)
-    CLI->>Res: reservations.list(zone="asia-northeast3-a")
-    Res-->>CLI: ReservationList (선점된 물리적 vCPU 총량)
-    CLI->>CLI: 커버리지 산출 및 무방비 약정(Unreserved CUD) 판정
-    end
+---
 
-    rect rgb(255, 245, 240)
-    note right of FR: 3단계: Future Reservation 미제출 검출 및 처방
-    CLI->>FR: futureReservations.list(zone="asia-northeast3-a")
-    FR-->>CLI: FRList (상태: DRAFTING, SUBMITTED, APPROVED)
-    CLI->>Report: generate_markdown_report()
-    Report-->>Admin: 종합 진단 표, submit CLI 및 report.md 생성
-    end
+## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+
+| 옵션 (Flags) | 타입 | 기본값 | 설명 |
+| :--- | :--- | :--- | :--- |
+| `--dry-run` | flag (`bool`) | `False` | 실제 GCP 호출 없이 시뮬레이션 데이터로 가상 진단을 실행한다. |
+| `--config` | flag (`bool`) | `False` | 사내 환경 대화형 설정 마법사를 실행하고 `.env`에 자동 저장한다. |
+| `-p`, `--project` | `str` | `""` (환경 변수 또는 활성 프로젝트) | 진단 대상 GCP 프로젝트 ID(미지정 시 활성 프로젝트 자동 감지). |
+| `-d`, `--days` | `int` | `14` | 스톡아웃 에러 감사 로그 조회 기간(일 단위). |
+| `--json` | flag (`bool`) | `False` | 진단 결과를 JSON 형식으로 표준 출력한다. |
+| `-m`, `--machine-families` | `str` | `n4,n2,g2,a2` | 점검 대상 머신 패밀리 목록(콤마 구분). |
+| `-r`, `--region` | `str` | `asia-northeast3` | 점검 대상 리전. |
+
+### 실전 호출 예시
+
+```bash
+# 1. 가상 실행 스모크 테스트
+python diagnose.py --dry-run
+
+# 2. 최근 30일간 서울 리전 GPU(g2, a2) 용량 보장 진단
+python diagnose.py -p my-prod-proj -r asia-northeast3 -m g2,a2 -d 30
+
+# 3. 자동화 파이프라인용 JSON 출력
+python diagnose.py --dry-run --json
 ```
 
 ---
 
-## 2. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
 
-| 비즈니스 요구 사항 (BRD) | 기능적 기술 요구 사항 (FR) | 비기능적 기술 요구 사항 (NFR) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (스톡아웃 감사 로그 역추적) | **FR-01** (스톡아웃 감사 로그 분석) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`query_stockout_audit_logs`) |
-| **BR-02** (CUD 대조 및 무방비 약정 진단) | **FR-02** (CUD 약정 및 온디맨드 Reservation 대조) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`check_cud_reservation_coverage`) |
-| **BR-03** (Future Reservation 미제출 검출) | **FR-03** (Future Reservation 상태 파싱 및 미제출 탐지) | **NFR-02** (가상 모드 지원) | `diagnose.py` (`audit_future_reservations`) |
-| **BR-04** (자동 리포트 및 조치 처방) | **FR-04** (마크다운 리포트 자동 생성) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (표준 리소스 라벨링 적용 의무화) | **FR-02, FR-04** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-04** (표준 리소스 라벨링 준수) | `README.md`, `diagnose.py` |
+설정값은 다음 5단계 우선순위로 확정된다:
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
+
+| 환경 변수 키 | 용도 | 폴백 기준 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 진단 대상 GCP 프로젝트 ID | `-p`/`--project` > `.env` > `gcloud config get-value project` > 대화형 선택 |
+| `REGION` | 점검 대상 리전 | `-r`/`--region` > `.env` > `gcloud config get-value compute/region` > `asia-northeast3` |
+| `MACHINE_FAMILIES` | 점검 대상 머신 패밀리 목록(콤마 구분) | `-m`/`--machine-families` > `.env` > 기본값 `n4,n2,g2,a2` |
+| `INSPECT_DAYS` | 스톡아웃 감사 로그 조회 기간(일) | `-d`/`--days` > `.env` > 기본값 `14` |
 
 ---
 
-## 3. 기능 요구 사항 (Functional Requirements)
+## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 ### FR-01: 스톡아웃 감사 로그 분석
 - `jsonPayload.event_subtype="compute.instances.insert"` 및 `protoPayload.status.message:"ZONE_RESOURCE_POOL_EXHAUSTED"` 필터를 통해 최근 실패 이벤트를 추출한다.
@@ -77,21 +84,14 @@ sequenceDiagram
 ### FR-03: Future Reservation 상태 파싱 및 미제출 탐지
 - `gcloud compute future-reservations list` 결과를 분석하여 `status == "DRAFTING"`인 항목에 대해 즉시 실행 가능한 `gcloud compute future-reservations submit` 명령어를 생성한다.
 
-### FR-04: 마크다운 리포트 (report.md) 자동 생성
-- 터미널 출력을 반영한 표준 마크다운 리포트를 자동 생성 및 덮어쓰기한다.
+### FR-04: 마크다운 리포트 (`report.md`) 자동 생성
+- 터미널 출력 결과, 무방비 약정 진단, 4대 표준 라벨이 포함된 예약 생성 명령어 및 FR 제출 가이드를 표준 마크다운 리포트로 자동 생성 및 덮어쓰기한다.
 
 ---
 
-## 3. 비기능 요구 사항 (Non-Functional Requirements)
+## 5. 산출물 및 검증 기준 (Outputs & Verification)
 
-### NFR-01: 최소 IAM 권한 준수
-- 본 도구는 읽기 전용 진단 스크립트로서 `roles/compute.viewer` 및 `roles/logging.viewer` 권한만 요구한다.
-
-### NFR-02: 순수 Python 단일 실행 및 가상 모드 지원
-- 외부 의존성 없이 `python diagnose.py --dry-run` 가상 실행을 안정적으로 지원한다.
-
-### NFR-03: 민감 정보 비식별화 및 보안 규약
-- 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다.
-
-### NFR-04: 표준 리소스 라벨링 규약 준수
-- 리소스 생성 가이드 및 CLI 명령어에 4대 필수 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gce-reservation-guard`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 포함한다.
+- **표준 산출물 (`report.md`)**: 실행 시 동일 디렉터리에 `report.md`를 자동 생성 및 덮어쓰기하며, 스톡아웃 감사 로그 요약, CUD 대 예약 커버리지 표, 미제출 FR 목록 및 복구 명령어를 포함한다.
+- **스모크 테스트 검증**:
+  - `python diagnose.py --help` 실행 시 종료 코드 0과 함께 전체 CLI 옵션이 출력되어야 한다.
+  - `python diagnose.py --dry-run` 실행 시 외부 API 호출 없이 `sample-project-id` 가명으로 `report.md`가 정상 생성되어야 한다.

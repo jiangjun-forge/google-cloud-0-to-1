@@ -10,74 +10,83 @@ All contents, designs, and code examples are subject to change, modification, or
 프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
 -->
 
-# 기술 상세 설계서 (TDD): Cloud NAT 포트 고갈 및 사일런트 패킷 드롭 진단기 (As of 2026-10-17)
+> [!IMPORTANT]
+> **구글 (Google LLC) 참조용 샘플 고지 사항**:
+> 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-## 1. 시스템 아키텍처 및 런타임 상호작용 시퀀스
+# 기술 상세 설계서 (TDD): Cloud NAT 포트 고갈 및 사일런트 패킷 드롭 진단기
 
-본 도구의 런타임 제어 및 데이터 상호작용 흐름은 아래 시퀀스 다이어그램과 같다. Cloud NAT 게이트웨이의 구성과 Cloud Monitoring 텔레메트리를 교차 조회하여 동적 포트 할당(DPA) 지연과 `OUT_OF_RESOURCES` 사일런트 패킷 드롭을 역추적하고 즉시 복구 명령어를 처방한다.
+본 문서는 `cloud-nat-port-exhaustion-guard`의 요구 사항 추적성 매핑, CLI 호출 옵션 상세, 환경 변수 폴백 규격, 기능적 기술 요구 사항(`FR-01`~`FR-04`) 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 4계층 런타임 토폴로지, 시퀀스 다이어그램 및 비기능 규약은 [SDD](SDD.md)를 참고한다.
 
-```mermaid
-sequenceDiagram
-    actor SRE as 네트워크 / SRE 엔지니어
-    participant Pod as GKE 파드 / Compute Engine VM
-    participant NAT as Cloud NAT 게이트웨이 (DPA)
-    participant Ext as 외부 PG사 / 인터넷 API
-    participant Monitoring as Cloud Monitoring (NAT 텔레메트리)
-    participant CLI as 진단 CLI (diagnose.py)
-    participant Report as 진단 리포트 생성기 (report.md)
+---
 
-    Pod->>NAT: 아웃바운드 TCP SYN (외부 API 호출)
-    alt 포트 고갈 및 DPA 확장 지연
-        NAT-->>Pod: [사일런트 드롭] SYN 패킷 폐기 (OUT_OF_RESOURCES)
-        NAT->>Monitoring: dropped_sent_packets_count 증가
-        Pod-->>Pod: Connection timed out 발생
-    else 정상 SNAT 변환
-        NAT->>Ext: 공인 IP SNAT 변환 후 전송
-        Ext-->>Pod: 200 OK 응답
-    end
+## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
 
-    rect rgb(240, 245, 255)
-    note right of CLI: 진단 단계: Cloud NAT 사양 및 메트릭 역추적
-    SRE->>CLI: python diagnose.py --dry-run
-    CLI->>NAT: routers.get() & nats.get() (minPortsPerVm, DPA 활성화 확인)
-    CLI->>Monitoring: timeSeries.list(allocated_ports, dropped_sent_packets_count)
-    Monitoring-->>CLI: TelemetryData (인스턴스별 피크 포트 점유율, 드롭 건수)
-    CLI->>CLI: 위험도 판정 (CRITICAL: 드롭 발생, WARNING: 80% 초과)
-    CLI->>Report: generate_markdown_report()
-    Report-->>SRE: 종합 진단 표, gcloud 처방 명령 및 report.md 생성
-    end
+| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (현장 장애 및 리스크 사전 탐지) | **NFR-01** (최소 IAM 권한 준수) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | `diagnose.py` (`check_nat_telemetry`, `audit_port_exhaustion`) |
+| **BR-02** (표준화된 자동 진단 체계 구축) | **NFR-02** (비대화형 환경 호환성) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-03** (민감 정보 비식별화) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` (`get_mock_telemetry`, `--dry-run`) |
+| **BR-04**, **BR-05** (조치 가이드 및 라벨링) | **NFR-04** (자원 거버넌스 라벨) | **FR-04** (콘솔 조치 가이드, 커널 튜닝 및 리소스 정리 안내) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+
+---
+
+## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+
+| 옵션 (Flags) | 타입 | 기본값 | 설명 |
+| :--- | :--- | :--- | :--- |
+| `--dry-run` | `bool` (플래그) | `False` | 실제 GCP API 호출 없이 모의 인프라 데이터로 가상 실행한다. |
+| `--config` | `bool` (플래그) | `False` | 사내 환경 대화형 설정 마법사를 실행하고 `.env` 파일에 자동 저장한다. |
+| `-p`, `--project` | `str` | `PROJECT_ID` 또는 `gcloud` 활성 프로젝트 | 점검 대상 GCP 프로젝트 ID를 지정한다. |
+| `-d`, `--days` | `int` | `7` | Cloud Monitoring 메트릭 조회 기간을 일 단위로 지정한다. |
+| `--nat` | `str` | `NAT_NAME` 또는 자동 감지 | 점검 대상 Cloud NAT 게이트웨이 이름을 지정한다. |
+| `-r`, `--region` | `str` | `asia-northeast3` | 점검 대상 인프라 리전을 지정한다. |
+| `--router` | `str` | `ROUTER_NAME` 또는 자동 감지 | 점검 대상 Cloud Router 이름을 지정한다. |
+
+### 실전 호출 예시
+
+```bash
+# 1. 가상 인프라 텔레메트리로 포트 고갈 및 드롭 진단 시뮬레이션
+python diagnose.py --dry-run
+
+# 2. 서울 리전의 특정 Cloud Router 및 Cloud NAT 게이트웨이를 14일 기준으로 정밀 진단
+python diagnose.py -p my-prod-project -r asia-northeast3 --router cr-prod-seoul --nat nat-gw-prod -d 14
+
+# 3. 프로젝트 활성 설정 기반으로 최근 30일 NAT 포트 사용 추이 자동 탐지
+python diagnose.py -d 30
 ```
 
 ---
 
-## 2. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
 
-| 비즈니스 요구 사항 (BRD) | 기능적 기술 요구 사항 (FR) | 비기능적 기술 요구 사항 (NFR) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`check_nat_telemetry`, `audit_port_exhaustion`) |
-| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_telemetry`, `--dry-run`) |
-| **BR-04** (실무자 조치 가이드 및 리포트 안내) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리 안내) | **NFR-04** (자원 거버넌스 및 라벨링 규약) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (자원 거버넌스 라벨링 표준 준수) | **FR-04** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-04** (자원 거버넌스 준수) | `README.md`, `diagnose.py` |
+| 환경 변수 키 | 용도 | 미지정 시 폴백 동작 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 점검 대상 GCP 프로젝트 ID | `gcloud config get-value project` 자동 감지 (가상 실행 시 `sample-project-id`) |
+| `REGION` | Cloud Router 및 Cloud NAT 배포 리전 | `gcloud config get-value compute/region` 또는 기본값 `asia-northeast3` |
+| `ROUTER_NAME` | 점검 대상 Cloud Router 이름 | 리전 내 활성 Cloud Router 자동 감지 또는 대화형 선택 |
+| `NAT_NAME` | 점검 대상 Cloud NAT 게이트웨이 이름 | 선택된 Cloud Router 하위 NAT 게이트웨이 자동 감지 |
+| `LOOKBACK_DAYS` | 모니터링 시계열 조회 기간(일) | 기본값 `7` 적용 |
+
+모든 설정 값은 다음 5단계 계층형 우선순위에 따라 해석한다:
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
 
 ---
 
-## 3. 기능적 기술 요구 사항 (Functional Requirements)
+## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 | 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
 | :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config, --days, --dry-run, --nat, --project, --region, --router`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다. |
-| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 대상 GCP 리소스의 메타데이터, 정책, 할당량 또는 로그 지표를 수집하여 정상(`PASS`), 주의(`WARN`), 위험(`FAIL`) 등급을 산출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준)과 CLI 복구 명령어를 출력하여 즉각적인 후속 조치를 지원한다. |
+| **FR-01** | **BR-02** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 리전, Cloud Router, Cloud NAT 게이트웨이를 자동 확정한다. |
+| **FR-02** | **BR-01** | **핵심 운영 지표 및 설정 상태 정밀 진단** | Cloud NAT 구성(`minPortsPerVm`, DPA 활성화)과 Cloud Monitoring 시계열(`allocated_ports`, `dropped_sent_packets_count`)을 교차 분석하여 `CRITICAL`(드롭 발생), `WARNING`(80% 초과), `PASS` 등급을 산출한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04, BR-05** | **콘솔 조치 가이드, 커널 튜닝 및 라벨링 처방** | `--min-ports-per-vm` 상향 gcloud 명령어, Linux 커널 `net.ipv4.tcp_syn_retries=6` 설정, 4대 표준 라벨 및 콘솔 Bare URL을 `report.md`에 출력한다. |
 
 ---
 
-## 4. 비기능적 기술 요구 사항 (Non-Functional Requirements)
+## 5. 산출물 및 검증 기준 (Outputs & Verification)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/compute.networkViewer, roles/monitoring.viewer`)만을 요구하며, 불필요한 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기(Hang) 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **자원 거버넌스 및 라벨링 규약** | 네트워크 인프라 리소스 생성 및 변경 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=cloud-nat-port-exhaustion-guard`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여 FinOps 비용 추적성을 보장한다. |
+- **표준 산출물 (`report.md`)**: Cloud NAT 게이트웨이별 포트 점유율, `OUT_OF_RESOURCES` 드롭 건수, 위험 등급, gcloud 조정 명령어 및 Linux 커널 튜닝 가이드를 포함한다.
+- **검증 명령어**:
+  - `python diagnose.py --help`: 7개 CLI 옵션 및 기본값 정상 출력 확인.
+  - `python diagnose.py --dry-run`: 외부 API 호출 없이 1초 내 종료 코드 `0` 반환 및 `report.md` 갱신 확인.

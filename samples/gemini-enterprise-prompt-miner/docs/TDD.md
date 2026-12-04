@@ -10,52 +10,84 @@ All contents, designs, and code examples are subject to change, modification, or
 프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
 -->
 
-# Gemini Enterprise 프롬프트 마이너 기술 설계서 (TDD)
+> [!IMPORTANT]
+> **구글 (Google LLC) 참조용 샘플 고지 사항**:
+> 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-**모듈 명**: `gemini-enterprise-prompt-miner`  
-**버전**: v1.1.0 (As of 2026-10-29)  
-**연계 문서**: [비즈니스 요구 사항 명세서 (BRD)](BRD.md) | [README](../README.md)  
+# 기술 상세 설계서 (TDD): Gemini Enterprise 프롬프트 마이너 (gemini-enterprise-prompt-miner)
+
+본 문서는 Gemini Enterprise app의 BigQuery 감사 로그에서 사용자 질의를 수집하고, 인라인 PII 마스킹, 멀티 턴 세션 묶음 정제, BigQuery 내장 임베딩(`ML.GENERATE_EMBEDDING`) 및 Auto-K K-Means++ 군집화를 통해 3R 마이크로 업무를 발굴하는 `gemini-enterprise-prompt-miner`의 CLI 옵션, 환경 변수, 기능 구현 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 토폴로지와 시퀀스 및 비기능 거버넌스 규약은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
-## 1. 시스템 개요 및 아키텍처 다이어그램
+## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
 
-본 도구는 Gemini Enterprise app의 Cloud Logging 감사 스트림에서 질의 데이터를 수집하고, 인라인 PII 마스킹과 멀티 턴 세션 묶음 정제를 거쳐 BigQuery 내장 임베딩(`ML.GENERATE_EMBEDDING`)과 자율 적응형(Auto-K) K-Means++ 알고리즘을 결합하여 고정 벡터 DB 없이도 임직원 3R 마이크로 업무 군집 및 스킬/에이전트 전환 파이프라인을 자동 추출하는 경량 분석 파이프라인이다.
+| BRD (BR-*) | SDD (NFR-*) | TDD (FR-*) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (프롬프트 로그 수집 및 멀티 턴 세션 묶음) | **NFR-01** (순수 Python 단일 실행) | **FR-01** (`cloudaudit_googleapis_com_data_access` 세션 병합 쿼리) | `diagnose.py` |
+| **BR-02** (인라인 PII 마스킹 및 임직원 비식별화) | **NFR-02** (인라인 PII 보호 및 가명화) | **FR-02** (6대 PII 정규식 살균 및 `emp-xxxx` 솔트 해시) | `diagnose.py` |
+| **BR-03** (BigQuery 단일 내장 임베딩 파이프라인) | **NFR-01**, **NFR-03** | **FR-03** (`ML.GENERATE_EMBEDDING` + `gemini-embedding-001`) | `diagnose.py` |
+| **BR-04** (자율 적응형 Auto-K 마이크로 업무 군집화) | **NFR-03** (결정론적 가상 실행 및 폴백) | **FR-04** (Auto-K 결정식 및 K-Means++ 코사인 군집화) | `diagnose.py` |
+| **BR-05** (3R 기반 에이전트 및 도구 전환 대시보드) | **NFR-04** (4대 표준 리소스 라벨링) | **FR-05** (자산 유형 매핑 및 `report.md` 생성) | `diagnose.py`, `report.md` |
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Admin as 사내 IT 관리자 / CE
-    participant CLI as diagnose.py (프롬프트 마이너)
-    participant BQ as BigQuery (cloudaudit 감사 로그)
-    participant BQML as BigQuery ML (ML.GENERATE_EMBEDDING)
+---
 
-    Admin->>CLI: python diagnose.py --project=<ID> [--clusters=auto]
-    alt --dry-run 플래그 또는 인증 부재
-        CLI->>CLI: 내장 모의 질의(49건, 24개 세션) 로드
-    else 실제 환경 실행
-        CLI->>BQ: cloudaudit_googleapis_com_data_access 세션 쿼리
-        BQ-->>CLI: 사용자 질의 텍스트 및 session_id 반환
-    end
+## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
 
-    CLI->>CLI: 인라인 PII 마스킹 (주민번호/계좌/전화번호 등) 및 사용자 가명화 (emp-xxxx)
-    CLI->>CLI: 멀티 턴 세션 묶음 처리 (단일 업무 워크플로우 단위 병합)
-    CLI->>CLI: 자율 적응형 군집 수 도출 (Auto-K)
-    CLI->>BQML: ML.GENERATE_EMBEDDING 내장 SQL 호출
-    BQML-->>CLI: 세션별 고차원 임베딩 벡터 반환
-    CLI->>CLI: K-Means++ 군집화 및 동적 3R 자산화 매핑
-    CLI->>Admin: 스킬/에이전트 전환 파이프라인 대시보드 출력 및 report.md 저장
+| 옵션 (Flags) | 타입 | 기본값 | 설명 |
+| :--- | :--- | :--- | :--- |
+| `--dry-run` | `bool` (플래그) | `False` | 모의 질의 데이터(60건, 24개 세션)로 가상 분석 실행 |
+| `--config` | `bool` (플래그) | `False` | 사내 환경 대화형 설정 마법사 실행 및 `.env` 자동 저장 |
+| `--project` | `str` | `""` (자동 감지) | BigQuery 감사 로그 및 내장 임베딩 연동용 GCP 프로젝트 ID |
+| `--clusters` | `str` | `auto` | 도출할 업무 군집 수 K (`auto` 모수 기반 자율 계산 또는 정수 지정) |
+| `--dataset` | `str` | `gemini_logging` | BigQuery 프롬프트 감사 로그 데이터세트 ID |
+| `--days` | `int` | `30` | 분석 대상 최근 기간 일수 |
+| `--input` | `str` | `""` | 로컬 JSONL 파일 경로 (생략 시 BigQuery 또는 모의 데이터 사용) |
+| `--location` | `str` | `asia-northeast3` | BigQuery 데이터세트 리전 |
+| `--model` | `str` | `gemini_embedding_001` | BigQuery 내장 원격 임베딩 모델 이름 |
+| `--no-group-sessions` | `bool` (플래그) | `False` | 멀티 턴 대화 묶음 처리 비활성화 및 단일 질의 단위 분석 |
+| `--no-pii-masking` | `bool` (플래그) | `False` | 프라이버시 인라인 PII 마스킹 비활성화 |
+| `--output` | `str` | `report.md` | 출력 보고서 마크다운 파일명 |
+
+### 실전 호출 예시
+
+```bash
+# 1. 최근 14일 BigQuery 감사 로그에서 Auto-K로 3R 마이크로 업무 발굴
+python diagnose.py --project my-gcp-project --dataset gemini_logging --days 14 --clusters auto
+
+# 2. 로컬 JSONL 프롬프트 로그 파일을 15개 군집으로 지정 분석하여 별도 파일 저장
+python diagnose.py --input ./prompts.jsonl --clusters 15 --output custom_report.md
+
+# 3. 멀티 턴 묶음 없이 단일 질의 단위로 모의 분석 테스트
+python diagnose.py --dry-run --no-group-sessions --clusters 10
 ```
 
 ---
 
-## 2. 데이터 흐름 및 입출력 인터페이스 규격
+## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
 
-### 1) 입력 데이터 규격 (BigQuery 감사 로그 파티션 테이블)
-* **테이블 경로**: `<PROJECT_ID>.<DATASET>.cloudaudit_googleapis_com_data_access`
-* **세션 묶음 추출 쿼리**:
+| 환경 변수 키 | 용도 | 기본값 및 폴백 규칙 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 대상 Google Cloud 프로젝트 ID | `--project` 미지정 시 `gcloud config get-value project` 자동 감지 |
+| `LOCATION` | BigQuery 데이터세트 리전 | `--location` 미지정 시 참조, 기본값 `asia-northeast3` |
+| `BQ_DATASET_ID` | BigQuery 프롬프트 감사 로그 데이터세트 ID | `--dataset` 미지정 시 참조, 기본값 `gemini_logging` |
+| `CLUSTERS` | 업무 군집 수 K (`auto` 또는 숫자) | `--clusters` 미지정 시 참조, 기본값 `auto` |
+| `DAYS` | 분석 대상 최근 기간 일수 | `--days` 미지정 시 참조, 기본값 `30` |
+| `ENABLE_PII_MASKING` | 인라인 PII 마스킹 활성화 여부 | `--no-pii-masking` 미지정 시 기본 활성화 (`true`) |
+| `GROUP_MULTI_TURN` | 멀티 턴 세션 묶음 활성화 여부 | `--no-group-sessions` 미지정 시 기본 활성화 (`true`) |
+
+### 5단계 계층형 폴백 우선순위
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
+
+---
+
+## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
+
+### FR-01: BigQuery 감사 로그 수집 및 멀티 턴 세션 묶음 쿼리
+- 대상 테이블: `<PROJECT_ID>.<DATASET>.cloudaudit_googleapis_com_data_access`
+- `session_id` 기준으로 최근 `DAYS` 기간의 Discovery Engine 질의를 시간순 병합한다:
   ```sql
-  SELECT 
+  SELECT
     JSON_EXTRACT_SCALAR(protopayload_auditlog.requestJson, '$.query') AS query,
     protopayload_auditlog.authenticationInfo.principalEmail AS user_email,
     COALESCE(
@@ -71,43 +103,26 @@ sequenceDiagram
   ORDER BY session_id, timestamp ASC
   ```
 
-### 2) BigQuery 내장 임베딩 API 호출 규격
-* **함수 명**: `ML.GENERATE_EMBEDDING` (또는 `AI.GENERATE_EMBEDDING`)
-* **임베딩 모델**: BigQuery 원격 모델 (`gemini-embedding-001` 엔드포인트 연동, MRL 차원 축소 지원)
-* **태스크 타입 및 차원**: `STRUCT('CLUSTERING' AS task_type, 512 AS output_dimensionality)` (한국어 이커머스 질의의 과응집 및 과분산 방지)
-* **단일 파이프라인 장점**: 별도 Vertex AI SDK 의존성 없이 `google-cloud-bigquery` 단일 클라이언트로 완결.
+### FR-02: 인라인 PII 마스킹 및 임직원 비식별화
+- 주민등록번호, 계좌번호, 휴대전화번호, 이메일, 신용카드, IP 주소를 전처리 단계에서 정규식 살균한다.
+- 사용자 계정을 SHA-256 솔트 해시 기반 가명(`emp-xxxx`)으로 치환한다.
 
-### 3) K-Means++ 클러스터링 및 자율 적응형(Auto-K) 알고리즘 설계
-* **Auto-K 결정식**: 입력 대화 세션 모수($N$)에 따라 상투적 5대 대분류를 탈피하고 $K = 10 \sim 30+$개의 마이크로 업무 영역으로 동적 분할.
-* **초기 중심점 선정**: K-Means++ 확률 분포 기반 분산 극대화 초기화.
-* **거리 척도**: 정규화된 벡터 간 코사인 유사도($1.0 - \text{cosine\_similarity}$).
-* **수렴 조건**: 레이블 불변 또는 최대 35회 반복(Iteration) 도달 시 종료.
+### FR-03: BigQuery 단일 내장 임베딩 파이프라인
+- `ML.GENERATE_EMBEDDING` SQL 함수와 BigQuery 원격 모델(`gemini-embedding-001`)을 호출한다.
+- 태스크 타입 및 차원: `STRUCT('CLUSTERING' AS task_type, 512 AS output_dimensionality)`.
 
----
+### FR-04: 자율 적응형 Auto-K 및 K-Means++ 코사인 군집화
+- 입력 대화 세션 모수에 따라 상투적 5대 대분류를 탈피하여 10~30개 이상의 마이크로 업무 군집으로 동적 분할한다.
+- K-Means++ 초기화, 정규화 코사인 거리($1.0 - \text{cosine\_similarity}$), 최대 35회 반복 수렴 조건을 적용한다.
 
-## 3. 예외 처리 및 복원력 설계 (Resilience & Fallback)
-
-1. **BigQuery 원격 임베딩 모델 부재 시 대응**:
-   * BigQuery 내에 원격 모델이 아직 생성되지 않은 경우, 내장된 결정론적 직교 시뮬레이션 벡터 생성기로 자동 전환하여 클러스터링을 완결한다.
-2. **BigQuery 감사 로그 테이블 부재 시 대응**:
-   * 감사 로그가 아직 활성화되지 않은 신규 프로젝트의 경우, 에러 메시지와 함께 49건(24개 세션)의 실무 모의 데이터셋으로 즉시 가상 실행(`--dry-run`) 모드를 적용한다.
+### FR-05: 3R 기반 자산 유형 매핑 및 `report.md` 생성
+- 각 군집의 반복성, 규칙성, 검색 집약성을 평가하여 `API 연동 도구 (Tool)`, `지식 검색 에이전트 (RAG Agent)`, `자율 복구 에이전트 (Autonomous Agent)` 3대 자산 명세와 추천 시스템 지침 초안을 `report.md`로 생성한다.
 
 ---
 
-## 4. 자원 정리 및 보안 고려 사항 (Teardown & Security)
+## 5. 산출물 및 검증 기준 (Outputs & Verification)
 
-* **프라이버시 인라인 보호**: 인라인 정규식 살균 엔진으로 주민등록번호, 계좌번호, 전화번호, 이메일, IP를 전처리 단계에서 선제 마스킹.
-* **사용자 가명화**: 임직원 계정을 SHA-256 솔트 해시 기반 가명(`emp-xxxx`)으로 변환하여 보고서 내 노출 방지.
-* **로컬 무상주**: 분석 종료 후 남겨진 임시 산출물은 `rm -f report.md prompts.jsonl` 명령어로 완전 삭제할 수 있다.
-
----
-
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix)
-
-| 비즈니스 요구 사항 (BRD) | 기능적 기술 요구 사항 (FR) | 구현 상세 |
-| :--- | :--- | :--- |
-| **BR-01** (프롬프트 로그 수집 및 멀티 턴 세션 묶음) | **FR-01** | `diagnose.py` (`cloudaudit_googleapis_com_data_access` 세션 병합 쿼리) |
-| **BR-02** (인라인 PII 마스킹 및 임직원 비식별화) | **FR-02** | `diagnose.py` (6대 PII 정규식 살균 및 `emp-xxxx` 솔트 해시) |
-| **BR-03** (BigQuery 단일 내장 임베딩 파이프라인) | **FR-03** | `diagnose.py` (`ML.GENERATE_EMBEDDING` + `gemini-embedding-001`) |
-| **BR-04** (자율 적응형 Auto-K 마이크로 업무 군집화) | **FR-04** | `diagnose.py` (Auto-K 결정식 및 K-Means++ 코사인 군집화) |
-| **BR-05** (3R 기반 에이전트/스킬 전환 대시보드) | **FR-05** | `diagnose.py` (자산 유형 매핑 및 `report.md` 생성) |
+- **표준 리포트 (`report.md`)**: 실행 시 지정된 출력 경로(기본 `report.md`)에 자동 생성되며, PII 마스킹 통계, Auto-K 군집 랭킹표, 자산 유형별 전환 대시보드, 추천 시스템 지침 초안을 포함한다.
+- **검증 절차**:
+  - `python diagnose.py --help`: 전체 12개 CLI 플래그와 도움말 출력 정상 확인
+  - `python diagnose.py --dry-run`: 외부 BigQuery 호출 없이 종료 코드 0 반환 및 모의 세션 기반 `report.md` 생성 확인

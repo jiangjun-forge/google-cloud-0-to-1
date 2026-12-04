@@ -1,0 +1,129 @@
+<!--
+Copyright 2026 Google LLC. All Rights Reserved.
+SPDX-License-Identifier: Apache-2.0
+
+NOTICE: This code/repository is owned by Google LLC and provided under the Apache-2.0 License.
+It is strictly provided as an EXAMPLE/REFERENCE ONLY and is NOT INTENDED FOR PRODUCTION USE.
+All contents, designs, and code examples are subject to change, modification, or removal at any time without notice.
+
+[고지 사항] 본 저장소 및 문서는 구글 (Google LLC) 소유이며 Apache 2.0 라이선스 하에 예시 (Sample) 용도로 제공된다.
+프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
+-->
+
+> [!IMPORTANT]
+> **구글 (Google LLC) 참조용 샘플 고지 사항**:
+> 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
+
+# 시스템 설계서 (SDD): Cloud KMS CMEK 키 순환 및 구버전 비활성화 장애 예방기 (`kms-key-rotation-outage-guard`)
+
+본 문서는 `kms-key-rotation-outage-guard`의 4계층 시스템 런타임 토폴로지, 종단간 제어 시퀀스, CMEK 키 버전 종속성 및 무중단 재암호화 설계 원리, 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md), 상세 CLI 옵션과 구현 명세는 [TDD](TDD.md)를 참조한다.
+
+---
+
+## 1. 시스템 런타임 토폴로지 (4-Layer Architecture)
+
+Cloud KMS CMEK 키 버전 라이프사이클(`Primary`, `ENABLED`, `DISABLED`, `DESTROY_SCHEDULED`)과 Cloud Storage 버킷 객체별 암호화 키 버전 태그를 대조하고 온라인 `rewrite` 재암호화 워크플로를 안내하는 4계층 토폴로지다.
+
+```mermaid
+flowchart TB
+    subgraph Layer1["Layer 1: User & Application Ingress (호출 계층)"]
+        WorkloadApp["엔터프라이즈 애플리케이션 / 데이터 파이프라인"]
+        SecOps["보안 관리자 / CISO 거버넌스 팀"]
+    end
+
+    subgraph Layer2["Layer 2: Key Lifecycle & Encryption Boundary (암호화 정책 경계)"]
+        KeyRing["Cloud KMS 키링 (CMEK)"]
+        CryptoKey["CryptoKey (90일 자동 순환 주기)"]
+        PrimaryVer["최신 주 버전 (Primary: Version 3)"]
+        OldVerActive["구버전 활성 키 (Version 2 - ENABLED)"]
+        OldVerDisabled["[위험] 구버전 비활성/파기 키 (Version 1 - DISABLED)"]
+    end
+
+    subgraph Layer3["Layer 3: Serving & Diagnostic Runtime (런타임 분석 및 재암호화)"]
+        RewriteEngine["Cloud Storage 온라인 rewrite 재암호화 엔진"]
+        GuardCLI["diagnose.py 구버전 종속성 전수 검사기"]
+        ReportOutput["복습용 진단 리포트 (report.md)"]
+    end
+
+    subgraph Layer4["Layer 4: Target Backend & CMEK Data Assets (암호화 데이터셋)"]
+        BucketObjects["Cloud Storage 버킷 객체 (CMEK 바인딩)"]
+        BQDatasets["BigQuery 암호화 테이블"]
+        DecryptionFail["[장애] 400/403 KMS 복호화 거부 (Outage)"]
+    end
+
+    WorkloadApp -->|데이터 복호화 요청| CryptoKey
+    CryptoKey --> PrimaryVer
+    CryptoKey --> OldVerActive
+    CryptoKey -.->|"비활성화 시 복호화 불가"| OldVerDisabled
+    OldVerDisabled -.->|"서비스 장애 발생"| DecryptionFail
+    PrimaryVer --> BucketObjects
+    OldVerActive --> BucketObjects
+    SecOps --> GuardCLI
+    GuardCLI --> CryptoKey
+    GuardCLI --> BucketObjects
+    GuardCLI --> RewriteEngine
+    RewriteEngine -->|"객체 무중단 최신 키 갱신"| BucketObjects
+    GuardCLI --> ReportOutput
+```
+
+---
+
+## 2. 종단간 런타임 상호작용 시퀀스 (Runtime Sequence)
+
+Cloud KMS CryptoKey 버전 상태와 Cloud Storage 객체별 암호화 키 버전을 교차 조회해 구버전 비활성화 시 발생하는 복호화 실패 장애를 사전 탐지하고, 온라인 `rewrite` 재암호화 처방을 제시한다.
+
+```mermaid
+sequenceDiagram
+    actor SecOps as 보안 관리자 / CISO 팀
+    participant KMS as Cloud KMS (CMEK 키 버전 관리)
+    participant GCS as Cloud Storage (버킷 객체)
+    participant CLI as 진단 CLI (diagnose.py)
+    participant Report as 진단 리포트 생성기 (report.md)
+
+    KMS->>KMS: 90일 주기 자동 키 순환 (신규 Primary 버전 생성)
+    Note over SecOps,KMS: 구버전 키 비활성화 검토 단계
+
+    rect rgb(240, 245, 255)
+    note right of CLI: 1단계: 키 버전 및 스토리지 객체 버전 분포 역추적
+    SecOps->>CLI: python diagnose.py --dry-run
+    CLI->>KMS: cryptoKeyVersions.list(keyRing, cryptoKey)
+    KMS-->>CLI: VersionList (상태: ENABLED, DISABLED, DESTROY_SCHEDULED)
+    CLI->>GCS: objects.list(bucketName, projection="full")
+    GCS-->>CLI: ObjectMetadata (객체별 kmsKeyName 버전 태그)
+    CLI->>CLI: 구버전 키 종속성 및 장애 위험도 판정
+    end
+
+    rect rgb(245, 255, 240)
+    note right of Report: 2단계: 온라인 Rewrite 재암호화 처방 및 리포트 작성
+    CLI->>Report: generate_markdown_report()
+    Report->>Report: gcloud storage objects rewrite 일괄 갱신 명령 조립
+    Report-->>SecOps: 버전별 객체 분포 표, rewrite 가이드 및 report.md 생성
+    end
+```
+
+---
+
+## 3. 아키텍처 설계 원리 및 보안 경계 (Design Rationale & Security Boundary)
+
+### 핵심 설계 원칙 (Core Design Rationale)
+- Cloud KMS 자동 순환(Rotation)은 신규 작성 데이터에만 새 Primary 버전을 적용할 뿐, 기존 Cloud Storage 아카이브 및 백업 객체의 암호화 키 버전을 자동 재암호화하지 않는다.
+- 구버전 키를 비활성화(`DISABLED`) 또는 파기 예정(`DESTROY_SCHEDULED`)으로 전환하기 전에 버킷 내 객체별 `kmsKeyName` 버전을 전수 대조하고, `gcloud kms keys versions restore` 긴급 복구 -> `gcloud storage objects rewrite` 온라인 재암호화 -> 최종 구버전 비활성화 3단계 안전 절차를 강제한다.
+
+### 보안 경계 및 복원력 설계
+- **읽기 전용 감사 경계**: `roles/cloudkms.viewer`와 `roles/storage.objectViewer` 최소 권한으로 키 메타데이터 및 객체 암호화 태그만 조회하며 키 상태나 객체 데이터를 변조하지 않는다.
+- **비대화형 및 가상 실행 복원력**: `sys.stdin.isatty()` 검증으로 자동화 환경 입력 대기를 차단하고, `--dry-run` 모드에서 외부 GCP 호출 없이 버전별 객체 분포 표와 재암호화 절차를 1초 내에 검증한다.
+
+---
+
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+
+| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
+| :--- | :--- | :--- |
+| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/cloudkms.viewer`, `roles/storage.objectViewer`)만을 요구하며, 불필요한 쓰기 권한을 강제하지 않는다. |
+| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기(Hang) 없이 안전하게 기본 후보를 채택한다. |
+| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
+| **NFR-04** | **리포트 절대 경로 저장 보장** | `report.md` 저장 시 스크립트 실행 작업 디렉터리(`cwd`)와 무관하게 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 파일 유실을 방지한다. |
+
+### 거버넌스 및 리전 정책
+- **4대 필수 표준 라벨**: 연계 Cloud KMS 키 및 Cloud Storage 버킷 생성 시 `managed-by=google-cloud-0-to-1`, `scenario=kms-key-rotation-outage-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
+- **기본 배포 리전**: Cloud KMS 및 Cloud Storage 일반 인프라 기본 리전은 `asia-northeast3`을 적용한다.

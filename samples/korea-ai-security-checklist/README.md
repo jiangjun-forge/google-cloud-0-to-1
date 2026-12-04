@@ -16,17 +16,16 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # Gemini & Gemini Enterprise 도입을 위한 한국형 AI 보안성 심의 체크리스트 진단기 (korea-ai-security-checklist)
 
-사내 정보보호팀, CISO 및 금융감독원/금융보안원의 생성형 AI 도입 보안성 심의에 대비하여, 구글의 고객 데이터 비학습(No-Training) 정책, 인적 검토 배제(No Human Review), ISO/IEC 42001 국제 인증, 개인정보보호위원회 생성형 AI 안내서, 대한민국 인공지능 기본법(고영향 AI 관리 및 감독), 금융위원회 통합 금융분야 AI 가이드라인 및 사내 GCP 프로젝트의 실제 기술적 통제(VPC-SC, CMEK, Audit Logs) 상태를 실시간 대조하여 20대 핵심 보안 체크리스트 완제품 소명서(`report.md`)를 1분 만에 자동 생성하는 컴플라이언스 진단 도구다. (As of 2026-11-14)
+사내 정보보호팀, CISO 및 금융감독원, 금융보안원의 생성형 AI 도입 보안성 심의에 대비하여, 구글의 고객 데이터 비학습(No-Training) 정책, 인적 검토 배제(No Human Review), ISO/IEC 42001 국제 인증, 개인정보보호위원회 생성형 AI 안내서, 대한민국 인공지능 기본법 및 사내 GCP 프로젝트의 실제 기술적 통제(VPC-SC, CMEK, Cloud Audit Logs) 상태를 실시간 대조하여 20대 핵심 보안 체크리스트 완제품 소명서(`report.md`)를 자동 생성하는 컴플라이언스 진단 도구다. (As of 2026-12-04)
 
 ---
 
 ## 1. 발생 증상 및 진단 대상 체크리스트
 
-사내 운영 환경에서 아래 증상이 발생한다면 즉시 진단 대상이다:
-- [ ] 사내 업무 혁신을 위해 Gemini API(Vertex AI) 또는 Gemini Enterprise App을 도입하려 하나, 사내 정보보호팀 및 CISO의 보안성 심의 승인 장벽에 부딪혔을 때
-- [ ] 보안팀으로부터 수십 개 문항의 엑셀/워드 체크리스트(데이터 재학습 여부, 전송 암호화, 인적 검토, 접근 통제 등)를 수신했으나, 구글 공식 약관과 기술적 증적 작성이 막막할 때
-- [ ] 금융감독원/금융보안원 보안성 심의 또는 K-ISMS 심사를 앞두고, 클라우드 프로젝트의 실제 보안 설정(CMEK, Audit Logs, Bucket Lock)을 객관적으로 입증해야 할 때
-- [ ] 사내 도입 검토 초기 단계에 승인용 보안 보고서를 신속하게 확보하고자 할 때
+- [ ] 사내 업무 혁신을 위해 Gemini API(Vertex AI) 또는 Gemini Enterprise app을 도입하려 하나, 정보보호팀 및 CISO 보안성 심의 승인 장벽에 부딪혔을 때
+- [ ] 보안팀으로부터 수십 개 문항의 체크리스트(데이터 재학습 여부, 전송 암호화, 인적 검토, 접근 통제 등)를 수신했으나 구글 공식 약관과 기술적 증적 작성이 막막할 때
+- [ ] 금융감독원, 금융보안원 보안성 심의 또는 K-ISMS 심사를 앞두고 클라우드 프로젝트의 실제 보안 설정(CMEK, Cloud Audit Logs, Bucket Lock)을 객관적으로 입증해야 할 때
+- [ ] 사내 도입 검토 초기 단계에 승인용 보안 소명 보고서를 신속하게 확보하고자 할 때
 
 ---
 
@@ -36,12 +35,10 @@ All contents, designs, and code examples are subject to change, modification, or
 > Cloud Shell 접속 환경 구성 및 저장소 클론(`git clone`) 방법은 루트의 [메인 README](../../README.md)를 참고한다.
 
 ### 1) 모의 데이터 가상 실행 (Dry-Run)
-GCP API 호출 없이 내장된 가상 인프라 데이터로 정상 동작 여부를 즉시 검증한다:
 ```bash
 python diagnose.py --dry-run
 ```
 
-**터미널 진단 출력 미리보기:**
 ```text
 * 본 진단 결과는 report.md 파일에 완제품 'AI 보안성 심의 소명서' 양식으로 자동 생성되었다.
   * 사내 보안팀 또는 금융감독원/금융보안원 보안성 심의 질의서 대응 시 report.md 표를 즉시 활용할 수 있다.
@@ -49,90 +46,23 @@ python diagnose.py --dry-run
 [안내] 복습 및 사내 보안팀 제출용 소명서가 생성(덮어쓰기)되었다: report.md
 ```
 
-
 ### 2) 사내 환경 대화형 설정 (Config Wizard, 선택 사항)
-사내 활성 프로젝트 및 환경 설정을 대화형으로 탐색하여 `.env`에 자동 저장한다:
 ```bash
 python diagnose.py --config
 ```
-
 
 ### 3) 실제 사내 인프라 실시간 진단
 ```bash
 python diagnose.py
 ```
-> [!NOTE]
-> 앞서 `python diagnose.py --config`로 환경 설정을 저장했거나 gcloud 활성 설정을 그대로 활용할 경우 별도의 `.env` 생성 없이 즉시 실행할 수 있다. (환경 변수를 텍스트 에디터로 직접 수동 편집하고자 할 때만 `cp -n .env.example .env` 실행 후 수정)
+
+상세 CLI 옵션(`--project`, `--region`, `--target-service`, `--json`) 및 환경 변수 규격은 [기술 상세 설계서 (TDD)](docs/TDD.md)를 참고한다.
 
 ---
 
-## 3. 솔루션 아키텍처 및 처리 흐름
+## 3. 필요 IAM 권한 및 조치 가이드
 
-```mermaid
-flowchart TB
-    subgraph Layer1["Layer 1: Regulatory & Compliance Ingress (심의 주체)"]
-        CISO["사내 정보보호팀 / CISO 보안성 심의"]
-        Auditor["금융감독원 / 금융보안원 심의관"]
-        ProjectLead["생성형 AI 도입 추진 엔지니어"]
-    end
-
-    subgraph Layer2["Layer 2: Policy & Certification Boundary (법적 보안 경계)"]
-        NoTraining["구글 공식 CDPA 고객 데이터 비학습 (No-Training)"]
-        NoHumanReview["비인가 인적 검토 배제 (No Human Review)"]
-        ISO42001["ISO/IEC 42001 & ISO 27001 국제 공인 인증"]
-        PerimeterPolicy["VPC-SC 보안 경계 및 서울 리전 엔드포인트 격리"]
-    end
-
-    subgraph Layer3["Layer 3: Diagnostic & Assessment Runtime (실사 분석 런타임)"]
-        ChecklistEngine["diagnose.py 20대 핵심 보안 체크리스트 실사기"]
-        LiveScanner["사내 GCP 프로젝트 실제 기술적 통제 스캐너"]
-        ReportOutput["완제품 AI 보안성 심의 소명서 (report.md)"]
-    end
-
-    subgraph Layer4["Layer 4: Target Backend & Enterprise AI Workloads (대상 인프라)"]
-        VertexAI["Vertex AI Gemini API 엔드포인트"]
-        GeminiEnterpriseApp["Gemini Enterprise 웹 대화형 포털"]
-        CMEK_Audit["Cloud KMS CMEK 키링 및 Cloud Audit Logs"]
-    end
-
-    ProjectLead --> ChecklistEngine
-    ChecklistEngine --> NoTraining
-    ChecklistEngine --> NoHumanReview
-    ChecklistEngine --> ISO42001
-    ChecklistEngine --> PerimeterPolicy
-    ChecklistEngine --> LiveScanner
-    LiveScanner --> VertexAI
-    LiveScanner --> GeminiEnterpriseApp
-    LiveScanner --> CMEK_Audit
-    ChecklistEngine --> ReportOutput
-    ReportOutput --> CISO
-    ReportOutput --> Auditor
-```
-
----
-## 4. 조치 가이드 및 권장 설정
-
-### 1단계: 완제품 소명서 확인 및 사내 제출
-실행 즉시 생성된 [report.md](report.md)를 열어 20대 핵심 보안 체크리스트 조견표와 증적 내용을 확인하고, 사내 정보보호팀 또는 규제 심의 신청 서류의 첨부 증적으로 제출한다 (세부 20대 항목 명세 및 법적 근거는 [docs/CHECKLIST.md](docs/CHECKLIST.md) 참조):
-- Google Cloud 생성형 AI 데이터 거버넌스 및 개인정보 보호 ( https://cloud.google.com/terms/data-processing-addendum )
-- Google Cloud 글로벌 컴플라이언스 및 ISO 42001 인증 현황 ( https://cloud.google.com/security/compliance/iso-42001 )
-
-### 2단계: 기술적 미흡(WARN/FAIL) 항목 보완
-- **CMEK 미적용 시**: 서울 리전(`asia-northeast3`)에 Cloud KMS 키링 및 암호화 키를 생성하고 Cloud Storage 버킷과 BigQuery 데이터셋에 바인딩한다.
-- **감사 로깅 미흡 시**: Cloud Audit Logs에서 `DATA_READ`/`DATA_WRITE` 로그 및 BigQuery 스트리밍 로그 싱크를 활성화한다.
-- **조직 정책 미적용 시**: `gcp.resourceLocations` 및 `iam.disableServiceAccountKeyCreation` 정책을 활성화하여 중앙 통제를 강화한다.
-
----
-## 5. 사전 준비 사항 (필요 IAM 권한)
-
-본 도구를 실행하려면 최소 아래의 IAM 권한이 필요하다:
-
-### (1) 필수 API 활성화 (실측 감사 시)
-```bash
-gcloud services enable compute.googleapis.com logging.googleapis.com cloudresourcemanager.googleapis.com
-```
-
-### (2) 진단 실행 계정 최소 IAM 권한
+### 최소 IAM 권한
 
 | 역할 (Role) | 설명 |
 | :--- | :--- |
@@ -140,21 +70,24 @@ gcloud services enable compute.googleapis.com logging.googleapis.com cloudresour
 | `Cloud Logging 뷰어(roles/logging.viewer)` | Cloud Audit Logs 데이터 접근 감사 로깅 활성화 상태 조회 권한 |
 | `Cloud KMS 뷰어(roles/cloudkms.viewer)` | Cloud KMS 키링 및 CMEK 적용 상태 확인 권한 |
 
----
-
-## 6. 기술적 배경 및 아키텍처 원리 (Deep Dive)
-
-### 관련 상세 설계 및 요구 사항 명세
-- [비즈니스 요구 사항 명세서 (BRD)](docs/BRD.md): 비즈니스 배경, 성공 지표 및 요구 사항(BR-01~) 명세
-- [기술 상세 설계서 (TDD)](docs/TDD.md): 시스템 아키텍처, 기능(FR-01~) 및 비기능(NFR-01~) 설계 명세
-
-보안 심의 통제 대상 GCP 리소스(Cloud Storage 버킷, BigQuery 데이터셋, Cloud KMS 키링, Cloud Run 등) 배포 시 4대 표준 라벨을 반드시 적용한다:
-- `managed-by`: `google-cloud-0-to-1`
-- `scenario`: `korea-ai-security-checklist`
-- `env`: `sample` (또는 `poc`)
-- `created-by`: `customer-engineer`
+### 핵심 조치 및 참조 링크
+- 실행 후 생성된 [report.md](report.md) 및 20대 문항 명세 [docs/CHECKLIST.md](docs/CHECKLIST.md)를 보안성 심의 첨부 증적으로 활용한다.
+- Google Cloud 생성형 AI 데이터 거버넌스 및 CDPA ( https://cloud.google.com/terms/data-processing-addendum )
+- Google Cloud ISO/IEC 42001 인증 현황 ( https://cloud.google.com/security/compliance/iso-42001 )
+- 미흡(`WARN`/`FAIL`) 항목 보완 시 서울 리전(`asia-northeast3`) Cloud KMS CMEK 적용, Cloud Audit Logs(`DATA_READ`/`DATA_WRITE`) 활성화 및 `gcp.resourceLocations` 조직 정책을 설정한다.
+- 통제 대상 GCP 리소스 생성 시 4대 표준 라벨을 필수로 적용한다:
+  `--labels=managed-by=google-cloud-0-to-1,scenario=korea-ai-security-checklist,env=sample,created-by=customer-engineer`
 
 ---
-## 7. 리소스 정리 (Teardown) 안내
+
+## 4. 상세 설계 문서 (BRD / SDD / TDD)
+
+- [비즈니스 요구 사항 명세서 (BRD)](docs/BRD.md): 비즈니스 배경, 성공 지표 및 요구 사항(`BR-01`~) 명세
+- [시스템 설계서 (SDD)](docs/SDD.md): 4계층 런타임 토폴로지, 상호작용 시퀀스, 보안 경계 및 비기능 요구 사항(`NFR-01`~)
+- [기술 상세 설계서 (TDD)](docs/TDD.md): 요구 사항 추적성 매핑, CLI 상세 옵션, 환경 변수 폴백 및 기능 구현 명세(`FR-01`~)
+
+---
+
+## 5. 리소스 정리 (Teardown) 안내
 
 본 도구는 순수 읽기 전용 진단 도구이므로 별도의 클라우드 인프라 자원을 생성하지 않으며, 추가 삭제 절차가 필요하지 않다.

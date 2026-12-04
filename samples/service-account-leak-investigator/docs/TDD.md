@@ -10,79 +10,82 @@ All contents, designs, and code examples are subject to change, modification, or
 프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
 -->
 
+> [!IMPORTANT]
+> **구글 (Google LLC) 참조용 샘플 고지 사항**:
+> 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
+
 # 기술 상세 설계서 (TDD): 서비스 계정 유출 긴급 대응 및 감사 로그 역추적기 (service-account-leak-investigator)
 
-## 1. 시스템 아키텍처 및 동작 원리
-본 도구는 순수 Python 단일 실행 기반(`diagnose.py`)의 미니셋 아키텍처로 구성된다. 상위 폴더 의존성 없이 `.env.example` 및 `gcloud config` 활성 프로젝트 자동 탐지(Cascade Fallback)를 통해 자체 완결적으로 동작하며, 진단 완료 시 마크다운 리포트(`report.md`)를 자동 덮어쓴다.
+본 문서는 `service-account-leak-investigator` 도구의 요구 사항 추적성 매핑, CLI 호출 옵션 상세 명세, 환경 변수 계층형 폴백 규격, 기능적 기술 요구 사항(FR) 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 런타임 토폴로지 및 비기능 거버넌스 규약은 [SDD](SDD.md)를 참고한다.
 
 ---
 
-## 2. 시스템 아키텍처 및 런타임 상호작용 시퀀스
+## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
 
-본 도구의 런타임 제어 및 데이터 상호작용 흐름은 아래 시퀀스 다이어그램과 같다. 보안 엔지니어가 CLI를 실행하면 대상 서비스 계정의 사용자 관리 키 상태를 점검하고, Cloud Audit Logs에서 최근 7일간의 비인가 데이터 접근 및 권한 상승 API 호출을 역추적하여 위험 키 비활성화 CLI 및 WIF 전환 가이드를 도출한다.
+| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (현장 장애 및 리스크 사전 탐지) | **NFR-01** (최소 IAM 권한 준수) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | `diagnose.py` (`parse_args`, `detect_project_id`) |
+| **BR-02** (표준화된 자동 진단 체계) | **NFR-02** (비대화형 호환성) | **FR-02** (핵심 지표 및 설정 상태 정밀 진단) | `diagnose.py` (`get_sa_keys`, `get_audit_logs`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-02** (비대화형 환경 호환성) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` (`get_mock_data`) |
+| **BR-04** (실무자 조치 가이드 및 리소스 정리) | **NFR-03** (민감 정보 비식별화) | **FR-04** (직관적 콘솔 조치 가이드) | `diagnose.py` (`print_report`, `build_markdown_report`) |
+| **BR-02** (자동 진단 및 리포트 영구 보존) | **NFR-04** (리포트 절대 경로 저장) | **FR-05** (마크다운 리포트 자동 생성 및 덮어쓰기) | `diagnose.py` (`save_markdown_report`) |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **NFR-03** (보안 및 거버넌스 규약) | **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
 
-```mermaid
-sequenceDiagram
-    actor SecOps as 보안 엔지니어 / SecOps
-    participant CLI as CLI 컨트롤러 (diagnose.py)
-    participant IAMAPI as Cloud IAM API (키 목록 조회)
-    participant AuditAPI as Cloud Logging API (감사 로그 쿼리)
-    participant Analyzer as 위험 행위 분석 엔진
-    participant FileSys as 로컬 파일 시스템 (report.md)
+---
 
-    rect rgb(240, 245, 255)
-    note right of CLI: 1단계: 유출 의심 서비스 계정 키 상태 및 활동 감사
-    SecOps->>CLI: python diagnose.py -p $PROJECT_ID -s $SA_EMAIL -d 7
-    CLI->>IAMAPI: gcloud iam service-accounts keys list
-    IAMAPI-->>CLI: 활성 사용자 관리 키 목록 반환
-    CLI->>AuditAPI: gcloud logging read (protoPayload.authenticationInfo.principalEmail, 7일)
-    AuditAPI-->>CLI: 감사 로그 이벤트 데이터 반환
-    end
+## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
 
-    rect rgb(245, 240, 255)
-    note right of CLI: 2단계: 위험 활동 역추적 및 긴급 대응 처방 도출
-    CLI->>Analyzer: evaluate_risk(keys, audit_events)
-    Analyzer->>Analyzer: 고위험 API(Storage 조회, IAM 권한 변경) 필터링 및 악용 정황 판정
-    Analyzer-->>CLI: 위험 등급별 활동 분석 결과
-    CLI->>FileSys: save_markdown_report(report.md)
-    FileSys-->>CLI: 덮어쓰기 완료
-    CLI-->>SecOps: 활성 키 목록, 위험 감사 로그 및 긴급 키 삭제/WIF 전환 명령어 브리핑
-    end
+| 옵션 (Flags) | 타입 | 기본값 | 설명 |
+| :--- | :--- | :--- | :--- |
+| `--dry-run` | `bool` (`store_true`) | `False` | 실제 GCP API 호출 없이 모의 침해 시나리오 데이터로 가상 실행한다. |
+| `--config` | `bool` (`store_true`) | `False` | 사내 환경 대화형 설정 마법사를 실행하고 `.env` 파일에 자동 저장한다. |
+| `-p`, `--project` | `str` | `PROJECT_ID` 또는 활성 프로젝트 | 조사 대상 GCP 프로젝트 ID (미지정 시 `gcloud` 기본 프로젝트 사용). |
+| `-d`, `--days` | `int` | `LOOKBACK_DAYS` 또는 `7` | Cloud Audit Logs 역추적 기간 (일 단위, 기본값: `7`). |
+| `-s`, `--service-accounts` | `str` | `COMPROMISED_SA_EMAILS` 또는 자동 탐지 | 조사 대상 서비스 계정 이메일 목록 (콤마 구분). |
+
+### 실전 호출 예시
+
+```bash
+# 1. 가상 침해 시나리오 데이터로 키 현황 및 감사 로그 포렌식 시뮬레이션
+python diagnose.py --dry-run
+
+# 2. 유출 의심 서비스 계정 2개의 최근 14일간 고위험 API 활동 역추적
+python diagnose.py --project my-prod-project --service-accounts app-sa@my-prod-project.iam.gserviceaccount.com,etl-sa@my-prod-project.iam.gserviceaccount.com --days 14
+
+# 3. 대화형 마법사로 프로젝트 및 유출 의심 계정 목록 설정 후 실행
+python diagnose.py --config && python diagnose.py
 ```
 
 ---
 
-## 3. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
 
-| 비즈니스 요구 사항 (BRD) | 기능적 기술 요구 사항 (FR) | 비기능적 기술 요구 사항 (NFR) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`parse_args`, `detect_project_id`) |
-| **BR-02** (표준화된 자동 진단 체계) | **FR-02** (핵심 지표 및 설정 상태 정밀 진단) | **NFR-02** (비대화형 호환성) | `diagnose.py` (`get_sa_keys`, `get_audit_logs`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_mock_data`) |
-| **BR-04** (실무자 조치 가이드 및 리소스 정리) | **FR-04** (직관적 콘솔 조치 가이드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`print_report`, `build_markdown_report`) |
-| **BR-02** (자동 진단 및 리포트 영구 보존) | **FR-05** (마크다운 리포트 자동 생성/덮어쓰기) | **NFR-04** (리포트 절대 경로 저장) | `diagnose.py` (`save_markdown_report`) |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (보안 및 거버넌스 규약) | `README.md`, `diagnose.py` |
+| 환경 변수 키 | 용도 | 기본값 및 폴백 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 침해 조사 대상 Google Cloud 프로젝트 ID | 미지정 시 `gcloud config get-value project` 활성 프로젝트 사용 |
+| `COMPROMISED_SA_EMAILS` | 조사 대상 서비스 계정 이메일 목록 (콤마 구분) | 미지정 시 프로젝트 내 사용자 관리 키 보유 계정 자동 탐지 |
+| `LOOKBACK_DAYS` | 감사 로그 역추적 조회 기간(일) | `7` |
+
+### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
+`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (days=7)`
 
 ---
 
-## 4. 기능적 기술 요구 사항 (Functional Requirements)
+## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 | 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
 | :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config, --days, --dry-run, --project, --service-accounts`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다. |
-| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 대상 GCP 리소스의 메타데이터, 정책, 할당량 또는 로그 지표를 수집하여 정상(`PASS`), 주의(`WARN`), 위험(`FAIL`) 등급을 산출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준)과 CLI 복구 명령어를 출력하여 즉각적인 후속 조치를 지원한다. |
-| **FR-05** | **BR-02** | **마크다운 진단 리포트 (report.md) 자동 생성 및 덮어쓰기** | 진단 실행 시 터미널 화면 출력과 동일한 활성 키 현황, 위험 활동 내역 및 긴급 대응 처방을 담은 `report.md` 파일을 자동 기록/갱신하여 사내 문서 공유 및 복습을 지원한다. |
+| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config`, `--days`, `--dry-run`, `--project`, `--service-accounts`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 계정을 자동 확정한다. |
+| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 대상 서비스 계정의 활성 사용자 관리 키 목록과 Cloud Audit Logs 호출 이력(출발지 IP, 서비스, 메서드)을 분석해 `HIGH`, `MEDIUM`, `LOW` 위험 등급을 산출한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 포렌식 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 결과 하단에 Google Cloud 콘솔 URL(Bare URL 표준)과 위험 키 비활성화, 삭제 및 WIF 전환 명령어를 출력한다. |
+| **FR-05** | **BR-02** | **마크다운 진단 리포트 (`report.md`) 자동 생성 및 덮어쓰기** | 진단 실행 시 터미널 출력과 동일한 활성 키 현황, 위험 활동 타임라인 및 대응 처방을 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다. |
 | **FR-06** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 서비스 계정 대체 인프라 및 WIF 연동 리소스 프로비저닝 시 `managed-by=google-cloud-0-to-1`, `scenario=service-account-leak-investigator`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
 
 ---
 
-## 5. 비기능적 기술 요구 사항 (Non-Functional Requirements)
+## 5. 산출물 및 검증 기준 (Outputs & Verification)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/iam.securityReviewer, roles/logging.viewer`)만을 요구하며, 불필요한 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기(Hang) 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **리포트 절대 경로 저장 보장** | 로컬 진단 스크립트 실행 시 산출물 저장 경로는 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 작업 디렉터리와 무관하게 안정적인 저장을 보장한다. |
+- **표준 산출물 (`report.md`)**: 스크립트 디렉터리 절대 경로에 활성 사용자 관리 키 표, 최근 N일 고위험 감사 로그 타임라인 및 긴급 키 비활성화, WIF 전환 명령어를 담은 Markdown 리포트를 덮어쓰기 저장한다.
+- **CLI 도움말 검증**: `python diagnose.py --help` 실행 시 5개 CLI 옵션과 설명이 오류 없이 출력되어야 한다.
+- **가상 실행 스모크 검증**: `python diagnose.py --dry-run` 실행 시 종료 코드 `0`으로 완료되고 `report.md`가 생성되어야 한다.

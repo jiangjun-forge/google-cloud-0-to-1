@@ -10,72 +10,88 @@ All contents, designs, and code examples are subject to change, modification, or
 프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
 -->
 
-# 기술 상세 설계서 (TDD): Cloud KMS CMEK 키 순환 및 구버전 비활성화 장애 예방기 (kms-key-rotation-outage-guard)
+> [!IMPORTANT]
+> **구글 (Google LLC) 참조용 샘플 고지 사항**:
+> 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-## 1. 시스템 아키텍처 및 런타임 상호작용 시퀀스
+# 기술 상세 설계서 (TDD): Cloud KMS CMEK 키 순환 및 구버전 비활성화 장애 예방기 (`kms-key-rotation-outage-guard`)
 
-본 도구의 런타임 제어 및 데이터 상호작용 흐름은 아래 시퀀스 다이어그램과 같다. Cloud KMS CryptoKey 버전 상태와 Cloud Storage 객체별 암호화 키 버전을 대조하여, 구버전 비활성화 시 발생하는 복호화 실패 장애를 사전에 탐지하고 온라인 `rewrite` 재암호화 처방을 제시한다.
+본 문서는 `kms-key-rotation-outage-guard`의 요구 사항 추적성, CLI 호출 옵션 상세, 환경 변수 폴백 규격 및 기능 구현 명세를 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md), 시스템 아키텍처와 비기능 규약은 [SDD](SDD.md)를 참조한다.
 
-```mermaid
-sequenceDiagram
-    actor SecOps as 보안 관리자 / CISO 팀
-    participant KMS as Cloud KMS (CMEK 키 버전 관리)
-    participant GCS as Cloud Storage (버킷 객체)
-    participant CLI as 진단 CLI (diagnose.py)
-    participant Report as 진단 리포트 생성기 (report.md)
+---
 
-    KMS->>KMS: 90일 주기 자동 키 순환 (신규 Primary 버전 생성)
-    Note over SecOps,KMS: 구버전 키 비활성화 검토 단계
+## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
 
-    rect rgb(240, 245, 255)
-    note right of CLI: 1단계: 키 버전 및 스토리지 객체 버전 분포 역추적
-    SecOps->>CLI: python diagnose.py --dry-run
-    CLI->>KMS: cryptoKeyVersions.list(keyRing, cryptoKey)
-    KMS-->>CLI: VersionList (상태: ENABLED, DISABLED, DESTROY_SCHEDULED)
-    CLI->>GCS: objects.list(bucketName, projection="full")
-    GCS-->>CLI: ObjectMetadata (객체별 kmsKeyName 버전 태그)
-    CLI->>CLI: 구버전 키 종속성 및 장애 위험도 판정
-    end
+| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (현장 장애 및 리스크 사전 탐지) | **NFR-01** (최소 IAM 권한 준수) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | `diagnose.py` (`check_key_versions`, `scan_bucket_objects`) |
+| **BR-02** (표준화된 자동 진단 체계 구축) | **NFR-02** (비대화형 환경 호환성) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-03** (민감 정보 비식별화) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` (`get_mock_data`, `--dry-run`) |
+| **BR-04** (실무자 조치 가이드 및 리포트 안내) | **NFR-04** (리포트 절대 경로 저장 보장) | **FR-04** (직관적 콘솔 조치 가이드 및 리포트 자동 생성) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **NFR-03** (보안 규약 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
 
-    rect rgb(245, 255, 240)
-    note right of Report: 2단계: 온라인 Rewrite 재암호화 처방 및 리포트 작성
-    CLI->>Report: generate_markdown_report()
-    Report->>Report: gcloud storage objects rewrite 일괄 갱신 명령 조립
-    Report-->>SecOps: 버전별 객체 분포 표, rewrite 가이드 및 report.md 생성
-    end
+---
+
+## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+
+실행 진입점: `python diagnose.py [OPTIONS]`
+
+| 옵션 (Flags) | 타입 | 기본값 | 설명 |
+| :--- | :--- | :--- | :--- |
+| `--dry-run` | `bool` (flag) | `False` | 실제 GCP API 호출 없이 모의 CMEK 키 및 버킷 데이터로 가상 실행한다 |
+| `--config` | `bool` (flag) | `False` | 사내 환경 대화형 설정 마법사 실행 및 `.env` 자동 저장 |
+| `-p`, `--project` | `str` | `""` (`PROJECT_ID`) | GCP 프로젝트 ID (미지정 시 `gcloud` 기본 프로젝트 사용) |
+| `-b`, `--bucket` | `str` | `""` (`GCS_BUCKET_NAME`) | 점검 대상 Cloud Storage 버킷 이름 (미지정 시 KMS 연동 버킷 자동 탐색) |
+| `-n`, `--key-name` | `str` | `customer-data-key` (`KMS_KEY_NAME`) | Cloud KMS 암호화 키 이름 |
+| `-k`, `--keyring` | `str` | `prod-keyring` (`KMS_KEY_RING`) | Cloud KMS 키 링 이름 |
+| `-l`, `--location` | `str` | `asia-northeast3` (`KMS_LOCATION`) | Cloud KMS 리전 위치 |
+
+### 실전 호출 예시
+
+```bash
+# 1. 가상 시뮬레이션 실행 (모의 KMS 버전 및 버킷 객체 종속성 점검)
+python diagnose.py --dry-run
+
+# 2. 특정 KMS 키 링, 키 이름 및 리전 지정 실시간 진단
+python diagnose.py --project sample-project-id --location asia-northeast3 --keyring prod-keyring --key-name customer-data-key
+
+# 3. 단축 플래그로 특정 Cloud Storage 버킷까지 핀포인트 지정 점검
+python diagnose.py -p sample-project-id -k prod-keyring -n customer-data-key -b sample-archive-bucket
+
+# 4. 대화형 환경 설정 저장 후 기본 실행
+python diagnose.py --config && python diagnose.py
 ```
 
 ---
 
-## 2. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
 
-| 비즈니스 요구 사항 (BRD) | 기능적 기술 요구 사항 (FR) | 비기능적 기술 요구 사항 (NFR) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`check_key_versions`, `scan_bucket_objects`) |
-| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_data`, `--dry-run`) |
-| **BR-04** (실무자 조치 가이드 및 리포트 안내) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리 안내) | **NFR-04** (리포트 절대 경로 저장 보장) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (보안 규약 준수) | `README.md`, `diagnose.py` |
+| 환경 변수 키 | 용도 | 폴백 및 기본값 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 대상 GCP 프로젝트 ID | 미지정 시 `gcloud config get-value project` 자동 감지 |
+| `KMS_LOCATION` | Cloud KMS 키 링 리전 | `asia-northeast3` |
+| `KMS_KEY_RING` | 점검 대상 Cloud KMS 키 링 이름 | `prod-keyring` |
+| `KMS_KEY_NAME` | 점검 대상 Cloud KMS 암호화 키 이름 | `customer-data-key` |
+| `GCS_BUCKET_NAME` | CMEK 객체 분포 점검 대상 Cloud Storage 버킷명 | `""` (KMS 연동 버킷 자동 탐색) |
+
+### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
 
 ---
 
-## 3. 기능적 기술 요구 사항 (Functional Requirements)
+## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 | 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
 | :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--bucket, --config, --dry-run, --key-name, --keyring, --location, --project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다. |
-| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 대상 GCP 리소스의 메타데이터, 정책, 할당량 또는 로그 지표를 수집하여 정상(`PASS`), 주의(`WARN`), 위험(`FAIL`) 등급을 산출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 완료 시 복습 및 사내 공유용 리포트(report.md)를 자동 생성(덮어쓰기)하고, 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준)과 CLI 복구 명령어를 출력하여 즉각적인 후속 조치를 지원한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 연계 KMS 키 및 Cloud Storage 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=kms-key-rotation-outage-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+| **FR-01** | **BR-02** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--bucket`, `--config`, `--dry-run`, `--key-name`, `--keyring`, `--location`, `--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 KMS 키 및 버킷을 자동 확정한다. |
+| **FR-02** | **BR-01** | **핵심 운영 지표 및 설정 상태 정밀 진단** | Cloud KMS 키 버전별 라이프사이클 상태와 Cloud Storage 객체별 암호화 키 버전 분포를 교차 대조해 `OK`, `WARNING`, `CRITICAL` 위험 등급을 산출한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 모의 키 버전(v1~v3) 및 1,250개 객체 분포 데이터를 기반으로 전체 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리포트 자동 생성** | 진단 완료 시 `report.md`를 자동 생성(덮어쓰기)하고, `gcloud kms keys versions restore`, `gcloud storage objects rewrite`, `gcloud kms keys versions disable` 3단계 복구 명령어와 콘솔 URL(Bare URL 표준)을 출력한다. |
+| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 연계 Cloud KMS 키 및 Cloud Storage 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=kms-key-rotation-outage-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
 
 ---
 
-## 4. 비기능적 기술 요구 사항 (Non-Functional Requirements)
+## 5. 산출물 및 검증 기준 (Outputs & Verification)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/cloudkms.viewer, roles/storage.objectViewer`)만을 요구하며, 불필요한 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기(Hang) 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **리포트 절대 경로 저장 보장** | 로컬 진단 스크립트 실행 시 산출물 저장 경로는 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 작업 디렉터리와 무관하게 안정적인 저장을 보장한다. |
+- **표준 산출물 (`report.md`)**: 스크립트 디렉터리 절대 경로에 `report.md`를 자동 생성하며, KMS 버전별 라이프사이클 표, 버킷 객체 암호화 버전 분포 표 및 3단계 재암호화/안전 폐기 CLI 명령어를 포함한다.
+- **스모크 검증**: `python diagnose.py --help`로 전체 옵션을 확인하고, `python diagnose.py --dry-run`이 외부 네트워크 호출 없이 정상 종료(`0`)되는지 검증한다.

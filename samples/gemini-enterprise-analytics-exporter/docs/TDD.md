@@ -10,78 +10,85 @@ All contents, designs, and code examples are subject to change, modification, or
 프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
 -->
 
+> [!IMPORTANT]
+> **구글 (Google LLC) 참조용 샘플 고지 사항**:
+> 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
+
 # 기술 상세 설계서 (TDD): Gemini Enterprise 사용자 채택률 분석 및 유휴 라이선스 회수 진단기 (`gemini-enterprise-analytics-exporter`)
 
-## 1. 시스템 아키텍처 및 런타임 상호작용 시퀀스
+본 문서는 `gemini-enterprise-analytics-exporter` 도구의 CLI 인터페이스, 환경 변수 폴백 규격, 기능 요구 사항(FR-01~) 및 산출물 검증 기준을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 4계층 시스템 토폴로지와 시퀀스 다이어그램 및 비기능 거버넌스(NFR-01~)는 [SDD](SDD.md)에서 다룬다.
 
-본 도구의 런타임 제어 및 데이터 상호작용 흐름은 아래 시퀀스 다이어그램과 같다. FinOps 담당자 또는 IT 어드민이 진단 명령을 실행하면 Cloud Logging 및 BigQuery 감사 로그를 스캔하여 사용자별 프롬프트/세션 활동성을 측정하고, 30일 이상 미사용자를 식별하여 유휴 라이선스 회수 처방과 DDL 스키마를 도출한다.
+---
 
-```mermaid
-sequenceDiagram
-    actor Admin as 사내 IT 어드민 / FinOps 담당자
-    participant CLI as 진단 CLI (diagnose.py)
-    participant Logs as Cloud Logging / Audit Logs
-    participant Engine as 지표 분류 및 분석 엔진
-    participant BQ as BigQuery (gemini_analytics)
-    participant IDP as Cloud Identity / Workspace API
+## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
 
-    Admin->>CLI: python diagnose.py --project PROJ_ID --threshold-days 30
-    
-    rect rgb(240, 245, 255)
-    note right of CLI: 1단계: Gemini Enterprise 활동 로그 수집
-    CLI->>Logs: searchLogEntries(protoPayload.serviceName="discoveryengine.googleapis.com")
-    Logs-->>CLI: 사용자별 프롬프트 호출 및 타임스탬프 반환
-    end
+| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | `diagnose.py` |
+| **BR-02** (사용자별 활동 지표 및 유휴 라이선스 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | `diagnose.py` |
+| **BR-03** (가상 실행 스모크 테스트 지원) | **NFR-03** (민감 정보 비식별화) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` |
+| **BR-04** (BigQuery DDL 및 라이선스 회수 조치 가이드) | **NFR-04** (표준 리소스 라벨링) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리) | `diagnose.py`, `report.md` |
+| **BR-05** (표준 리소스 라벨링 적용 의무화) | **NFR-04** (표준 리소스 라벨링) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리) | `README.md`, `diagnose.py` |
 
-    rect rgb(245, 240, 255)
-    note right of CLI: 2단계: 사용자별 활동성 분류 및 유휴 라이선스 탐지
-    CLI->>Engine: analyze_user_activity(logs, threshold=30)
-    Engine->>Engine: 활동 등급 분류 (High, Moderate, Low, Dormant)
-    Engine->>Engine: 30일 이상 미사용(0 프롬프트) 계정 선별 및 비용 누수 산출
-    Engine-->>CLI: 부서별 채택률 통계 및 회수 대상 명단 반환
-    end
+---
 
-    rect rgb(255, 245, 240)
-    note right of CLI: 3단계: BigQuery 파티션 테이블 DDL 합성 및 조치 가이드 생성
-    CLI->>BQ: generate_ddl(partition_by=DATE, cluster_by=department)
-    BQ-->>CLI: 표준 BigQuery DDL 및 bq mk 스크립트 도출
-    CLI->>IDP: generate_license_reclaim_commands(dormant_users)
-    IDP-->>CLI: gcloud/Admin SDK 라이선스 회수 명령어 도출
-    end
+## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
 
-    CLI-->>Admin: 전사 FinOps 종합 리포트 및 report.md 생성
+| 옵션 (Flags) | 타입 | 기본값 | 설명 |
+| :--- | :--- | :--- | :--- |
+| `--dry-run` | flag (`bool`) | `False` | 실제 API 호출 없이 가상 부서 데이터로 진단한다. |
+| `--config` | flag (`bool`) | `False` | 사내 환경 대화형 설정 마법사를 실행하고 `.env`에 자동 저장한다. |
+| `--project` | `str` | 환경 변수 또는 `gcloud` 활성 프로젝트 | 대상 GCP 프로젝트 ID. |
+| `--dataset` | `str` | `gemini_analytics` (`BQ_DATASET_ID`) | BigQuery 적재 대상 데이터세트명. |
+| `--json` | flag (`bool`) | `False` | 진단 결과를 JSON 포맷으로 표준 출력한다. |
+| `--seat-cost` | `float` | `30.0` (`SEAT_COST_USD`) | 라이선스 1좌석당 월간 단가(USD, 공식 요금 페이지 참조). |
+| `--table` | `str` | `user_adoption_metrics` (`BQ_TABLE`) | BigQuery 적재 대상 테이블명. |
+| `--threshold-days` | `int` | `30` (`INACTIVITY_DAYS_THRESHOLD`) | 유휴 라이선스 판단 미사용 기준 일수. |
+
+### 실전 호출 예시
+
+```bash
+# 1. 가상 실행 스모크 테스트
+python diagnose.py --dry-run
+
+# 2. 60일 미사용 기준 및 커스텀 좌석 단가로 유휴 라이선스 분석
+python diagnose.py --project my-ge-proj --threshold-days 60 --seat-cost 30.0
+
+# 3. 지정 BigQuery 데이터세트/테이블 대상 JSON 출력
+python diagnose.py --dataset ge_finops --table adoption_daily --json
 ```
 
 ---
 
-## 2. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
 
-| 비즈니스 요구 사항 (BRD) | 기능적 기술 요구 사항 (FR) | 비기능적 기술 요구 사항 (NFR) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
-| **BR-02** (사용자별 활동 지표 및 유휴 라이선스 정밀 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (가상 실행 스모크 테스트 지원) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
-| **BR-04** (BigQuery DDL 및 라이선스 회수 조치 가이드) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리) | **NFR-04** (표준 리소스 라벨링) | `diagnose.py`, `report.md` |
-| **BR-05** (표준 리소스 라벨링 적용 의무화) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리) | **NFR-04** (표준 리소스 라벨링) | `README.md`, `diagnose.py` |
+설정값은 다음 5단계 우선순위로 확정된다:
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
+
+| 환경 변수 키 | 용도 | 폴백 기준 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 대상 GCP 프로젝트 ID | `--project` > `.env` > `gcloud config get-value project` > 대화형 선택 |
+| `BQ_DATASET_ID` | BigQuery 적재 데이터세트명 | `--dataset` > `.env` > 기본값 `gemini_analytics` |
+| `BQ_TABLE` | BigQuery 적재 테이블명 | `--table` > `.env` > 기본값 `user_adoption_metrics` |
+| `INACTIVITY_DAYS_THRESHOLD` | 유휴 라이선스 미사용 판정 기준 일수 | `--threshold-days` > `.env` > 기본값 `30` |
+| `SEAT_COST_USD` | 라이선스 1좌석당 월간 단가(USD) | `--seat-cost` > `.env` > 기본값 `30.0` |
 
 ---
 
-## 3. 기능적 기술 요구 사항 (Functional Requirements)
+## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 | 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
 | :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config, --dataset, --dry-run, --json, --project, --table, --threshold-days`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다. |
-| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 대상 GCP 리소스의 메타데이터, 정책, 할당량 또는 로그 지표를 수집하여 정상(`PASS`), 주의(`WARN`), 위험(`FAIL`) 등급을 산출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04**, **BR-05** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준)과 4대 필수 라벨이 포함된 CLI 복구 명령어를 출력하여 즉각적인 후속 조치를 지원한다. |
+| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config`, `--dataset`, `--dry-run`, `--json`, `--project`, `--seat-cost`, `--table`, `--threshold-days`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 대상 리소스를 자동 확정한다. |
+| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 사용자별 활성 일수, 프롬프트 횟수, 토큰 소비량을 집계하여 활동 등급(`High`, `Moderate`, `Low`, `Dormant`)을 분류하고 미사용 유휴 라이선스 회수 대상과 월간 절감액을 산출한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 부서별 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04, BR-05** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 파티셔닝/클러스터링이 적용된 BigQuery DDL, 4대 표준 라벨이 포함된 `bq mk` 명령어 및 Google Workspace 관리 콘솔 URL(Bare URL 표준)을 출력한다. |
 
 ---
 
-## 4. 비기능적 기술 요구 사항 (Non-Functional Requirements)
+## 5. 산출물 및 검증 기준 (Outputs & Verification)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/bigquery.dataEditor, roles/bigquery.jobUser`)만을 요구하며, 불필요한 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기(Hang) 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **표준 리소스 라벨링 규약 준수** | 리소스 생성 가이드 및 CLI 명령어에 4대 필수 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-analytics-exporter`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 포함한다. |
+- **표준 산출물 (`report.md`)**: 실행 시 동일 디렉터리에 `report.md`를 자동 생성 및 덮어쓰기하며, 부서별 채택률 요약, 회수 권고 계정 목록, BigQuery DDL 및 Teardown 명령어를 포함한다.
+- **스모크 테스트 검증**:
+  - `python diagnose.py --help` 실행 시 종료 코드 0과 함께 전체 CLI 옵션이 출력되어야 한다.
+  - `python diagnose.py --dry-run` 실행 시 외부 API 호출 없이 `sample-project-id` 가명으로 `report.md`가 정상 생성되어야 한다.

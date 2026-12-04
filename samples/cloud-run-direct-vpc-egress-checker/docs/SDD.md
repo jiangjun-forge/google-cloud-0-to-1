@@ -1,0 +1,132 @@
+<!--
+Copyright 2026 Google LLC. All Rights Reserved.
+SPDX-License-Identifier: Apache-2.0
+
+NOTICE: This code/repository is owned by Google LLC and provided under the Apache-2.0 License.
+It is strictly provided as an EXAMPLE/REFERENCE ONLY and is NOT INTENDED FOR PRODUCTION USE.
+All contents, designs, and code examples are subject to change, modification, or removal at any time without notice.
+
+[고지 사항] 본 저장소 및 문서는 구글 (Google LLC) 소유이며 Apache 2.0 라이선스 하에 예시 (Sample) 용도로 제공된다.
+프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
+-->
+
+> [!IMPORTANT]
+> **구글 (Google LLC) 참조용 샘플 고지 사항**:
+> 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
+
+# 시스템 설계서 (SDD): Cloud Run Direct VPC Egress 구성 및 네트워크 연결성 진단기
+
+본 문서는 `cloud-run-direct-vpc-egress-checker`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 아키텍처 설계 원리, 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 호출 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+
+---
+
+## 1. 시스템 런타임 토폴로지 (4-Layer Architecture)
+
+```mermaid
+flowchart TB
+    subgraph Layer1["Layer 1: User & Traffic Ingress (트래픽 계층)"]
+        ExternalTraffic["외부 HTTPS 클라이언트 트래픽"]
+        NetworkAdmin["네트워크 관리자 / SRE 팀"]
+    end
+
+    subgraph Layer2["Layer 2: Network & Routing Boundary (네트워크 경계)"]
+        DirectEgress["Direct VPC Egress 인터페이스"]
+        VPCSubnet["VPC 서브넷 (CIDR 가용 IP 풀)"]
+        PGA["Private Google Access (사설 구글 API 라우팅)"]
+        CloudNAT["Cloud NAT 게이트웨이 (외부 아웃바운드 인터넷)"]
+    end
+
+    subgraph Layer3["Layer 3: Serving & Diagnostic Runtime (런타임 분석)"]
+        CloudRunInstance["Cloud Run 컨테이너 인스턴스 (수평 확장)"]
+        DiagnosticCLI["diagnose.py 네트워크 정합성 분석기"]
+        ReportOutput["복습용 진단 리포트 (report.md)"]
+    end
+
+    subgraph Layer4["Layer 4: Target Backend & Destinations (대상 백엔드)"]
+        OnPremDB["사설 온프레미스 데이터베이스 / Cloud SQL"]
+        GoogleServices["Google 사설 API (Cloud Storage, BigQuery)"]
+        ExternalAPI["외부 써드파티 결제/웹훅 API"]
+    end
+
+    ExternalTraffic --> CloudRunInstance
+    CloudRunInstance --> DirectEgress
+    DirectEgress --> VPCSubnet
+    VPCSubnet --> PGA
+    VPCSubnet --> CloudNAT
+    PGA --> GoogleServices
+    VPCSubnet --> OnPremDB
+    CloudNAT --> ExternalAPI
+    NetworkAdmin --> DiagnosticCLI
+    DiagnosticCLI --> DirectEgress
+    DiagnosticCLI --> VPCSubnet
+    DiagnosticCLI --> ReportOutput
+```
+
+---
+
+## 2. 종단간 런타임 상호작용 시퀀스 (Runtime Sequence)
+
+```mermaid
+sequenceDiagram
+    actor SRE as 네트워크 / SRE 엔지니어
+    participant CLI as 진단 CLI (diagnose.py)
+    participant RunAPI as Cloud Run API (서비스 이그레스 확인)
+    participant ComputeAPI as Compute Engine API (서브넷 및 라우팅)
+    participant NATAPI as Cloud NAT API (게이트웨이 검증)
+    participant Report as 진단 리포트 생성기 (report.md)
+
+    SRE->>CLI: python diagnose.py --dry-run
+
+    rect rgb(240, 245, 255)
+    note right of CLI: 1단계: Cloud Run 이그레스 방식 식별
+    CLI->>RunAPI: services.list(location="asia-northeast3")
+    RunAPI-->>CLI: ServiceList (vpc-egress 구성, 서브넷 명칭, egress 설정)
+    CLI->>CLI: 레거시 VPC Connector vs Direct VPC Egress 판별
+    end
+
+    rect rgb(245, 240, 255)
+    note right of ComputeAPI: 2단계: 서브넷 가용 IP 및 PGA 설정 검증
+    CLI->>ComputeAPI: subnets.get(subnetId="sub-run-prod-01")
+    ComputeAPI-->>CLI: SubnetMetadata (ipCidrRange, privateIpGoogleAccess)
+    CLI->>CLI: 최대 컨테이너 스케일 대비 가용 IP 고갈 위험도 산출
+    end
+
+    rect rgb(255, 245, 240)
+    note right of NATAPI: 3단계: 외부 인터넷 아웃바운드 라우팅 점검
+    CLI->>NATAPI: routers.nats.list(region="asia-northeast3")
+    NATAPI-->>CLI: NATGateways (해당 서브넷 매핑 여부)
+    CLI->>Report: generate_markdown_report(DiagnosticResults)
+    Report-->>SRE: 네트워크 정합성 표, gcloud 조치 명령 및 report.md 생성
+    end
+```
+
+---
+
+## 3. 아키텍처 설계 원리 및 보안 경계 (Design Rationale & Security Boundary)
+
+### 핵심 설계 원리
+- **Direct VPC Egress 전환 정합성 검증**: 기존 Serverless VPC Access 커넥터의 처리량 병목, Cold Start 지연 및 고정 VM 비용을 제거하기 위해 서비스별 이그레스 모드를 전수 분류한다.
+- **서브넷 IP 고갈, PGA, Cloud NAT 3중 교차 검증**: Direct VPC Egress는 컨테이너 인스턴스마다 서브넷 사설 IP를 직접 소비하므로, 서비스의 `maxScale` 대비 서브넷 CIDR 가용 IP 부족 위험(`/28` 등), Google 사설 API 호출용 `Private Google Access`(PGA) 활성화 여부, `all-traffic` 라우팅 시 `Cloud NAT` 게이트웨이 매핑 여부를 일괄 검증한다.
+- **공식 참조 문서**:
+  - Cloud Run Direct VPC Egress 설정 가이드 ( https://cloud.google.com/run/docs/configuring/vpc-direct-vpc )
+  - VPC 네트워크 연결 옵션 비교 ( https://cloud.google.com/run/docs/configuring/connecting-vpc )
+  - Private Google Access 개요 ( https://cloud.google.com/vpc/docs/private-google-access )
+
+### 보안 경계 및 복원력 설계
+- **읽기 전용 최소 권한 감사 경계**: `roles/run.viewer` 및 `roles/compute.networkViewer` 조회 권한만 사용하며 서비스 배포 설정이나 서브넷 구성을 임의로 변경하지 않는다.
+- **가상 실행 및 비대화형 복원력**: `--dry-run` 모드에서 4개 모의 서비스 시나리오(`CONNECTOR`, IP 고갈, NAT 누락, 정상 구성)를 1초 내 검증하며, 비대화형 환경(`not sys.stdin.isatty()`)에서 입력 대기 없이 동작한다.
+
+---
+
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+
+| 요구 사항 ID | 구분 | 상세 기준 |
+| :---: | :--- | :--- |
+| **NFR-01** | 최소 IAM 권한 준수 | 진단에 필요한 최소 읽기 권한(`roles/compute.networkViewer`, `roles/run.viewer`)만 요구하며 쓰기 권한을 강제하지 않는다. |
+| **NFR-02** | 비대화형 환경 호환성 | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
+| **NFR-03** | 민감 정보 비식별화 | 소스 코드 및 문서에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며 모든 외부 링크는 Bare URL 표준을 준수한다. |
+| **NFR-04** | 자원 거버넌스 및 라벨링 규약 | Cloud Run 서비스 및 VPC 네트워크 리소스 생성 시 4대 표준 라벨을 누락 없이 적용한다. |
+
+### 거버넌스 및 리소스 표준
+- **4대 필수 라벨 규약**: Cloud Run 서비스 전환 및 테스트 리소스 배포 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=cloud-run-direct-vpc-egress-checker,env=sample,created-by=customer-engineer`).
+- **기본 배포 리전 정책**: Cloud Run 및 서브넷 점검 기본 리전은 서울 리전(`asia-northeast3`)을 적용한다.

@@ -14,62 +14,69 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): Cloud Armor 기반 Java4Shell (CVE-2026-114938) 가상 패치 및 노출 진단기 (As of 2026-11-18)
+# 기술 상세 설계서 (TDD): Cloud Armor 기반 Java4Shell (CVE-2026-114938) 가상 패치 및 노출 진단기
 
-## 1. 시스템 아키텍처 및 런타임 상호작용 시퀀스
+본 문서는 `cloud-armor-java4shell-guard`의 요구 사항 추적성 매핑, CLI 호출 옵션 상세, 환경 변수 폴백 규격, 기능적 기술 요구 사항(`FR-01`~`FR-05`) 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 4계층 런타임 토폴로지, 시퀀스 다이어그램 및 비기능 규약은 [SDD](SDD.md)를 참고한다.
 
-본 도구의 런타임 제어 및 데이터 상호작용 흐름은 아래 시퀀스 다이어그램과 같다. 외부 요청이 External ALB 앞단의 Cloud Armor Custom CEL 규칙을 통과하거나 차단되는 L7 방어 경로와, `diagnose.py`가 사내 프로젝트의 AVX-512 VBMI 워크로드 노출 현황 및 Cloud Armor 정책의 CEL 실환경 함정을 비파괴적으로 교차 진단해 `report.md`를 생성하는 흐름을 정의한다.
+---
 
-```mermaid
-sequenceDiagram
-    actor SecOps as SecOps / 인프라 담당자
-    participant Req as 외부 HTTP(S) 요청 (정상 / L % 4 != 0 공격)
-    participant Armor as Cloud Armor Security Policy (Custom CEL)
-    participant Backend as 백엔드 Java 워크로드 (GKE / GCE / Cloud Run)
-    participant CLI as 진단 CLI (diagnose.py)
-    participant GCP as GCP API (Compute, GKE, Cloud Run)
-    participant Report as 진단 리포트 (report.md)
+## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
 
-    Req->>Armor: Authorization, Cookie, Query, Body(64KB 이하) 전송
-    alt Rule 1 / 2a / 2b / 3 CEL 매칭 (비정상 Base64 패딩)
-        Armor-->>Req: HTTP 403 Forbidden (Enforce) 또는 Preview 로그 기록
-    else 정상 트래픽 (contains('=') 단락 평가 통과 등)
-        Armor->>Backend: 백엔드 전달
-        Backend-->>Req: HTTP 200 OK (패치된 JDK 또는 -XX:UseAVX=2 권장)
-    end
+| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (노출 워크로드 및 WAF 방어 공백 탐지) | **NFR-01** (최소 IAM 읽기 전용) | **FR-01**, **FR-02** (계층형 설정 탐색 및 워크로드/정책 교차 진단) | `diagnose.py` (`scan_exposed_workloads`, `audit_security_policies`) |
+| **BR-02** (Cloud Armor CEL 실환경 함정 감사) | **NFR-02** (비대화형 호환성) | **FR-03** (CEL 4대 실환경 함정 및 하위 표현식 한도 검출) | `diagnose.py` (`inspect_cel_pitfalls`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-03** (민감 정보 비식별화) | **FR-04** (가상 실행 스모크 테스트 모드) | `diagnose.py` (`get_mock_diagnostics`, `--dry-run`) |
+| **BR-04** (단계별 배포 순서 및 근본 조치 가이드) | **NFR-04** (자원 거버넌스 라벨) | **FR-05** (표준 조치 CLI, Preview 검증 및 Teardown 가이드 생성) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-05** (자원 거버넌스 라벨링 표준 준수) | **NFR-04** (자원 거버넌스 준수) | **FR-05** (4대 표준 라벨 포함 CLI 처방 생성) | `README.md`, `diagnose.py`, `report.md` |
 
-    rect rgb(240, 245, 255)
-    note right of CLI: 진단 단계: 비파괴적 노출 워크로드 및 Cloud Armor CEL 감사
-    SecOps->>CLI: python diagnose.py (또는 --dry-run)
-    CLI->>GCP: gcloud compute instances / container node-pools / run services 조회
-    GCP-->>CLI: AVX-512 VBMI 머신 시리즈 및 JDK_JAVA_OPTIONS 상태 반환
-    CLI->>GCP: gcloud compute security-policies / backend-services 조회
-    GCP-->>CLI: 연결된 정책, request-body-inspection-size, CEL 규칙 목록 반환
-    CLI->>CLI: audit_cel_rules() (base64Decode 우회, urlDecode 오탐, Form 분리 검증)
-    CLI->>Report: generate_markdown_report()
-    Report-->>SecOps: 종합 진단 표, gcloud 배포 순서 처방 및 report.md 생성
-    end
+---
+
+## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+
+| 옵션 (Flags) | 타입 | 기본값 | 설명 |
+| :--- | :--- | :--- | :--- |
+| `--dry-run` | `bool` (플래그) | `False` | 실제 GCP API 호출 없이 모의 데이터로 진단 시뮬레이션을 실행한다. |
+| `--config` | `bool` (플래그) | `False` | 사내 환경 대화형 설정 마법사를 실행하고 `.env` 파일에 자동 저장한다. |
+| `-p`, `--project` | `str` | `PROJECT_ID` 또는 `gcloud` 활성 프로젝트 | 점검 대상 GCP 프로젝트 ID를 지정한다. |
+| `--backend-service` | `str` | `BACKEND_SERVICE` 또는 자동 감지 | 점검 대상 External ALB Backend Service 이름을 지정한다. |
+| `--policy` | `str` | `CLOUD_ARMOR_POLICY` 또는 자동 감지 | 점검 대상 Cloud Armor Security Policy 이름을 지정한다. |
+| `-r`, `--region` | `str` | `asia-northeast3` | 워크로드 점검 대상 리전을 지정한다. |
+
+### 실전 호출 예시
+
+```bash
+# 1. 가상 시뮬레이션으로 노출 워크로드 및 CEL 함정 진단 검증
+python diagnose.py --dry-run
+
+# 2. 특정 프로젝트의 서울 리전 워크로드 및 지정 WAF 정책 교차 진단
+python diagnose.py -p my-prod-project -r asia-northeast3 --policy prod-java-waf-policy
+
+# 3. 특정 External ALB Backend Service 연결 정합성 및 64KB 본문 검사 설정 감사
+python diagnose.py -p my-prod-project --policy prod-java-waf-policy --backend-service java-api-backend
 ```
 
 ---
 
-## 2. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
 
-| 비즈니스 요구 사항 (BRD) | 기능적 기술 요구 사항 (FR) | 비기능적 기술 요구 사항 (NFR) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (노출 워크로드 및 WAF 방어 공백 사전 탐지) | **FR-02** (AVX-512 VBMI 워크로드 및 Cloud Armor 정책 교차 진단) | **NFR-01** (최소 IAM 읽기 전용 권한 준수) | `diagnose.py` (`scan_exposed_workloads`, `audit_security_policies`) |
-| **BR-02** (Cloud Armor CEL 실환경 함정 정적 감사) | **FR-03** (CEL 4대 실환경 함정 및 하위 표현식 한도 검출) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`inspect_cel_pitfalls`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-04** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_diagnostics`, `--dry-run`) |
-| **BR-04** (단계별 배포 순서 및 근본 조치 가이드 제공) | **FR-05** (표준 조치 CLI, Preview 검증 및 Teardown 가이드 생성) | **NFR-04** (자원 거버넌스 및 라벨링 규약) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (자원 거버넌스 라벨링 표준 준수) | **FR-05** (4대 표준 라벨 포함 CLI 처방 생성) | **NFR-04** (자원 거버넌스 준수) | `README.md`, `diagnose.py`, `report.md` |
+| 환경 변수 키 | 용도 | 미지정 시 폴백 동작 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 점검 대상 GCP 프로젝트 ID | `gcloud config get-value project` 자동 감지 (가상 실행 시 `sample-project-id`) |
+| `REGION` | Compute Engine, GKE, Cloud Run 점검 리전 | `gcloud config get-value compute/region` 또는 기본값 `asia-northeast3` |
+| `CLOUD_ARMOR_POLICY` | 점검 대상 Cloud Armor Security Policy 이름 | 프로젝트 내 보안 정책 자동 조회 또는 대화형 선택 |
+| `BACKEND_SERVICE` | 점검 대상 External ALB Backend Service 이름 | 프로젝트 내 Backend Service 목록 자동 조회 |
+
+모든 설정 값은 다음 5단계 계층형 우선순위에 따라 해석한다:
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
 
 ---
 
-## 3. 기능적 기술 요구 사항 (Functional Requirements)
+## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 | 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
 | :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 대상 정책 자동 탐지** | CLI 인자(`--config`, `--dry-run`, `-p/--project`, `--policy`, `--backend-service`) > `.env` 및 환경 변수 > `gcloud config` 활성 프로젝트 > 대화형 번호 선택기(`sys.stdin.isatty()`) 순으로 프로젝트 및 점검 대상 Cloud Armor 정책을 확정한다. |
+| **FR-01** | **BR-01** | **계층형 환경 설정 및 대상 정책 자동 탐지** | CLI 인자 > `.env` 및 환경 변수 > `gcloud config` 활성 프로젝트 > 대화형 번호 선택기(`sys.stdin.isatty()`) 순으로 프로젝트 및 점검 대상 Cloud Armor 정책을 확정한다. |
 | **FR-02** | **BR-01** | **AVX-512 VBMI 워크로드 및 Cloud Armor 정책 교차 진단** | Compute Engine VM 및 GKE 노드풀 머신 타입을 `N2`, `C3`, `C3D`, `C4`, `C4D`, `N4`, `N4D`, `M3`, `M4`, `A3`, `A4`, `G4`, `H3`, `X4`, `Z3` 계열과 대조해 잠재 노출 대상을 분류하고, Cloud Run 1세대/커스텀 컨테이너의 `JDK_JAVA_OPTIONS` 설정 여부 및 External ALB Backend Service의 Security Policy 연결 상태를 조회한다. |
 | **FR-03** | **BR-02** | **CEL 4대 실환경 함정 정적 감사** | 등록된 Custom CEL 표현식에서 (1) `base64Decode() == ''` 부분 디코딩 우회 패턴, (2) 표준 Base64 헤더/본문 내 `.urlDecode()` 호출 오탐 패턴, (3) `request.body` 규칙의 `application/x-www-form-urlencoded` 미분리 패턴, (4) `request-body-inspection-size` 64KB 미설정 및 일반 캡처 그룹 `(...)` 사용 여부를 검출하여 `PASS`/`WARN`/`FAIL` 등급을 부여한다. |
 | **FR-04** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출 없이 `sample-project-id` 가명 기반 모의 진단 데이터를 사용하여 터미널 출력 및 `report.md` 생성을 1초 이내에 완료한다. |
@@ -77,11 +84,9 @@ sequenceDiagram
 
 ---
 
-## 4. 비기능적 기술 요구 사항 (Non-Functional Requirements)
+## 5. 산출물 및 검증 기준 (Outputs & Verification)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 읽기 전용 권한(`roles/compute.viewer`, `roles/container.viewer`, `roles/run.viewer`, `roles/logging.viewer`)만 요구하며 인프라 및 보안 정책을 임의로 변경하지 않는다. |
-| **NFR-02** | **비대화형 환경 호환성** | 파이프, CI/CD, 백그라운드 실행 등 `not sys.stdin.isatty()` 환경에서는 대화형 선택 입력을 우회해 첫 번째 후보를 자동 채택하고 프로세스 멈춤을 방지한다. |
-| **NFR-03** | **민감 정보 비식별화** | `--dry-run` 및 기본 산출물(`report.md`)에 실제 프로젝트 ID, 도메인, IP, 토큰 등 식별 정보를 노출하지 않고 `sample-project-id` 등 가명을 사용한다. |
-| **NFR-04** | **자원 거버넌스 및 라벨링 규약** | 테스트용 로드 밸런서 및 백엔드 리소스 생성 가이드에서 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=cloud-armor-java4shell-guard`, `env=sample`, `created-by=customer-engineer`)을 일관되게 안내한다. |
+- **표준 산출물 (`report.md`)**: 노출 워크로드 목록, Cloud Armor 정책별 CEL 함정 감사 표(`PASS`/`WARN`/`FAIL`), 순서 보장 배포 CLI 처방 및 `JDK_JAVA_OPTIONS` 근본 조치 안내를 포함한다.
+- **검증 명령어**:
+  - `python diagnose.py --help`: 6개 CLI 옵션 및 기본값 정상 출력 확인.
+  - `python diagnose.py --dry-run`: 외부 API 호출 없이 1초 내 종료 코드 `0` 반환 및 `report.md` 갱신 확인.

@@ -1,0 +1,127 @@
+<!--
+Copyright 2026 Google LLC. All Rights Reserved.
+SPDX-License-Identifier: Apache-2.0
+
+NOTICE: This code/repository is owned by Google LLC and provided under the Apache-2.0 License.
+It is strictly provided as an EXAMPLE/REFERENCE ONLY and is NOT INTENDED FOR PRODUCTION USE.
+All contents, designs, and code examples are subject to change, modification, or removal at any time without notice.
+
+[고지 사항] 본 저장소 및 문서는 구글 (Google LLC) 소유이며 Apache 2.0 라이선스 하에 예시 (Sample) 용도로 제공된다.
+프로덕션 환경용이 아니며, 사전 통지 없이 언제든지 수정, 변경 또는 삭제될 수 있다.
+-->
+
+> [!IMPORTANT]
+> **구글 (Google LLC) 참조용 샘플 고지 사항**:
+> 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
+
+# 시스템 설계서 (SDD): Vertex AI Search 데이터 저장소 색인 및 그라운딩 정합성 진단기 (vertex-search-grounding-validator)
+
+본 문서는 `vertex-search-grounding-validator` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, RAG 그라운딩 정합성 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 상세 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+
+---
+
+## 1. 시스템 런타임 토폴로지 (4-Layer Architecture)
+
+```mermaid
+flowchart TB
+    subgraph Layer1["Layer 1: User & Query Ingress (사용자 대화 및 그라운딩 질의)"]
+        direction TB
+        EndUser["사내 임직원 / AI 애플리케이션"]
+        UserQuery["자연어 질문 / 프로브 질의<br/>(예: '2026 클라우드 보안 정책 가이드라인')"]
+        EndUser --> UserQuery
+    end
+
+    subgraph Layer2["Layer 2: Identity & Access Boundary (서비스 에이전트 권한 경계)"]
+        direction TB
+        ServiceAgent["Discovery Engine 서비스 에이전트<br/>(service-PROJECT_NUMBER@gcp-sa-discoveryengine.iam.gserviceaccount.com)"]
+        StorageViewerRole["스토리지 객체 뷰어 권한<br/>(roles/storage.objectViewer)"]
+        ServiceAgent --- StorageViewerRole
+    end
+
+    subgraph Layer3["Layer 3: Serving & Diagnostic Runtime (검색 엔진 및 진단 런타임)"]
+        direction TB
+        SearchValidator["vertex-search-grounding-validator<br/>(diagnose.py)"]
+        DataStoreEngine["Vertex AI Search (Discovery Engine)<br/>(Data Store: customer-faq-ds, Layout Parser)"]
+        GroundingProbe["그라운딩 검색 품질 & 신뢰도 평가기"]
+        SearchValidator --> GroundingProbe
+        DataStoreEngine --> GroundingProbe
+    end
+
+    subgraph Layer4["Layer 4: Target Backend & Storage (원본 스토리지 및 Gemini 추론)"]
+        direction TB
+        SourceBucket["Cloud Storage 원본 문서 버킷<br/>(gs://demo-customer-faqs / PDF, HTML)"]
+        GeminiModel["Gemini Flash 모델<br/>(Search Grounding 연동 추론)"]
+    end
+
+    UserQuery ==>|"그라운딩 검색 요청"| DataStoreEngine
+    ServiceAgent ==>|"문서 동기화 & 청킹"| SourceBucket
+    SourceBucket -.->|"색인 누락률 / 파서 검증"| SearchValidator
+    DataStoreEngine ==>|"관련 청크 인출 (Top-k)"| GeminiModel
+    GeminiModel --> EndUser
+```
+
+---
+
+## 2. 종단간 런타임 상호작용 시퀀스 (Runtime Sequence)
+
+```mermaid
+sequenceDiagram
+    actor Engineer as AI / RAG 엔지니어
+    participant CLI as CLI 컨트롤러 (diagnose.py)
+    participant StorageAPI as Cloud Storage API (원본 문서)
+    participant EngineAPI as Discovery Engine API (데이터 저장소)
+    participant IAMAPI as Cloud Resource Manager API (SA 권한)
+    participant GeminiAPI as Vertex AI Search API (프로브 질의)
+    participant FileSys as 로컬 파일 시스템 (report.md)
+
+    rect rgb(240, 245, 255)
+    note right of CLI: 1단계: 원본 스토리지 대비 데이터 저장소 색인 상태 실사
+    Engineer->>CLI: python diagnose.py -p $PROJECT_ID -d $DATASTORE_ID -b $BUCKET
+    CLI->>StorageAPI: gcloud storage objects list gs://$BUCKET
+    StorageAPI-->>CLI: 원본 객체 수 및 파일 포맷(PDF, HTML) 반환
+    CLI->>EngineAPI: discoveryengine dataStores get / documents list
+    EngineAPI-->>CLI: 색인 완료 문서 수, 적용 파서, 청킹 단위 반환
+    CLI->>IAMAPI: gcloud projects get-iam-policy $PROJECT_ID
+    IAMAPI-->>CLI: Discovery Engine SA의 roles/storage.objectViewer 보유 여부 반환
+    end
+
+    rect rgb(245, 240, 255)
+    note right of CLI: 2단계: 그라운딩 검색 품질 측정 및 처방 리포트 생성
+    CLI->>GeminiAPI: search probe query ("2026 클라우드 보안 정책 가이드라인")
+    GeminiAPI-->>CLI: 검색 청크 목록 및 그라운딩 신뢰도 점수 반환
+    CLI->>CLI: 색인 누락율, 파서 적합성, 그라운딩 품질 종합 판정 (PASS/WARN/FAIL)
+    CLI->>FileSys: save_markdown_report(report.md)
+    FileSys-->>CLI: 덮어쓰기 완료
+    CLI-->>Engineer: 터미널 종합 리포트 및 Layout Parser 전환/재색인 명령어 브리핑
+    end
+```
+
+---
+
+## 3. 아키텍처 설계 원리 및 보안 경계 (Design Rationale & Security Boundary)
+
+### 핵심 설계 원칙 (Core Design Rationale)
+- **원본 대 색인 4축 정합성 검증**: Cloud Storage 원본 문서와 Vertex AI Search(Discovery Engine) 데이터 저장소 간의 (1) 색인 누락률, (2) 복합 PDF 표 및 다단 레이아웃 대응용 Layout Parser 및 청킹(200~500 토큰) 설정, (3) `gcp-sa-discoveryengine` 서비스 에이전트의 `roles/storage.objectViewer` 권한, (4) 프로브 질의 기반 그라운딩 신뢰도 점수(Grounding Score)를 통합 진단한다.
+- **최소 읽기 권한 경계**: 진단 스크립트는 `roles/discoveryengine.viewer`와 `roles/storage.objectViewer` 최소 조회 권한만 요구하며, 델타 재색인 트리거 및 서비스 에이전트 IAM 부여는 운영자가 생성된 명령어를 검토 후 실행한다.
+- **가상 실행 및 비대화형 복원력**: `--dry-run` 모드에서 모의 데이터 저장소 2개(`enterprise-knowledge-ds`, `customer-faq-ds`)의 색인율과 그라운딩 점수를 즉시 시뮬레이션하며, `sys.stdin.isatty()` 분기로 비대화형 환경에서 안전하게 동작한다.
+
+---
+
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+
+### 비기능적 기술 요구 사항 (NFR)
+
+| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
+| :--- | :--- | :--- |
+| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 읽기 권한(`roles/discoveryengine.viewer`, `roles/storage.objectViewer`)만을 요구하며, 불필요한 쓰기 권한을 강제하지 않는다. |
+| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기(Hang) 없이 안전하게 기본 후보를 채택한다. |
+| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID, 내부 문서 내용, 개인 식별 정보(PII)를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 `( https://... )` 원칙을 준수한다. |
+| **NFR-04** | **리포트 절대 경로 저장 보장** | 로컬 진단 스크립트 실행 시 산출물 저장 경로는 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 작업 디렉터리와 무관하게 안정적인 저장을 보장한다. |
+
+### 사내 거버넌스 및 리소스 표준
+- **4대 표준 라벨링 규약**: Vertex AI Search 데이터 저장소 연계 Cloud Storage 버킷 및 인프라 프로비저닝 시 아래 4대 표준 라벨을 필수로 주입한다.
+  - `managed-by=google-cloud-0-to-1`
+  - `scenario=vertex-search-grounding-validator`
+  - `env=sample`
+  - `created-by=customer-engineer`
+- **기본 모델 및 리전 정책**: Vertex AI Search 데이터 저장소 및 Gemini 그라운딩 추론(`gemini-4-hydrogen`) 호출 리전은 `global`을 기본으로 하며, 원본 Cloud Storage 문서 버킷은 대한민국 서울 리전(`asia-northeast3`) 배치를 권장한다.

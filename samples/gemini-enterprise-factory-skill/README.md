@@ -16,18 +16,17 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # Gemini Enterprise In-Chat Factory: 사내 스킬 벌크 팩토리 모듈 (gemini-enterprise-factory-skill)
 
-`Gemini Enterprise In-Chat Factory`의 사내 업무 스킬 벌크 생성 모듈이다.
-정적 카탈로그나 단건 대화형 입력에 의존하지 않고, **실시간 GE App 사용 로그(BigQuery), 고객 제공 사내 문서/API 스펙, 실시간 웹 검색(Google Search Grounding)** 3대 소스에서 원하는 수량(`N`개)의 `SKILL.md` 및 `skillAgentDefinition`을 중복 없이 일괄 합성하여 `/r/skills`에 즉시 노출(`ALL_USERS`, 선택 시 `--private`) 배치 등록한다. (As of 2026-12-03)
+`Gemini Enterprise In-Chat Factory`의 사내 업무 스킬 벌크 생성 모듈이다. 정적 카탈로그에 의존하지 않고 실시간 BigQuery 사용 로그, 사내 제공 문서 및 API 스펙, 실시간 Google Search Grounding 3대 소스(선택 시 공개 GitHub 스킬 저장소)에서 원하는 수량(`N`개)의 `SKILL.md` 및 `skillAgentDefinition`을 중복 없이 일괄 합성하여 `/r/skills`에 즉시 노출(`ALL_USERS`, 선택 시 `--private`) 배치 등록한다. (As of 2026-12-04)
 
 ---
 
 ## 1. 발생 증상 및 진단 대상 체크리스트
 
-Gemini Enterprise app 도입 후 현업에서 다음과 같은 상황이 발생하고 있다면 본 모듈이 적합하다:
-- [ ] **반복 업무 프롬프트 매번 재입력**: 주간 보고서 작성, 회의록 요약, 경비 규정 검토 등 자주 쓰는 업무 절차와 출력 형식을 매번 채팅창에 새로 입력하고 있는 경우
-- [ ] **팀 내 검증된 노하우 공유 한계**: 특정 직원이 만든 유용한 업무 프롬프트와 체크리스트를 부서원이나 전사 임직원이 `/스킬명`으로 바로 꺼내 쓰기 어려운 경우
-- [ ] **비개발자 임직원의 SKILL.md 작성 부담**: 일반 현업 담당자가 지침 구조, 트리거 조건, 출력 양식을 규격에 맞춰 직접 작성하기 막막해하는 경우
-- [ ] **GE App `/r/skills` 카탈로그 빠른 확충 필요**: 사내 도입 직후 현업 실무에 바로 투입할 24종 이상의 표준 업무 스킬을 단시간 내 GE App에 채워 넣고 싶은 경우
+Gemini Enterprise app 도입 후 현업에서 아래 상황이 발생한다면 본 모듈 적용 대상이다:
+- [ ] **반복 업무 프롬프트 매번 재입력**: 주간 보고서 작성, 회의록 요약, 경비 규정 검토 등 자주 쓰는 절차를 매번 새로 입력하는 경우
+- [ ] **팀 내 검증된 노하우 공유 한계**: 유용한 업무 프롬프트와 체크리스트를 부서원이나 전사 임직원이 `/스킬명`으로 바로 호출하기 어려운 경우
+- [ ] **비개발자 임직원의 `SKILL.md` 작성 부담**: 일반 현업 담당자가 지침 구조, 트리거 조건, 출력 양식을 규격에 맞춰 작성하기 어려운 경우
+- [ ] **GE App `/r/skills` 카탈로그 빠른 확충 필요**: 도입 직후 실무에 투입할 표준 업무 스킬을 단시간 내 일괄 등록해야 하는 경우
 
 ---
 
@@ -37,7 +36,6 @@ Gemini Enterprise app 도입 후 현업에서 다음과 같은 상황이 발생�
 > Cloud Shell 접속 환경 구성 및 저장소 클론(`git clone`) 방법은 루트의 [메인 README](../../README.md)를 참고한다.
 
 ### 1) 모의 데이터 가상 실행 (Dry-Run)
-GCP API 호출 없이 내장된 가상 인프라 데이터로 정상 동작 여부를 즉시 검증한다:
 ```bash
 python diagnose.py --dry-run
 ```
@@ -47,100 +45,51 @@ python diagnose.py --dry-run
 ===========================================================================
   Gemini Enterprise 사내 스킬 팩토리 (gemini-enterprise-factory-skill)
 ===========================================================================
-[*] 활성 프로젝트    : sample-project-id
-[*] 대상 리전        : global
-[*] 대상 GE App ID   : sample-ge-app-id
-[*] 실행 서비스 계정 : ge-skill-invoker-sa@sample-project-id.iam.gserviceaccount.com
+[*] 활성 프로젝트    : sample-project-id | 리전: global | GE App: sample-ge-app-id
 [*] 실행 모드        : 가상 실행 (--dry-run)
-
-[진행] 사내 스킬 팩토리(붕어빵 틀) 프로비저닝 파이프라인 가동...
-
---> [가상 실행 모드 (--dry-run)] 실제 배포 없이 프로비저닝 명세를 시뮬레이션합니다.
-  [1] Agent Engine 프로비저닝 시뮬레이션: projects/sample-project-id/locations/us-central1/reasoningEngines/simulated-skill-factory-engine
-  [2] GE App 사내 갤러리(/r/agents) 전사 공유(ALL_USERS) 등록 명세 검증 완료
-
-[성공] 마크다운 진단 보고서가 저장되었습니다: /path/to/samples/gemini-enterprise-factory-skill/report.md
-
-===========================================================================
-  사내 스킬 팩토리 배포 및 등록 완료 (모든 점검 통과)
-===========================================================================
+  [1] Agent Engine 프로비저닝 시뮬레이션: .../reasoningEngines/simulated-skill-factory-engine
+  [2] GE App 사내 갤러리(/r/agents, /r/skills) 전사 공유(ALL_USERS) 등록 명세 검증 완료
+[성공] 마크다운 진단 보고서가 저장되었습니다: report.md
 ```
 
-
 ### 2) 사내 환경 대화형 설정 (Config Wizard, 선택 사항)
-사내 활성 프로젝트, 리전 및 실시간 Gemini Enterprise App 목록을 감지하여 `.env`에 자동 저장한다:
 ```bash
 python diagnose.py --config
 ```
-
 
 ### 3) 실제 사내 인프라 실시간 프로비저닝
 ```bash
 python diagnose.py
 ```
-> [!NOTE]
-> 앞서 `python diagnose.py --config`로 환경 설정을 저장했거나 gcloud 활성 설정을 그대로 활용할 경우 별도의 `.env` 생성 없이 즉시 실행할 수 있다. (환경 변수를 텍스트 에디터로 직접 수동 편집하고자 할 때만 `cp -n .env.example .env` 실행 후 수정)
+
+세부 CLI 호출 옵션(`--source`, `--count`, `--repo-url`, `--private`, `--cleanup-batch` 등)과 환경 변수 폴백 규격은 [기술 상세 설계서 (TDD)](docs/TDD.md)를 참고한다.
 
 ---
 
-## 3. 솔루션 아키텍처 및 처리 흐름
+## 3. 필요 IAM 권한 및 조치 가이드
 
-```mermaid
-flowchart TB
-    subgraph UserLayer["1. GE App 채팅창 (User Interaction)"]
-        User["현업 실무자 / 관리자<br/>(Zero GCP IAM)"] -->|"1. '주간 보고서 스킬 만들어 줘'"| GEChat["Gemini Enterprise app<br/>웹 대화창 (/r/agents)"]
-    end
-
-    subgraph RuntimeLayer["2. 스킬 팩토리 런타임 (Agent Engine)"]
-        GEChat -->|"2. 대화형 생성 요청"| Engine["GE In-Chat Skill Factory<br/>(Google ADK + Gemini Flash)"]
-        Engine -->|"3. 카탈로그, 중복 체크 및<br/>SKILL.md 지침 합성"| Tools["내장 스킬 생성 도구<br/>- check_skill_duplicate_tool<br/>- deploy_enterprise_skill_tool<br/>- get_preset_skills_tool"]
-    end
-
-    subgraph GEOutput["3. GE App 공식 스킬 갤러리 등록"]
-        Tools -->|"4. skillAgentDefinition 등록"| SkillsTab["Gemini Enterprise app<br/>공식 스킬 목록 (/r/skills)"]
-        SkillsTab -->|"5. 전사 임직원 즉시 호출"| Usage["채팅창에서 '/스킬명' 실행"]
-    end
-```
-
----
-
-## 4. 조치 가이드 및 권장 설정
-
-- **Gemini Enterprise 웹 포털**: 사내 갤러리(`/r/agents`)에서 스킬 팩토리 실행 및 `/r/skills` 확인 ( https://gemini.google.com )
-- **Gemini Enterprise 관리자 콘솔**: 등록된 스킬 및 에이전트 관리 ( https://console.cloud.google.com/gemini-enterprise/locations/global/engines )
-- **Agent Platform Runtimes 콘솔**: 배포된 Agent Engine 런타임 상태 확인 ( https://console.cloud.google.com/agent-platform/runtimes )
-
----
-
-## 5. 사전 준비 사항 (필요 IAM 권한)
-
-본 도구를 배포 및 실행하려면 최소 아래의 IAM 권한이 필요하다:
-
-| 역할 (Role) | 부여 대상 | 용도 및 최소 권한 세부 사항 |
+| 역할 (Role) | 부여 대상 | 용도 |
 | :--- | :--- | :--- |
 | `roles/aiplatform.user` | 배포 실행 계정 | Agent Engine 런타임 프로비저닝 및 모델 호출 |
-| `roles/discoveryengine.editor` | 배포 실행 계정 / 팩토리 런타임 | Gemini Enterprise app 내 팩토리 등록 및 `skillAgentDefinition` 생성 |
-| 권한 불필요 (Zero IAM) | 일반 현업 임직원 | Gemini Enterprise app 웹 포털 외에 GCP 콘솔 권한 불필요 |
+| `roles/discoveryengine.editor` | 배포 실행 계정 / 팩토리 런타임 | 팩토리 등록 및 `skillAgentDefinition` 생성 |
+| 권한 불필요 (Zero IAM) | 일반 현업 임직원 | Gemini Enterprise app 웹 포털 외 GCP 권한 불필요 |
+
+- **Gemini Enterprise 웹 포털**: 사내 갤러리(`/r/agents`, `/r/skills`) 확인 및 호출 ( https://gemini.google.com )
+- **Gemini Enterprise 관리자 콘솔**: 등록된 스킬 및 에이전트 관리 ( https://console.cloud.google.com/gemini-enterprise/locations/global/engines )
+- **Agent Platform Runtimes 콘솔**: 배포된 Agent Engine 런타임 확인 ( https://console.cloud.google.com/agent-platform/runtimes )
+- **필수 4대 라벨 플래그**: `--labels=managed-by=google-cloud-0-to-1,scenario=gemini-enterprise-factory-skill,env=sample,created-by=customer-engineer`
 
 ---
 
-## 6. 기술적 배경 및 아키텍처 원리 (Deep Dive)
+## 4. 상세 설계 문서 (BRD / SDD / TDD)
 
-### 관련 상세 설계 및 요구 사항 명세
-- [비즈니스 요구 사항 명세서 (BRD)](docs/BRD.md): 비즈니스 배경, 요구 사항(BR-01~) 명세
-- [기술 상세 설계서 (TDD)](docs/TDD.md): 시스템 아키텍처, 기능(FR-01~) 및 비기능(NFR-01~) 설계 명세
-
-리소스 생성 시 4대 표준 라벨을 적용한다:
-- `managed-by`: `google-cloud-0-to-1`
-- `scenario`: `gemini-enterprise-factory-skill`
-- `env`: `sample` (또는 `poc`)
-- `created-by`: `customer-engineer`
+- [비즈니스 요구 사항 명세서 (BRD)](docs/BRD.md): 도입 배경, 성공 지표 및 비즈니스 요구 사항(BR-01~)
+- [시스템 설계서 (SDD)](docs/SDD.md): 4계층 런타임 토폴로지, 상호작용 시퀀스, 2-Tier 인증 보안 경계 및 NFR 규약
+- [기술 상세 설계서 (TDD)](docs/TDD.md): 전체 CLI 옵션 명세, 환경 변수 폴백, 기능 구현(FR-01~) 및 검증 기준
 
 ---
 
-## 7. 리소스 정리 (Teardown) 안내
-
-검증 후 테스트용으로 등록된 스킬 팩토리 에이전트나 서비스 계정을 정리하려면 아래 절차를 수행한다:
+## 5. 리소스 정리 (Teardown) 안내
 
 1. **Gemini Enterprise app 등록 스킬 및 팩토리 삭제**:
    - Gemini Enterprise 관리자 콘솔 ( https://console.cloud.google.com/gemini-enterprise/locations/global/engines )에서 등록된 팩토리 에이전트 또는 테스트 스킬을 선택하여 삭제한다.
