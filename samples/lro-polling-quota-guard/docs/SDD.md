@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Google Cloud LRO 비동기 작업 폴링 쿼터 고갈 및 429 장애 진단 도구 (lro-polling-quota-guard)
 
-본 문서는 `lro-polling-quota-guard` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 비동기 폴링 최적화 설계 원리 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 상세 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+본 문서는 `lro-polling-quota-guard` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 비동기 폴링 최적화 설계 원리, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -145,3 +145,41 @@ result = operation.result(polling=custom_polling, timeout=3600)
   - `env=sample`
   - `created-by=customer-engineer`
 - **민감 정보 비식별화 및 리전 정책**: 실제 프로젝트 ID 및 PII를 하드코딩하지 않으며(`sample-project-id` 가명 사용), 일반 GCP 연계 인프라는 `asia-northeast3`를 기본 리전으로 권장한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (다중 LRO 서비스 백그라운드 폴링 모델링) | **FR-01** (동시성 기반 LRO 폴링 트래픽 모델링) | **NFR-02** (가상 실행 모드) | `diagnose.py` (`simulate_lro_polling_load`) |
+| **BR-02** (대시보드 지표 착시 규명 및 RCA) | **FR-02** (진단 리포트 및 RCA 출력) | **NFR-01** (크로스 플랫폼 실행) | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
+| **BR-03** (클라이언트 SDK 즉각 조치 처방) | **FR-03** (SDK 커스텀 Polling 코드 스니펫 자동 생성) | **NFR-01** (크로스 플랫폼 실행) | `diagnose.py` (`render_rca_and_prescription`) |
+| **BR-04** (엔터프라이즈 비동기 큐 분리 가이드) | **FR-04** (마크다운 진단 리포트 자동 생성) | **NFR-04** (리포트 절대 경로 저장) | `diagnose.py` (`build_markdown_report`, `save_markdown_report`) |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (자동 탐지 우선) | `README.md`, `diagnose.py` |
+
+---
+
+## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
+
+| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
+| :--- | :--- | :--- | :--- |
+| **FR-01** | **BR-01** | **동시성 기반 LRO 폴링 트래픽 모델링** | 동시 작업 수 $N$에 대해 기본 SDK 폴링 호출량 $R_{default} = N \times 17 \text{ RPM}$ 및 최적화 폴링 호출량 $R_{opt} = N \times 2.5 \text{ RPM}$을 계산하고, 서비스별 할당량 대비 소진율에 따라 `CRITICAL_RISK`(100% 이상), `WARNING_RISK`(70% 이상), `SAFE`로 판정한다. |
+| **FR-02** | **BR-02** | **진단 리포트 및 RCA 출력** | 주 작업 요청 쿼터 토큰과 `operation_requests` 쿼터 토큰을 구분한 매트릭스 표 및 429 오류 근본 원인 분석(RCA) 텍스트를 출력한다. |
+| **FR-03** | **BR-03** | **SDK 커스텀 Polling 코드 스니펫 자동 생성** | `google.api_core.polling.DEFAULT_POLLING.with_delay(initial=15.0, maximum=30.0, multiplier=1.5)` 적용 코드 및 `GetOperationRequest` 비동기 큐 분리 스니펫을 출력한다. |
+| **FR-04** | **BR-04** | **마크다운 진단 리포트 (`report.md`) 자동 생성** | 진단 실행 시 터미널 출력과 동일한 평가 지표 및 코드 처방전을 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다. |
+| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 비동기 LRO 파이프라인 연계 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=lro-polling-quota-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 기본값 및 폴백 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 진단 대상 Google Cloud 프로젝트 ID | 미지정 시 `gcloud config get-value project` 활성 프로젝트 사용 |
+| `SERVICE_TYPE` | 점검 대상 비동기 LRO 서비스 유형 | `speech-to-text` |
+| `LOCATION` | API 리전 위치 | `gcloud config get-value compute/region` 또는 `us-central1` |
+| `CONCURRENCY` | 동시 실행 비동기 배치 작업 수 | `12` |
+
+### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
+`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)

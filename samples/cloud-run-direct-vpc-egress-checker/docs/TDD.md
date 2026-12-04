@@ -14,25 +14,48 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): Cloud Run Direct VPC Egress 구성 및 네트워크 연결성 진단기
+# 테스트 설계서 (TDD): Cloud Run Direct VPC Egress 구성 및 네트워크 연결성 진단기
 
-본 문서는 `cloud-run-direct-vpc-egress-checker`의 요구 사항 추적성 매핑, CLI 호출 옵션 상세, 환경 변수 폴백 규격, 기능적 기술 요구 사항(`FR-01`~`FR-05`) 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 4계층 런타임 토폴로지, 시퀀스 다이어그램 및 비기능 규약은 [SDD](SDD.md)를 참고한다.
-
----
-
-## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
-
-| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **NFR-01** (최소 IAM 권한 준수) | **FR-02** (서브넷 IP, PGA, NAT 정합성 정밀 진단) | `diagnose.py` (`check_subnet_ip_exhaustion`, `check_nat_routing`) |
-| **BR-02** (표준화된 자동 진단 체계 구축) | **NFR-02** (비대화형 환경 호환성) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-03** (민감 정보 비식별화) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` (`get_mock_scenario`, `--dry-run`) |
-| **BR-04** (실무자 조치 가이드 및 리포트 안내) | **NFR-03** (보안 규약 준수) | **FR-04** (Direct VPC 전환 및 콘솔 조치 가이드) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (자원 거버넌스 라벨링 표준 준수) | **NFR-04** (자원 거버넌스 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
+본 문서는 `cloud-run-direct-vpc-egress-checker`의 기능 요구 사항(`FR-01`~`FR-05`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
-## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
+
+- **CLI 인터페이스 검증**: `--help` 출력 및 `-r`/`--region`, `-s`/`--service`, `-p`/`--project` 인자 파싱 정합성을 검증한다.
+- **결정론적 가상 실행 검증 (`--dry-run`)**: 외부 GCP API 호출 없이 내장 4개 서비스 시나리오(`CONNECTOR`, 서브넷 IP 고갈 + PGA 미활성화, Cloud NAT 누락, 정상 구성)의 판정과 Direct VPC 전환 명령어 출력을 1초 이내에 검증한다.
+- **읽기 전용 보안 경계 및 비대화형 호환성 검증**: 비파괴 조회 원칙, `sample-project-id` 가명화 및 파이프/CI 환경에서의 무정지 실행을 확인한다.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :--- | :--- |
+| **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **TC-01**, **TC-03** | `--help` 및 커스텀 `-r`/`-s` 옵션 해석 확인 |
+| **FR-02** (이그레스, 서브넷 IP, PGA, Cloud NAT 교차 진단) | **TC-02** | 4개 모의 서비스 `OK`/`WARNING`/`CRITICAL` 판정 확인 |
+| **FR-03** (가상 실행 스모크 테스트 모드) | **TC-02** | 1초 내 종료 코드 `0` 반환 및 `report.md` 생성 확인 |
+| **FR-04**, **FR-05** (전환 가이드 및 4대 라벨링) | **TC-04**, **TC-05** | `--clear-vpc-connector`, PGA 활성화, NAT 명령 및 4대 표준 라벨 확인 |
+| **NFR-01**~**NFR-04** (최소 IAM, 비대화형, 비식별화, 라벨) | **TC-02**, **TC-05**, **TC-06** | 비파괴 실행, 비대화형 파이프 호환, 가명화 확인 |
+
+---
+
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+
+| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
+| :---: | :--- | :--- | :--- | :--- |
+| **TC-01** | `FR-01` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 5개 CLI 옵션 및 기본값 정상 출력 |
+| **TC-02** | `FR-02`, `FR-03`, `NFR-03` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 1초 내 종료 코드 `0` 반환, 4개 모의 서비스 이그레스, IP, PGA, NAT 판정 출력 및 `report.md` 생성 |
+| **TC-03** | `FR-01`, `FR-02` | `python diagnose.py --dry-run -r asia-northeast3 -s payment-gateway-prod` | GCP 인증 불필요 | 지정 리전(`asia-northeast3`) 및 단일 서비스(`payment-gateway-prod`) 집중 진단 반영 |
+| **TC-04** | `FR-04` | `python diagnose.py --dry-run` 후 `report.md` 검사 | **TC-02** 선행 완료 | `--clear-vpc-connector`, `--enable-private-ip-google-access`, Cloud NAT 생성 명령어 및 콘솔 Bare URL 포함 |
+| **TC-05** | `FR-05`, `NFR-03`, `NFR-04` | `python diagnose.py --dry-run` 후 라벨 및 비식별화 검사 | **TC-02** 선행 완료 | 4대 표준 라벨 포함, 실환경 프로젝트 ID 및 PII 0건 확인 |
+| **TC-06** | `NFR-01`, `NFR-02` | `echo "" \| python diagnose.py --dry-run` | 비대화형 표준 입력 | 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 서비스 미변경 확인 |
+
+---
+
+## 4. 세부 CLI 호출 옵션 명세 (Advanced CLI Options for Testing)
+
+기본 실행 모드(`--dry-run`, `--config`, 기본 실행) 외의 전체 CLI 호출 옵션은 다음과 같다:
 
 | 옵션 (Flags) | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
@@ -42,51 +65,22 @@ All contents, designs, and code examples are subject to change, modification, or
 | `-r`, `--region` | `str` | `asia-northeast3` | Cloud Run 배포 및 점검 리전을 지정한다. |
 | `-s`, `--service` | `str` | `SERVICE_NAME` 또는 전체 서비스 | 점검 대상 Cloud Run 서비스 이름을 지정한다 (미지정 시 리전 내 전수 점검). |
 
-### 실전 호출 예시
+### 테스트 조합 호출 예시
 
 ```bash
-# 1. 가상 시나리오(4개 서비스)로 Direct VPC Egress 정합성 진단 시뮬레이션
-python diagnose.py --dry-run
-
-# 2. 서울 리전 내 모든 Cloud Run 서비스의 VPC 이그레스 및 서브넷 IP 전수 점검
+# 1. 서울 리전 내 모든 Cloud Run 서비스의 VPC 이그레스 및 서브넷 IP 전수 점검
 python diagnose.py -p my-prod-project -r asia-northeast3
 
-# 3. 특정 단일 Cloud Run 서비스의 Direct VPC Egress, PGA, Cloud NAT 집중 진단
+# 2. 특정 단일 Cloud Run 서비스의 Direct VPC Egress, PGA, Cloud NAT 집중 진단
 python diagnose.py -p my-prod-project -r asia-northeast3 -s payment-gateway-prod
 ```
 
 ---
 
-## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+## 5. 테스트 환경, 모의 데이터 및 합격 기준 (Exit Criteria)
 
-| 환경 변수 키 | 용도 | 미지정 시 폴백 동작 |
-| :--- | :--- | :--- |
-| `PROJECT_ID` | 점검 대상 GCP 프로젝트 ID | `gcloud config get-value project` 자동 감지 (가상 실행 시 `sample-project-id`) |
-| `REGION` | Cloud Run 배포 리전 | `gcloud config get-value compute/region` 또는 기본값 `asia-northeast3` |
-| `SERVICE_NAME` | 단일 점검 대상 Cloud Run 서비스 이름 | 미지정 시 리전 내 모든 서비스 전수 점검 |
-| `VPC_NETWORK` | Direct VPC Egress 전환 처방용 권장 VPC 네트워크 이름 | 기본 플레이스홀더 또는 활성 네트워크 자동 감지 |
-| `SUBNET_NAME` | Direct VPC Egress 전환 처방용 권장 서브넷 이름 | 서비스 연결 서브넷 자동 감지 |
-
-모든 설정 값은 다음 5단계 계층형 우선순위에 따라 해석한다:
-`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
-
----
-
-## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
-
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-02** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 리전, 대상 서비스를 확정한다. |
-| **FR-02** | **BR-01** | **이그레스, 서브넷 IP, PGA, Cloud NAT 교차 진단** | Cloud Run 서비스별 이그레스 유형(`CONNECTOR` 대 `DIRECT_VPC`), 서브넷 CIDR 가용 IP 대비 `maxScale` 비율, `privateIpGoogleAccess` 활성화, `all-traffic` 라우팅 시 Cloud NAT 매핑 여부를 점검해 `OK`/`WARNING`/`CRITICAL` 등급을 판정한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장 4개 서비스 시뮬레이션 데이터로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **Direct VPC 전환 및 콘솔 조치 가이드 생성** | `--clear-vpc-connector` 전환 명령, `--enable-private-ip-google-access` 명령, Cloud NAT 생성 명령 및 콘솔 Bare URL을 `report.md`에 출력한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | Cloud Run 서비스 업데이트 및 테스트 인프라 처방 명령에 4대 표준 라벨을 누락 없이 주입한다. |
-
----
-
-## 5. 산출물 및 검증 기준 (Outputs & Verification)
-
-- **표준 산출물 (`report.md`)**: 서비스별 이그레스 현황 표, 서브넷 IP 고갈 위험 및 PGA/NAT 상세 판정, Direct VPC Egress 전환 gcloud 명령어를 포함한다.
-- **검증 명령어**:
-  - `python diagnose.py --help`: 5개 CLI 옵션 및 기본값 정상 출력 확인.
-  - `python diagnose.py --dry-run`: 외부 API 호출 없이 1초 내 종료 코드 `0` 반환 및 `report.md` 갱신 확인.
+- **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 모의 4개 Cloud Run 서비스 시나리오를 사용한다.
+- **합격 기준 (Exit Criteria)**:
+  1. **TC-01**~**TC-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
+  3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.

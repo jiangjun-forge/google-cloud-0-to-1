@@ -14,26 +14,55 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): Multi-Cluster GKE Inference Gateway 라우팅 진단기 (`gke-multi-cluster-inference-gateway`)
+# 테스트 설계서 (TDD): Multi-Cluster GKE Inference Gateway 라우팅 진단기 (`gke-multi-cluster-inference-gateway`)
 
-본 문서는 `gke-multi-cluster-inference-gateway`의 요구 사항 추적성, CLI 호출 옵션 상세, 환경 변수 폴백 규격 및 기능 구현 명세를 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md), 시스템 아키텍처와 비기능 규약은 [SDD](SDD.md)를 참조한다.
+본 문서는 `gke-multi-cluster-inference-gateway`의 기능 요구 사항(`FR-01`~`FR-07`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR-* / NFR-* -> TC-*`), 테스트 케이스 상세 명세, 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
-## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+- **검증 범위**: Global ALB 및 URL Map 라우팅 감사(`FR-01`), 백엔드 `LEAST_REQUEST` 및 KV-Cache 40% 오버플로/타임아웃 검사(`FR-02`), 서킷 브레이커/이상치 탐지 감사(`FR-03`), Hybrid/Internet NEG 검증(`FR-04`), 리포트 및 복구 처방 생성(`FR-05`), 공식 3대 제약 감사(`FR-06`), 4대 표준 라벨링(`FR-07`) 및 비기능 규약(`NFR-01`~`NFR-04`).
+- **테스트 레벨**:
+  - **CLI 계약 검증**: `python diagnose.py --help`로 전체 6개 플래그와 기본값 노출을 확인한다.
+  - **결정론적 가상 실행 검증 (`--dry-run`)**: 17개 분산 클러스터 모의 데이터로 8대 항목(`CHK-01`~`CHK-08`) 판정과 `report.md` 및 `--json` 구조화 출력을 확인한다.
+  - **실환경 읽기 전용 감사 검증**: `roles/compute.viewer` 권한으로 Global ALB URL Map, 백엔드 서비스, NEG 구성을 조회한다.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :--- | :--- |
+| **FR-01** (Global ALB 및 URL Map 라우팅 규칙 감사) | **TC-02**, **TC-04** | `diagnose.py` |
+| **FR-02** (백엔드 `LEAST_REQUEST`, KV-Cache, 타임아웃 감사) | **TC-02**, **TC-04** | `diagnose.py` |
+| **FR-03** (서킷 브레이커 및 Outlier Detection 감사) | **TC-02**, **TC-04** | `diagnose.py` |
+| **FR-04** (Hybrid/Internet NEG 무결성 검증) | **TC-02**, **TC-04** | `diagnose.py` |
+| **FR-05** (완제품 `report.md` 및 복구 처방 생성) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **FR-06** (공식 3대 제약 조건 감사 `CHK-06`~`CHK-08`) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **FR-07** (4대 필수 표준 라벨링 적용) | **TC-05** | `diagnose.py`, `README.md` |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-04** | `diagnose.py` |
+| **NFR-02** (가상 실행 모드 `--dry-run`) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **NFR-03** (크로스 플랫폼 단일 실행 및 보안 규약) | **TC-01**, **TC-02** | `diagnose.py` |
+| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-02** | `diagnose.py`, `report.md` |
+
+---
+
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+
+| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (멀티 클러스터 라우팅 토폴로지 자동 진단) | **NFR-01** (최소 IAM 권한 준수) | **FR-01** (글로벌 L7 로드 밸런서 및 URL Map 라우팅 감사) | `diagnose.py` (`audit_alb_and_url_maps`) |
-| **BR-02** (GPU 인퍼런스 가중치 및 부하 분산 점검) | **NFR-01** (최소 IAM 권한 준수) | **FR-02**, **FR-03** (백엔드 서비스, KV-Cache, 서킷 브레이커 감사) | `diagnose.py` (`audit_backend_services`) |
-| **BR-03** (지연 시간 단축 및 라이선스 비용 소명) | **NFR-02** (가상 실행 모드) | **FR-04**, **FR-05** (Hybrid/Internet NEG 검증 및 리포트 생성) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-04** (CISO 및 아키텍트용 완제품 리포트 생성) | **NFR-04** (리포트 절대 경로 저장 보장) | **FR-05** (원클릭 완제품 리포트 및 복구 처방 생성) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (공식 3대 제약 준수 및 우회 처방) | **NFR-03** (크로스 플랫폼 단일 실행) | **FR-06** (공식 3대 제약 조건 감사) | `diagnose.py` (`audit_official_constraints`) |
-| **BR-06** (사내 거버넌스 4대 필수 라벨링 준수) | **NFR-03** (보안 규약 준수) | **FR-07** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
+| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--inference-path`, `--json`, `-m`/`--url-map`)가 누락 없이 출력된다. |
+| **TC-02** | 가상 실행 8대 항목 감사 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `CHK-01`~`CHK-08` 판정 표와 As-Is/To-Be 비교표가 포함된 `report.md`를 스크립트 디렉터리 절대 경로에 생성한다. |
+| **TC-03** | JSON 출력 및 인퍼런스 경로 오버라이드 | `python diagnose.py --dry-run --inference-path /v1/responses --json` | 표준 출력으로 유효한 JSON 페이로드가 반환되며 커스텀 인퍼런스 경로가 반영된다. |
+| **TC-04** | 실환경 Global ALB/NEG 읽기 전용 감사 | `python diagnose.py -p <ID> -m <URL_MAP>` (사전 조건: `roles/compute.viewer`) | URL Map, 백엔드 서비스, Outlier Detection, NEG 구성을 읽기 전용으로 감사한다. |
+| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 명령 검토 | `managed-by=google-cloud-0-to-1`, `scenario=gke-multi-cluster-inference-gateway`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
 
 ---
 
-## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+## 4. 세부 CLI 호출 옵션 명세 (Advanced CLI Options for Testing)
+
+메인 `README.md`에는 3단계 기본 실행(`--dry-run`, `--config`, 인자 없는 실행)만 노출하며, 테스트 및 고급 제어용 세부 CLI 플래그는 본 절에서 일괄 관리한다.
 
 실행 진입점: `python diagnose.py [OPTIONS]`
 
@@ -46,7 +75,7 @@ All contents, designs, and code examples are subject to change, modification, or
 | `--json` | `bool` (flag) | `False` | 진단 결과를 JSON 포맷으로 표준 출력한다 |
 | `-m`, `--url-map` | `str` | `""` (`URL_MAP_NAME`) | 진단 대상 Global ALB URL Map 이름 (미지정 시 자동 탐지) |
 
-### 실전 호출 예시
+### 테스트 및 실전 호출 조합 예시
 
 ```bash
 # 1. 가상 시뮬레이션 실행 (17개 분산 클러스터 모의 데이터 기반 8대 항목 감사)
@@ -64,48 +93,11 @@ python diagnose.py --config && python diagnose.py
 
 ---
 
-## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+## 5. 테스트 환경, 모의 데이터 및 합격 기준 (Exit Criteria)
 
-| 환경 변수 키 | 용도 | 폴백 및 기본값 |
-| :--- | :--- | :--- |
-| `PROJECT_ID` | 진단 대상 GCP 프로젝트 ID | 미지정 시 `gcloud config get-value project` 자동 감지 |
-| `URL_MAP_NAME` | 진단 대상 Global External ALB URL Map 이름 | 미지정 시 프로젝트 내 URL Map 자동 탐지 |
-| `INFERENCE_PATH` | L7 경로 매칭 감사 대상 추론 엔드포인트 경로 | `/v1/chat/completions` |
-
-### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
-`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
-
----
-
-## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
-
-### FR-01: 글로벌 L7 로드 밸런서 및 URL Map 라우팅 규칙 감사
-- `gcloud compute url-maps list` 및 `describe`를 통해 분산 GPU 클러스터 대상 라우팅 정책(RouteRules / PathMatchers)을 감사한다.
-- 가중치 기반 라우팅(Weight-based Split) 설정 여부 및 가중치 합계(100% 일치성)를 검증한다.
-
-### FR-02: 백엔드 서비스 및 로드 밸런싱 알고리즘 검사
-- 각 GPU 백엔드 서비스의 `localityLbPolicy`가 `LEAST_REQUEST`(최소 활성 요청 기반 동적 분배)로 구성되었는지 점검한다.
-- 긴 컨텍스트 및 에이전트 워크로드의 VRAM 고갈을 방지하기 위해 GKE Inference Gateway의 실시간 KV-cache 사용률 신호(임계치 40% 도달 시 건강한 타 리전 클러스터로 자동 오버플로) 연동 여부를 점검한다.
-- 긴 스트리밍 LLM 추론 연결을 지원하기 위한 백엔드 타임아웃(`timeoutSec >= 600`) 설정 여부를 확인한다.
-
-### FR-03: 서킷 브레이커 및 이상치 탐지(Outlier Detection) 감사
-- 특정 GPU 클러스터의 연속 에러(5xx) 또는 지연 발생 시 트래픽을 즉시 안전한 타 클러스터로 넘기는 서킷 브레이커 및 이상치 탐지 정책 구성 여부를 점검한다.
-
-### FR-04: 하이브리드 및 인터넷 NEG(Network Endpoint Group) 구성 무결성 검증
-- 타 클라우드(EKS, 온프레미스 GPU 팜 등) 엔드포인트를 GKE Fleet 라이선스 비용 없이 Anycast VIP로 직결 수용하기 위한 Hybrid 및 Internet NEG 상태를 점검한다.
-
-### FR-05: 원클릭 완제품 리포트(`report.md`) 및 복구 처방 생성
-- 아키텍처 전환 전후 지연 시간(TTFT) 및 라이선스 비용 비교 조견표를 포함한 표준 마크다운 리포트(`report.md`)와 실행 가능한 `gcloud` 최적화 명령어를 자동 생성한다.
-
-### FR-06: 공식 3대 제약 조건 감사 (Same VPC, 50 NEG Limit, Model Armor)
-- 동일 VPC 요건(`CHK-06`), 백엔드 서비스당 최대 50개 NEG 제한(`CHK-07`), Model Armor 미지원 구간에 대한 Cloud Armor WAF 보완책(`CHK-08`)을 정밀 감사한다.
-
-### FR-07: 사내 거버넌스 4대 필수 라벨링 적용
-- GKE 클러스터 및 Global ALB 백엔드 서비스 생성 시 `managed-by=google-cloud-0-to-1`, `scenario=gke-multi-cluster-inference-gateway`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
-
----
-
-## 5. 산출물 및 검증 기준 (Outputs & Verification)
-
-- **표준 산출물 (`report.md`)**: 스크립트 디렉터리 절대 경로에 `report.md`를 자동 생성하며, 8대 항목(`CHK-01`~`CHK-08`) 판정 표, As-Is 대비 To-Be 아키텍처 비교표 및 `gcloud` 최적화 명령어를 포함한다.
-- **스모크 검증**: `python diagnose.py --help`로 전체 옵션을 확인하고, `python diagnose.py --dry-run` 및 `python diagnose.py --dry-run --json`이 외부 API 호출 없이 정상 종료(`0`)되는지 검증한다.
+- **테스트 환경**: Python 3.11+ 공용 가상 환경, `requirements.txt` 의존성 설치 상태.
+- **모의 데이터**: `--dry-run` 실행 시 17개 분산 클러스터 모의 데이터와 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
+- **합격 기준 (Exit Criteria)**:
+  - `TC-01`~`TC-03`, `TC-05` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - `--json` 출력 파싱 오류 0건, `report.md` 내 실환경 프로젝트 ID 및 PII 잔존 0건.
+  - 실환경 검증 환경 가용 시 `TC-04` 읽기 전용 감사 정상 동작 확인.

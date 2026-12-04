@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini Enterprise 도입을 위한 도메인 충돌(`domain_in_use`) 진단기
 
-본 문서는 Gemini Enterprise 도입 시 비관리(Unmanaged) 계정으로 인해 발생하는 사내 도메인 선점 충돌(`domain_in_use`)을 진단하고 Cloud Identity Free 기반 테넌트 인수 및 안착 절차를 처방하는 시스템 아키텍처와 비기능 거버넌스 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 세부 CLI 옵션과 구현 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 Gemini Enterprise 도입 시 비관리(Unmanaged) 계정으로 인해 발생하는 사내 도메인 선점 충돌(`domain_in_use`)을 진단하고 Cloud Identity Free 기반 테넌트 인수 및 안착 절차를 처방하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -117,3 +117,39 @@ sequenceDiagram
 | **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
 | **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 기업 도메인이나 개인 식별 정보(PII)를 하드코딩하지 않으며(`example.com`, `sample-project-id` 가명 사용), 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
 | **NFR-04** | **사내 거버넌스 4대 필수 표준 라벨링 준수** | 연계된 GCP 프로젝트 및 테넌트 인프라 리소스 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-domain-resolver`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 적용한다. |
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-02** (도메인 선점 충돌 및 TXT 검증 정밀 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-03** (가상 실행 스모크 테스트 지원) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
+| **BR-04** (도메인 인수 및 Cloud Identity 조치 가이드) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리) | **NFR-04** (표준 리소스 라벨링) | `diagnose.py`, `report.md` |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 표준 라벨링 주입) | **NFR-04** (표준 리소스 라벨링) | `diagnose.py` |
+
+---
+
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+
+| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
+| :--- | :--- | :--- | :--- |
+| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 도메인과 프로젝트를 자동 확정한다. |
+| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 외부 DNS TXT 레코드(`google-site-verification`) 존재 여부와 `domain_in_use` 비관리 계정 선점 상태를 분석하여 조치 필요 등급을 산출한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 DNS/Admin API 호출을 우회하고 내장된 `example.com` 충돌 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | Google Admin Console 도메인 관리/사용자 통합/Cloud Identity Free 구독 URL(Bare URL 표준)과 단계별 소유권 인수 절차를 출력한다. |
+| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 표준 라벨링 주입** | 연계 클라우드 리소스 생성 가이드에 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 폴백 기준 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 대상 Google Cloud 프로젝트 ID | `-p`/`--project` > `.env` > `gcloud config get-value project` > 대화형 선택 |
+| `TARGET_DOMAIN` | 점검 대상 기업 도메인명 | `-d`/`--domain` > `.env` > 기본값 `example.com` |
+| `DNS_HOST` | DNS TXT 레코드 검증 대상 호스트 접두사 | `.env` > 기본값 `@` (루트 도메인) |
+
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.

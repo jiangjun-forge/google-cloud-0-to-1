@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Vertex AI Search 데이터 저장소 색인 및 그라운딩 정합성 진단기 (vertex-search-grounding-validator)
 
-본 문서는 `vertex-search-grounding-validator` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, RAG 그라운딩 정합성 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 상세 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+본 문서는 `vertex-search-grounding-validator` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, RAG 그라운딩 정합성 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~`FR-06`) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -125,3 +125,44 @@ sequenceDiagram
   - `env=sample`
   - `created-by=customer-engineer`
 - **기본 모델 및 리전 정책**: Vertex AI Search 데이터 저장소 및 Gemini 그라운딩 추론(`gemini-4-hydrogen`) 호출 리전은 `global`을 기본으로 하며, 원본 Cloud Storage 문서 버킷은 대한민국 서울 리전(`asia-northeast3`) 배치를 권장한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`parse_args`, `detect_project_id`) |
+| **BR-02** (표준화된 자동 진단 체계) | **FR-02** (핵심 지표 및 설정 상태 정밀 진단) | **NFR-02** (비대화형 호환성) | `diagnose.py` (`check_datastore_health`, `validate_grounding_query`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_mock_data`) |
+| **BR-04** (실무자 조치 가이드 및 리소스 정리) | **FR-04** (직관적 콘솔 조치 가이드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`print_report`, `build_markdown_report`) |
+| **BR-02** (자동 진단 및 리포트 영구 보존) | **FR-05** (마크다운 리포트 자동 생성 및 덮어쓰기) | **NFR-04** (리포트 절대 경로 저장) | `diagnose.py` (`save_markdown_report`) |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (보안 및 거버넌스 규약) | `README.md`, `diagnose.py` |
+
+---
+
+## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
+
+| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
+| :--- | :--- | :--- | :--- |
+| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--bucket`, `--config`, `--datastore`, `--dry-run`, `--location`, `--project`, `--query`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 대상 리소스를 자동 확정한다. |
+| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 원본 Cloud Storage 문서 수 대비 색인 완료 문서 수 비율, 문서 파서(`DIGITAL_PARSER` 대 `LAYOUT_PARSER`), 청킹 단위, 서비스 에이전트 IAM 권한 및 그라운딩 점수를 평가해 `OK`, `WARNING`, `FAIL`을 산출한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준), `gcloud discovery-engine documents import` 델타 재색인 명령어 및 Layout Parser 전환 가이드를 출력한다. |
+| **FR-05** | **BR-02** | **마크다운 진단 리포트 (`report.md`) 자동 생성 및 덮어쓰기** | 진단 실행 시 터미널 출력과 동일한 색인율, 파서 구성, 그라운딩 신뢰도 및 RAG 개선 처방을 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다. |
+| **FR-06** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | Vertex AI Search 데이터 저장소 연계 인프라 프로비저닝 시 `managed-by=google-cloud-0-to-1`, `scenario=vertex-search-grounding-validator`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 기본값 및 폴백 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 대상 Google Cloud 프로젝트 ID | 미지정 시 `gcloud config get-value project` 활성 프로젝트 사용 |
+| `LOCATION` | Vertex AI Search 데이터 저장소 위치 | `global` |
+| `DATASTORE_ID` | 점검 대상 Discovery Engine 데이터 저장소 ID | 미지정 시 프로젝트 내 데이터 저장소 자동 탐지 |
+| `SOURCE_GCS_BUCKET` | 원본 문서 수 비교 대상 Cloud Storage 버킷 이름 | 미지정 시 데이터 저장소 연결 소스 또는 선택 생략 |
+| `TEST_QUERY` | 그라운딩 신뢰도 검증용 프로브 질의 문자열 | `'2026 클라우드 보안 정책 가이드라인'` |
+
+### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
+`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (location=global)` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)

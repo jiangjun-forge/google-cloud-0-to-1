@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): 서울 리전 Model Armor 기능 제약 및 한국형 가드레일 하이브리드 보완 진단기 (korea-model-armor-guard)
 
-본 문서는 `korea-model-armor-guard` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 온소일(On-Soil) 하이브리드 가드레일 설계 원리 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 상세 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+본 문서는 `korea-model-armor-guard` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 온소일(On-Soil) 하이브리드 가드레일 설계 원리, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -144,3 +144,40 @@ def sanitize_on_soil(prompt: str) -> tuple[str, bool]:
   - `env=sample`
   - `created-by=customer-engineer`
 - **기본 리전 정책**: 데이터 주권 및 국외 이전 규제 준수를 위해 Model Armor SDP 템플릿과 로컬 프록시의 기본 배포 및 점검 리전은 대한민국 서울 리전(`asia-northeast3`)으로 고정한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`audit_model_armor_template`, `check_korea_infotypes`) |
+| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_data`, `--dry-run`) |
+| **BR-04** (실무자 조치 가이드 및 리포트 안내) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리 안내) | **NFR-04** (리포트 절대 경로 저장 보장) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (보안 규약 준수) | `README.md`, `diagnose.py` |
+
+---
+
+## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
+
+| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
+| :--- | :--- | :--- | :--- |
+| **FR-01** | **BR-02** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config`, `--dry-run`, `--json`, `--location`, `--project`, `--template`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다. |
+| **FR-02** | **BR-01** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 서울 리전(`asia-northeast3`) Model Armor 템플릿의 미지원 필터(프롬프트 인젝션, 악성 URL, RAI) 활성화 여부와 한국형 6대 민감 정보(InfoTypes) 포함 상태를 점검하여 `HEALTHY`, `WARN`, `CRITICAL` 등급을 산출한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 완료 시 복습 및 사내 공유용 리포트(`report.md`)를 자동 생성(덮어쓰기)하고, Google Cloud 콘솔 조치 URL(Bare URL 표준)과 하이브리드 가드레일 CLI 복구 명령어를 출력한다. |
+| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | Model Armor 및 Sensitive Data Protection 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=korea-model-armor-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 기본값 및 폴백 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 점검 대상 Google Cloud 프로젝트 ID | 미지정 시 `gcloud config get-value project` 활성 프로젝트 사용 |
+| `LOCATION` | Model Armor 및 SDP 템플릿 점검 리전 | `asia-northeast3` |
+| `TEMPLATE_ID` | 단일 집중 점검 대상 Model Armor 템플릿 ID | 미지정 시 대상 리전 내 전체 템플릿 목록 자동 탐색 |
+
+### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
+`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (asia-northeast3)` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)

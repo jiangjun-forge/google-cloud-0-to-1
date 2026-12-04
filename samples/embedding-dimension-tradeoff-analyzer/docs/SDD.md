@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): 임베딩 벡터 차원 축소에 따른 용량 절감 및 검색 정확도 비교 분석기
 
-본 문서는 `embedding-dimension-tradeoff-analyzer`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 아키텍처 설계 원리, 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 호출 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+본 문서는 `embedding-dimension-tradeoff-analyzer`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 및 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
 
 ---
 
@@ -127,3 +127,41 @@ sequenceDiagram
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Vector Search 인덱스 및 BigQuery 데이터셋 생성 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=embedding-dimension-tradeoff-analyzer,env=sample,created-by=customer-engineer`).
 - **기본 모델 및 리전 정책**: 임베딩 기본 모델은 `gemini-embedding-001`, 기본 인프라 리전은 서울 리전(`asia-northeast3`)을 적용한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (차원별 Recall/MRR 및 인덱스 RAM 절감 분석) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`evaluate_dimension_quality`, `calculate_memory_savings`) |
+| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_eval_results`, `--dry-run`) |
+| **BR-04**, **BR-05** (조치 가이드 및 라벨링) | **FR-04** (티어링 처방, SDK 코드 및 콘솔 조치 가이드) | **NFR-04** (자원 거버넌스 준수) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+
+---
+
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+
+| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
+| :--- | :--- | :--- | :--- |
+| **FR-01** | **BR-02** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 리전, 임베딩 모델(`gemini-embedding-001` 기본), 차원 목록을 확정한다. |
+| **FR-02** | **BR-01** | **MRL 다차원 정확도 및 용량 트레이드오프 분석** | 기준 최대 차원(`3072d`) 대비 각 축소 차원의 Top-1/Top-3 Recall, MRR, 평균 검색 레이턴시 및 Float32 기준 인덱스 RAM 절감률을 산출한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장 시뮬레이션 데이터를 기반으로 전체 벤치마크 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04, BR-05** | **티어링 처방, SDK 코드 및 4대 라벨 안내** | Tier 1/2/3 권장 차원, `google-genai` SDK `output_dimensionality` 적용 코드, Vector Search 콘솔 Bare URL 및 4대 표준 라벨을 `report.md`에 출력한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 미지정 시 폴백 동작 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 대상 GCP 프로젝트 ID | `gcloud config get-value project` 자동 감지 (가상 실행 시 `sample-project-id`) |
+| `LOCATION` | Vertex AI 임베딩 호출 리전 | 기본값 `asia-northeast3` 적용 |
+| `MODEL_NAME` | 임베딩 파운데이션 모델 ID | 기본값 `gemini-embedding-001` 적용 |
+| `DIMENSIONS` | 비교 대상 차원 목록(콤마 구분) | 기본값 `3072,1536,768,512,256,128` 적용 |
+| `SAMPLE_COUNT` | 평가 표본 건수 제한 | 기본값 `1000` 적용 |
+| `PROJECTED_VECTOR_COUNT` | 인덱스 RAM 추산 기준 벡터 수 | 기본값 `1000000` 적용 |
+| `DATA_PATH` | 사내 실데이터 파일 경로 | 미지정 시 내장 벤치마크 코퍼스 사용 |
+
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.

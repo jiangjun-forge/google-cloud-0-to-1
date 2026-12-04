@@ -14,28 +14,48 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): Gemini Enterprise 실시간 데이터 커넥터 리졸버 (gemini-enterprise-factory-connector)
+# 테스트 설계서 (TDD): Gemini Enterprise 실시간 데이터 커넥터 리졸버 (`gemini-enterprise-factory-connector`)
 
-본 문서는 정적 카탈로그 없이 커넥터 명칭을 기반으로 Google Cloud 공식 커넥터 가이드와 스키마를 실시간 검색 및 파싱하고, 대상 GCP 프로젝트의 Gemini Enterprise app에 Data Store와 Data Connector를 연동하는 `gemini-enterprise-factory-connector`의 CLI 옵션, 환경 변수, 기능 구현 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 토폴로지와 시퀀스 및 비기능 거버넌스 규약은 [SDD](SDD.md)에서 다룬다.
-
----
-
-## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
-
-| BRD (BR-*) | SDD (NFR-*) | TDD (FR-*) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (Zero-Catalog 실시간 가이드 검색) | **NFR-01** (순수 Python 단일 실행) | **FR-01** (`--connector` 기반 Google Search Grounding 검색) | `diagnose.py` |
-| **BR-02** (대화형 파라미터 수집 및 검증) | **NFR-02** (시크릿 및 PII 비노출) | **FR-02** (인증 스키마 파싱 및 대화형 입력 검증기) | `diagnose.py` |
-| **BR-03** (대상 GCP 프로젝트 실연동) | **NFR-03** (결정론적 가상 실행) | **FR-03** (Discovery Engine `DataStore`/`DataConnector` 생성 및 바인딩) | `diagnose.py` |
-| **BR-04** (문서 레벨 ACL 및 사용자 매핑) | **NFR-02** (시크릿 및 PII 비노출) | **FR-04** (Document-level ACL 및 Identity Mapping 주입) | `diagnose.py` |
-| **BR-05** (동기화 주기 및 증분 색인) | **NFR-01** (순수 Python 단일 실행) | **FR-05** (정기 및 증분 동기화 스케줄 구성) | `diagnose.py` |
-| **BR-06** (표준 라벨링 및 API 정합성) | **NFR-02**, **NFR-05** | **FR-06** (IAM 진단, 4대 표준 라벨 및 `report.md` 생성) | `diagnose.py`, `report.md` |
-| **BR-07** (다중 인스턴스 및 충돌 방어) | **NFR-03** (결정론적 가상 실행) | **FR-07** (고유 접미사 기반 다중 DataStore ID 생성) | `diagnose.py` |
-| **BR-08** (폐쇄망 및 외부 장애 회복 탄력성) | **NFR-04** (에어갭 무중단 보장) | **FR-08** (2.0초 타임아웃 및 결정론적 폴백) | `diagnose.py` |
+본 문서는 `gemini-enterprise-factory-connector`의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
-## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
+
+- **CLI 인터페이스 검증**: `--help` 출력 및 15개 CLI 옵션(`--connector`, `--params-json`, `--apply`, `--ge-app-id`, `--scaffold`, `--chip` 등) 파싱 정합성을 검증한다.
+- **안전 모드 및 가상 실행 검증 (`--dry-run`)**: `--apply` 미지정 시 실제 GCP API 변경 없이 커넥터 스키마 파싱, 문서 레벨 ACL 설정, 고유 `DataStore ID` 합성 및 `report.md` 생성을 검증한다.
+- **시크릿 마스킹 및 타임아웃 방어 검증**: OAuth/API 토큰 평문 미노출(`<REDACTED_SECRET>`), 4대 표준 라벨 및 비대화형/오프라인 폴백을 확인한다.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :--- | :--- |
+| **FR-01**, **FR-02** (실시간 커넥터 스키마 검색 및 파라미터 수집) | **TC-02**, **TC-03** | `--connector` 및 `--params-json` 파싱 시뮬레이션 확인 |
+| **FR-03**, **FR-07** (대상 GCP 실연동 및 다중 DataStore ID 충돌 방어) | **TC-03**, **TC-04** | `--apply` 안전 경계 및 고유 접미사 DataStore ID 확인 |
+| **FR-04**, **FR-05** (문서 레벨 ACL 및 증분 색인 스케줄) | **TC-02**, **TC-05** | `DataConnector` 페이로드 ACL 및 1시간 증분 동기화 확인 |
+| **FR-06**, **FR-08** (IAM 진단, 4대 라벨, 에어갭 폴백) | **TC-05**, **TC-06** | 4대 표준 라벨, 시크릿 마스킹 및 오프라인 폴백 확인 |
+| **NFR-01**~**NFR-05** (단일 실행, 시크릿 비노출, 가상 실행, 에어갭, 라벨) | **TC-01**, **TC-02**, **TC-05**, **TC-06** | 15개 옵션 출력, 가명화, 비대화형 무정지 확인 |
+
+---
+
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+
+| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
+| :---: | :--- | :--- | :--- | :--- |
+| **TC-01** | `NFR-01` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 15개 CLI 옵션 및 기본값 정상 출력 |
+| **TC-02** | `FR-01`, `FR-04`, `FR-05`, `NFR-03` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 종료 코드 `0` 반환, `sample-project-id` 기반 매니페스트, ACL, 증분 동기화 출력 및 `report.md` 생성 |
+| **TC-03** | `FR-01`, `FR-02`, `FR-07` | `python diagnose.py --dry-run --connector "Jira" --params-json '{"instance_uri":"https://example.atlassian.net"}'` | GCP 인증 불필요 | 커넥터 스키마 및 비대화형 JSON 파라미터 반영, 고유 접미사 DataStore ID 생성 |
+| **TC-04** | `FR-03` | `python diagnose.py --dry-run --connector "OneDrive" --apply` | GCP 인증 불필요 | 가상 실행에서 실제 API 쓰기 없이 `DataStore`/`DataConnector`/바인딩 시퀀스 검증 |
+| **TC-05** | `FR-06`, `NFR-02`, `NFR-05` | `python diagnose.py --dry-run` 후 `report.md` 검사 | **TC-02** 선행 완료 | 4대 표준 라벨 포함, 시크릿 평문, 실환경 프로젝트 ID, PII 0건 확인 |
+| **TC-06** | `FR-08`, `NFR-04` | `echo "" \| python diagnose.py --dry-run` | 비대화형 표준 입력 | 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 자원 미변경 확인 |
+
+---
+
+## 4. 세부 CLI 호출 옵션 명세 (Advanced CLI Options for Testing)
+
+기본 실행 모드(`--dry-run`, `--config`, 기본 실행) 외의 전체 CLI 호출 옵션은 다음과 같다:
 
 | 옵션 (Flags) | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
@@ -55,7 +75,7 @@ All contents, designs, and code examples are subject to change, modification, or
 | `--sa` | `str` | 자동 감지 | 커넥터 실행 대행 서비스 계정 이메일 |
 | `--scaffold` | `bool` (플래그) | `False` | 로컬 단일 커넥터 매니페스트 합성 보조 모드 |
 
-### 실전 호출 예시
+### 테스트 조합 호출 예시
 
 ```bash
 # 1. OneDrive 커넥터 최신 공식 스키마 실시간 탐색 및 명세 생성 (안전 모드)
@@ -66,58 +86,14 @@ python diagnose.py --project my-gcp-project --connector "Jira" --params-json '{"
 
 # 3. 특정 카탈로그 칩 기반으로 로컬 매니페스트 스캐폴딩
 python diagnose.py --scaffold --chip gw-groupware-doc
-
-# 4. 대화형 선택기로 기간계 커넥터 매니페스트 합성
-python diagnose.py --interactive
 ```
 
 ---
 
-## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+## 5. 테스트 환경, 모의 데이터 및 합격 기준 (Exit Criteria)
 
-| 환경 변수 키 | 용도 | 기본값 및 폴백 규칙 |
-| :--- | :--- | :--- |
-| `PROJECT_ID` | 대상 Google Cloud 프로젝트 ID | `--project` 미지정 시 `gcloud config get-value project` 자동 감지 |
-| `LOCATION` | Discovery Engine 리전 | 미지정 시 `global` 적용 |
-| `GE_APP_ID` | Gemini Enterprise App 인스턴스 ID | 미지정 시 Discovery Engine 목록 실시간 탐지 |
-| `CONNECTOR_SERVICE_ACCOUNT` | 커넥터 실행 대행 서비스 계정 이메일 | 미지정 시 `ge-connector-sa@<PROJECT_ID>.iam.gserviceaccount.com` 자동 조합 |
-
-### 5단계 계층형 폴백 우선순위
-`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
-
----
-
-## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
-
-### FR-01: Zero-Catalog 실시간 커넥터 튜토리얼 검색 (`--connector`)
-- 정적 `catalog.yaml` 없이 사용자가 지정한 커넥터명(`--connector "OneDrive"`, `"Notion"`, `"Jira"` 등)으로 Gemini Flash (`gemini-4-hydrogen`, `global`)와 Google Search Grounding을 호출해 최신 Google Cloud Discovery Engine 커넥터 가이드를 조회한다.
-
-### FR-02: 인증 스키마 파싱 및 대화형 파라미터 수집
-- 검색된 공식 가이드에서 인증 유형(OAuth 2.0, Entra ID Service Principal, API Token 등)과 필수 파라미터 목록을 추출하고, 대화형 터미널(`sys.stdin.isatty()`) 또는 `--params-json`으로 값을 수집한다.
-
-### FR-03: 대상 GCP 프로젝트 실연동 (`--apply`)
-- `--apply` 지정 시 대상 프로젝트(`PROJECT_ID`, `GE_APP_ID`)에 Discovery Engine `DataStore` 생성, `DataConnector` 구성, GE App 엔진 바인딩 API를 순차 호출한다 (미지정 시 안전하게 실행 명세 및 REST/CLI 명령만 생성).
-
-### FR-04: 문서 레벨 ACL 및 계정 매핑
-- `PUBLIC`, `GROUP_RESTRICTED`, `USER_RESTRICTED` 3단계 접근 격리 및 Cloud Identity 매핑 설정을 `DataConnector` 페이로드에 포함한다.
-
-### FR-05: 동기화 주기 및 증분 색인 스케줄링
-- 1시간 정기 증분 동기화 및 전체 재색인 주기를 매니페스트에 포함한다.
-
-### FR-06: IAM 권한 진단 및 표준 리포트 생성
-- `roles/discoveryengine.admin` 권한 및 `discoveryengine.googleapis.com` 활성화 상태를 점검하고, 4대 표준 라벨(`managed-by=google-cloud-0-to-1,scenario=gemini-enterprise-factory-connector,env=sample,created-by=customer-engineer`)을 반영한 `report.md`를 생성한다.
-
-### FR-07: 다중 인스턴스 지원 및 식별자 충돌 방어
-- 부서별 다중 인스턴스 연동을 허용하되, 동일 `DataStore ID` 충돌을 피하기 위해 고유 타임스탬프 접미사를 부여한다.
-
-### FR-08: 폐쇄망 및 외부 검색 장애 회복 탄력성
-- 외부 검색 및 API 호출에 2.0초~10.0초 타임아웃을 강제하고, `--dry-run` 또는 오프라인 환경에서는 내장 폴백 가이드를 즉시 제공한다.
-
----
-
-## 5. 산출물 및 검증 기준 (Outputs & Verification)
-
-- **표준 리포트 (`report.md`)**: 실행 시 현재 디렉터리에 자동 생성 및 덮어쓰기되며, 커넥터 스키마 요약, 인증 방식, 문서 레벨 ACL 설정, Data Store 프로비저닝 매니페스트 및 바인딩 명령을 포함한다.
-- **검증 절차**:
-  - `python diagnose.py --help`: 전체 15개 CLI 플래그와 도움말 출력 정상 확인
-  - `python diagnose.py --dry-run`: 외부 API 호출 없이 종료 코드 0 반환 및 가명(`sample-project-id`) 기반 `report.md` 생성 확인
+- **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 가명 엔진(`sample-ge-app-id`), 모의 Confluence/Jira 커넥터 스키마를 사용한다.
+- **합격 기준 (Exit Criteria)**:
+  1. **TC-01**~**TC-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  2. `report.md` 내 평문 시크릿, 실환경 프로젝트 ID, PII 0건, 4대 표준 라벨 포함 확인.
+  3. `--apply` 미지정 시 비파괴 안전 모드 및 오프라인 폴백 보장.

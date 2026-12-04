@@ -107,7 +107,7 @@ agy --version
 ```
 
 ### 2.3 에이전트 가동 및 미니 프로젝트 자율 실행 예시
-저장소 루트(`google-cloud-0-to-1/`)에서 `agy`를 실행하면 `.agents/skills/`에 등록된 49개 실습 스킬을 에이전트가 자동으로 로드한다:
+저장소 루트(`google-cloud-0-to-1/`)에서 `agy`를 실행하면 `.agents/skills/`에 등록된 50개 실습 스킬을 에이전트가 자동으로 로드한다:
 ```bash
 # 저장소 루트에서 Antigravity CLI 가동 (스킬 자동 인식)
 agy
@@ -135,7 +135,7 @@ agy
   - 실습에 앞서 사내 프로젝트 ID나 리전 설정을 간편하게 구성하려면 대화형 설정 마법사(`python diagnose.py --config`)를 실행하여 `.env`에 자동 저장할 수 있다.
   - 각 샘플 디렉터리의 `README.md` 가이드에 따라 터미널에서 `python diagnose.py`를 직접 실행하며 실제 리소스 진단 및 결과 검증을 수행한다.
 - **3단계: 복습 (Deep-dive & Architecture Review)**
-  - 진단 결과 자동 갱신된 `report.md`를 열람하여 근본 원인(RCA) 분석, 조치 코드 처방전 및 비즈니스/기술 설계서(`docs/BRD.md`, `docs/TDD.md`)를 복습한다.
+  - 진단 결과 자동 갱신된 `report.md`를 열람하여 근본 원인(RCA) 분석, 조치 코드 처방전 및 설계 문서(`docs/BRD.md`, `docs/SDD.md`, `docs/TDD.md`)를 복습한다.
 
 > [!IMPORTANT]
 > **실습 환경 보존 및 자동 정리 금지 원칙**:
@@ -150,7 +150,7 @@ agy
 
 ### 4.1 디렉터리 파일 구성 (5대 미니셋 표준)
 - `.env.example`: 시나리오별 환경 변수 설정 템플릿 (비워둘 경우 gcloud 활성 설정 및 사내 리소스 자동 감지)
-- `README.md`: 문제 증상 체크리스트, 빠른 시작, 아키텍처 다이어그램, 조치 가이드, 필요 IAM 권한 명세
+- `README.md`: 문제 증상 체크리스트, 3단계 빠른 시작, 최소 IAM 권한 및 조치 가이드, `docs/BRD.md`/`docs/SDD.md`/`docs/TDD.md` 링크, 리소스 정리 안내
 - `diagnose.py`: 시나리오별 진단 및 분석 핵심 로직 (실시간 터미널 출력 및 `report.md` 자동 생성/덮어쓰기)
 - `report.md`: 진단 실행 결과 표준 마크다운 리포트 (사내 공유 및 복습용, 모의 실행 가명 결과 기본 포함)
 - `requirements.txt`: 실행에 필요한 최소 Python 의존성 패키지 목록
@@ -160,18 +160,18 @@ agy
 
 | 실행 옵션 (CLI Flag) | 모드 명칭 | 주요 역할 및 동작 방식 |
 | :--- | :--- | :--- |
-| **`--config`** | **대화형 환경 설정 마법사** | 사내 활성 프로젝트 ID, 배포/진단 리전 및 시나리오별 필수 리소스(Gemini Enterprise App, 버킷, 데이터셋 등)를 대화형으로 탐색하여 `.env` 파일에 자동 저장한다. (최초 1회 실행 권장) |
 | **`--dry-run`** | **모의 가상 실행 (예습)** | 실제 Google Cloud API 호출이나 비용 발생 없이, 내장된 가상 인프라 데이터 및 가명(`sample-project-id`)으로 전체 진단 파이프라인 및 `report.md` 리포트 생성을 1초 만에 검증한다. |
-| **`--project <ID>`** (또는 `-p`) | **대상 프로젝트 명시** | 분석 및 진단 대상 Google Cloud 프로젝트 ID를 직접 지정한다. (미지정 시 `.env` > `gcloud config` 활성 프로젝트 > 실시간 대화형 선택기 순으로 자동 탐색) |
-| **`--region <REGION>`** / **`--location <LOC>`** | **대상 리전 명시** | 시나리오별 인프라 배포 또는 진단 리전(기본값: 일반 인프라 `asia-northeast3`, 전역 서비스 `global`)을 지정한다. |
-| **`--ge-app-id <ID>`** | **Gemini Enterprise App 지정** | Gemini Enterprise App 인스턴스 ID를 지정한다. (코파일럿 및 에이전트 연동 도구 공용) |
+| **`--config`** | **대화형 환경 설정 마법사** | 사내 활성 프로젝트 ID, 배포/진단 리전 및 시나리오별 필수 리소스(Gemini Enterprise App, 버킷, 데이터셋 등)를 대화형으로 탐색하여 `.env` 파일에 자동 저장한다. (선택 사항) |
+| **(옵션 없음)** | **기본 실시간 실행 (실습)** | `.env` 또는 `gcloud config` 활성 설정과 실시간 리소스 자동 탐지를 기반으로 추가 인자 없이 즉시 진단 및 리포트 생성을 수행한다. |
+
+기본 실행 모드 외의 시나리오별 세부 CLI 호출 옵션과 테스트 조합은 각 샘플의 테스트 설계서(`docs/TDD.md`)를 참고한다.
 
 ```bash
-# 1. 사내 환경 설정 마법사 가동 (최초 1회, .env 파일 자동 생성)
-python diagnose.py --config
-
-# 2. 사전 가상 검증 모드 (Dry-run, 예습)
+# 1. 사전 가상 검증 모드 (Dry-run, 예습)
 python diagnose.py --dry-run
+
+# 2. 사내 환경 설정 마법사 가동 (선택 사항, .env 파일 자동 생성)
+python diagnose.py --config
 
 # 3. 실제 사내 리소스 진단 및 리포트 자동 생성 (실습)
 python diagnose.py

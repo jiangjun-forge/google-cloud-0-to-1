@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Google Antigravity 사용자별 사용량 모니터링 및 쿼터 캡 진단기
 
-본 문서는 Google Antigravity 사용자별 사용량 모니터링 및 쿼터 캡 진단기(`antigravity-user-quota-cap`)의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 상세 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+본 문서는 Google Antigravity 사용자별 사용량 모니터링 및 쿼터 캡 진단기(`antigravity-user-quota-cap`)의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계와 환경 변수 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
 
 ---
 
@@ -121,3 +121,48 @@ sequenceDiagram
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Cloud Scheduler, Cloud Run 잡 등 정기 배치 자동화 리소스를 생성할 때에는 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=antigravity-user-quota-cap,env=sample,created-by=customer-engineer`).
 - **기본 배포 리전 정책**: 배치 자동화 인프라 리소스는 서울 리전(`asia-northeast3`)을 기본값으로 적용한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (사용자별 토큰 사용량 투명성 확보) | **FR-01** (사용자별 사용량 집계 및 메트릭 파싱) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`fetch_inference_logs`, `parse_usage_data`) |
+| **BR-02** (쿼터 캡 초과자 식별 및 위험도 판정) | **FR-02** (쿼터 캡 임계치 평가 및 통제성 분류) | **NFR-02** (순수 Python 직접 실행) | `diagnose.py` (`evaluate_quota_caps`, `classify_iam_enforceability`) |
+| **BR-03** (마커 역할 기반 안전 처방 제시) | **FR-03** (안전 처방전 및 조건부 만료 IAM 차단 명령어 출력) | **NFR-03** (가상 실행 모드 지원) | `diagnose.py` (`prescribe_iam_actions`), `report.md` |
+| **BR-04** (엔터프라이즈 자동화 배치 연계 가이드) | **FR-04** (마크다운 진단 리포트 자동 생성 및 덮어쓰기) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+
+---
+
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+
+### FR-01: 사용자별 사용량 집계 및 메트릭 파싱
+- Cloud Logging의 `logName="projects/{PROJECT_ID}/logs/businessaicode.googleapis.com%2Finference_response"` 필터로 지정 기간(`--period`) 로그를 조회한다.
+- 로그 페이로드(`jsonPayload`)에서 호출자 ID(`principalEmail`), 입력 토큰(`promptTokenCount`), 출력 토큰(`candidatesTokenCount`), 클라이언트 타입(`clientInfo`)을 추출하여 사용자별로 합산한다.
+
+### FR-02: 쿼터 캡(Cap) 임계치 평가 및 통제성 분류
+- 지정된 캡 기준(기본값: 일일 5,000,000 토큰 또는 1,000회 요청)을 초과한 사용자를 식별한다.
+- 프로젝트 IAM 정책 바인딩을 분석하여 통제 가능 여부를 분류한다:
+  - `ENFORCEABLE_ALLOWED`: 직접 `user:` 바인딩으로 기본 역할(`roles/discoveryengine.agentspaceUser`)을 보유하여 마커 역할로 차단 가능한 대상
+  - `NOT_ENFORCEABLE`: Google 그룹(`group:`), 도메인(`domain:`), 상속 권한, 상위 관리자 역할 보유자로 직접 차단이 불가하여 수동 검토가 필요한 대상
+
+### FR-03: 안전 처방전 및 조건부 만료 IAM 차단 명령어 출력
+- 캡 초과 사용자에 대해 프로젝트 레벨에서 안전하게 권한을 임시 제한하는 gcloud 명령어(`CustomAntigravityCapBlocked` 부여)와 익일 자정(`00:00 UTC`) 자동 만료 조건식(`request.time < timestamp(...)`)을 적용한 무인 자율 복구 명령어를 처방한다.
+- 대규모 개발 조직 전수 조사를 위한 Cloud Logging Log Analytics(BigQuery Linked Dataset) 표준 집계 SQL 쿼리를 제공한다.
+
+### FR-04: 마크다운 진단 리포트(`report.md`) 자동 생성 및 덮어쓰기
+- 진단 실행 시 터미널 요약 표, 초과 계정별 상세 분석, IAM 처방 명령어 및 Log Analytics SQL을 포함한 `report.md`를 자동 생성 및 덮어쓴다.
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 미지정 시 폴백 동작 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 진단 대상 GCP 프로젝트 ID | `gcloud config get-value project` 활성 프로젝트 자동 감지 (가상 실행 시 `sample-project-id`) |
+| `CAP_PERIOD` | 쿼터 집계 기간 (`daily`, `weekly`, `monthly`) | 기본값 `daily` 적용 |
+| `CAP_TOKENS` | 사용자당 토큰 상한 임계치 | 기본값 `5000000` 적용 |
+| `CAP_REQUESTS` | 사용자당 요청 수 상한 임계치 | 기본값 `1000` 적용 |
+
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.

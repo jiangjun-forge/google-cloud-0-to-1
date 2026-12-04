@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): 엔터프라이즈 AI 앱 생애 주기 및 콜드라인 냉동 거버넌스 진단기
 
-본 문서는 `app-lifecycle-manager`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 아키텍처 설계 원리, 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 호출 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+본 문서는 `app-lifecycle-manager`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 및 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
 
 ---
 
@@ -110,3 +110,50 @@ sequenceDiagram
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Cloud Storage Coldline 아카이브 버킷, BigQuery 거버넌스 데이터셋, Knowledge Catalog Aspect 생성 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=app-lifecycle-manager,env=sample,created-by=customer-engineer`).
 - **비식별화 원칙**: 가상 실행 및 리포트 출력 시 실환경 프로젝트 ID 대신 `sample-project-id` 가명을 사용한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (시맨틱 중복 생성 방지 게이트) | **FR-01** (코사인 유사도 기반 중복 검사) | **NFR-01**, **NFR-04** | `diagnose.py` (`CatalogVectorEngine.pre_build_semantic_gate`) |
+| **BR-02**, **BR-10** (카탈로그 거버넌스 태깅) | **FR-02** (Knowledge Catalog Aspect 등록) | **NFR-04** (표준 리전/라벨) | `diagnose.py` (`CatalogVectorEngine.register_or_update_aspect`) |
+| **BR-03** (파레토 호출 수 및 TTL 판별) | **FR-03** (4대 코호트 분류 엔진) | **NFR-01** (가상 실행 지원) | `diagnose.py` (`HitCountTTLDetector.evaluate_fleet`) |
+| **BR-04** (멀티홉 호출 리니지 역추적) | **FR-04** (BigQuery Property Graph DDL/GQL) | **NFR-03** (블라스트 반경 게이트) | `diagnose.py` (`LineageGraphEngine.build_property_graph_ddl`) |
+| **BR-05** (업스트림 트리거 및 NHI 차단) | **FR-05** (결정론적 차단 및 IAM 회수 합성) | **NFR-03** (블라스트 반경 게이트) | `diagnose.py` (`LineageGraphEngine.analyze_and_sever`) |
+| **BR-06**, **BR-07** (Coldline 타임캡슐) | **FR-06** (시크릿 살균 및 `rehydrate.sh` 생성) | **NFR-02** (시크릿 제로 유출) | `diagnose.py` (`CryoArchiver.create_cryo_capsule`) |
+| **BR-08** (상위 4% 프로덕션 승격) | **FR-07** (SDLC 승격 패키지 및 보안 하드닝) | **NFR-02**, **NFR-04** | `diagnose.py` (`CryoArchiver.build_graduation_package`) |
+| **BR-07** (자연어 시맨틱 복원 검색) | **FR-08** (Search-to-Restore 부활 명령어 생성) | **NFR-01**, **NFR-04** | `diagnose.py` (`CatalogVectorEngine.search_to_restore`) |
+| **BR-09**, **BR-10** (FinOps/SecOps 영수증) | **FR-09** (순 절감액 산출 및 `report.md` 렌더링) | **NFR-01**, **NFR-02** | `diagnose.py` (`GovernanceReceiptGenerator.render_markdown_report`) |
+
+---
+
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+
+| 요구 사항 ID | 연관 BR | 모듈/컴포넌트 | 기술 구현 상세 |
+| :---: | :---: | :--- | :--- |
+| **FR-01** | `BR-01` | `CatalogVectorEngine.pre_build_semantic_gate` | 국문/영문 형태소 및 동의어 정규화 토큰과 BigQuery `VECTOR_SEARCH`(`gemini-embedding-001`) SQL 생성기를 결합하여 신규 앱 아이디어와 기존 인벤토리 간 코사인 유사도를 산출하고 `REHYDRATE_CRYO` 또는 `REUSE_ACTIVE`를 판정한다. |
+| **FR-02** | `BR-02`, `BR-10` | `CatalogVectorEngine.register_or_update_aspect` | Knowledge Catalog 커스텀 엔트리(`one-time-ai-app`) 및 `app-lifecycle-governance` Aspect 페이로드를 합성하고 4대 필수 라벨을 주입한다. |
+| **FR-03** | `BR-03` | `HitCountTTLDetector.evaluate_fleet` | Cloud Monitoring MQL 쿼리(`run.googleapis.com/request_count`) 또는 인벤토리 메트릭을 기반으로 `ALREADY_ARCHIVED`, `CRYO_DISPOSAL`(`hit_count <= 1` 및 `age_days >= ttl_days`), `PRODUCTION_GRADUATION`(`hit_count >= 50`), `KEEP_ACTIVE` 4개 코호트로 분류한다. |
+| **FR-04** | `BR-04` | `LineageGraphEngine.build_property_graph_ddl`, `build_gql_blast_radius_query` | `CREATE OR REPLACE PROPERTY GRAPH` DDL과 `GRAPH ... MATCH (caller:UpstreamCaller)-[inv:INVOKES]->(app:OneTimeApp)-[dep:DEPENDS_ON]->(res:GCPResource)` GQL 쿼리를 생성한다. |
+| **FR-05** | `BR-05` | `LineageGraphEngine.analyze_and_sever` | 업스트림 호출자별 결정론적 차단 명령어(`gcloud scheduler jobs pause`, `gcloud eventarc triggers delete`, `gcloud run services update-traffic --to-zero`, `gcloud pubsub subscriptions modify-push-config`)와 다운스트림 서비스 계정 IAM 회수 명령어를 합성한다. |
+| **FR-06** | `BR-06`, `BR-07` | `CryoArchiver.create_cryo_capsule` | 환경 변수 키 중 `KEY|SECRET|TOKEN|PASSWORD|BEARER` 패턴을 `<REDACTED_SECRET_MANAGER_REF>`로 살균한 뒤 Coldline 캡슐 매니페스트와 60초 부활 스크립트(`rehydrate.sh`)를 생성한다. |
+| **FR-07** | `BR-08` | `CryoArchiver.build_graduation_package` | 상위 4% 안착 앱을 위한 Cloud Build 프로덕션 배포 명세와 5대 보안 하드닝 체크리스트(Secret Manager 90일 순환, Cloud/Model Armor, VPC-SC, SLO 알림)를 생성한다. |
+| **FR-08** | `BR-07` | `CatalogVectorEngine.search_to_restore` | `CRYO_ARCHIVED` 상태 앱을 대상으로 자연어 검색을 수행하여 코사인 유사도 순위와 원클릭 부활 명령어(`gcloud storage cat .../rehydrate.sh \| bash`)를 반환한다. |
+| **FR-09** | `BR-09`, `BR-10` | `GovernanceReceiptGenerator.render_markdown_report` | 회수된 월간 총 컴퓨트 비용에서 Coldline 보관료(캡슐당 월 `$0.02`)를 차감한 순 절감액(월 `$245.42`, 연 `$2,945.04`)과 회수된 인스턴스/NHI/IAM/트리거 지표를 `report.md`로 출력한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 미지정 시 폴백 동작 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 진단 대상 Google Cloud 프로젝트 ID | `gcloud config get-value project` 자동 감지 (가상 실행 시 `sample-project-id`) |
+| `REGION` | 일반 인프라 리전 (Cloud Run, BigQuery, Cloud Storage) | `gcloud config get-value compute/region` 또는 기본값 `asia-northeast3` |
+| `BQ_DATASET_ID` | 거버넌스 인벤토리 및 리니지 그래프 BigQuery 데이터셋 ID | 기본값 `app_governance` 적용 |
+| `GCS_BUCKET_NAME` | Coldline 타임캡슐 아카이브 버킷 이름 | `<PROJECT_ID>-onetime-archive` 자동 조합 |
+| `GOOGLE_CLOUD_LOCATION` | Gemini 모델 추론 호출 리전 | 기본값 `global` 고정 |
+| `GEMINI_MODEL` | 시맨틱 분석용 Gemini 모델 ID | 기본값 `gemini-4-hydrogen` 적용 |
+
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.

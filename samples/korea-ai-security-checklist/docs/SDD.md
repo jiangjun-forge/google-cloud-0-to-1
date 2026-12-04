@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini & Gemini Enterprise 도입을 위한 한국형 AI 보안성 심의 체크리스트 진단기 (korea-ai-security-checklist)
 
-본 문서는 `korea-ai-security-checklist` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 상세 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+본 문서는 `korea-ai-security-checklist` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -130,3 +130,41 @@ sequenceDiagram
   - `env=sample`
   - `created-by=customer-engineer`
 - **기본 리전 정책**: 일반 GCP 보안 인프라 리소스(Cloud KMS, Cloud Storage, BigQuery 등)의 기본 점검 및 배포 리전은 대한민국 서울 리전(`asia-northeast3`)을 적용하며, Gemini API 글로벌 엔드포인트 정책 검증 시 `global` 라우팅과의 데이터 레지던시 경계를 구분하여 판정한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (20대 핵심 보안 심의 카탈로그 표준화) | **FR-01** (20대 핵심 보안 체크리스트 카탈로그 내장) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | `diagnose.py` (`CHECKLIST_ITEMS`), `docs/CHECKLIST.md` |
+| **BR-02** (구글 공식 약관 및 인증 소명 결합) | **FR-02** (공식 정책 및 인증 소명 자동 결합) | **NFR-03** (Bare URL 원칙 준수) | `diagnose.py` (`load_catalog`) |
+| **BR-03** (사내 GCP 인프라 기술 통제 실측 감사) | **FR-03** (실시간 GCP 리소스 보안 감사) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`audit_live_infrastructure`) |
+| **BR-04** (CISO 제출용 완제품 소명서 생성) | **FR-04** (CISO 제출용 완제품 소명서 생성) | **NFR-02**, **NFR-04** (가상 실행 및 절대 경로 저장) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (보안 규약 준수) | `README.md`, `diagnose.py` |
+
+---
+
+## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
+
+| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
+| :--- | :--- | :--- | :--- |
+| **FR-01** | **BR-01** | **20대 핵심 보안 체크리스트 카탈로그 내장** | AI 거버넌스(4문항), 데이터 주권(2문항), 암호화(2문항), 네트워크 및 접근 통제(3문항), 감사 로깅 및 보존(3문항), AI 안전 및 개인 정보(2문항), 공급망 및 라이프사이클(4문항) 등 총 20개 문항을 정규화한다. 상세 체크리스트 정의 및 법적 소명 매핑은 `docs/CHECKLIST.md`를 표준 단일 진실 공급원(SSOT)으로 삼는다. |
+| **FR-02** | **BR-02** | **공식 정책 및 인증 소명 자동 결합** | ISO/IEC 42001, No-Training, No-Human-Review 등 기술적으로 직접 쿼리하기 어려운 정책적 항목에 대해 구글 공식 보안 약관(CDPA) URL과 공인 소명 문구를 자동으로 정합 매핑한다. |
+| **FR-03** | **BR-03** | **실시간 GCP 리소스 보안 감사** | `gcloud resource-manager org-policies list` 명령 등을 통해 핵심 보안 조직 정책, 리전 엔드포인트 격리, Cloud KMS CMEK 및 Cloud Audit Logs 활성화 상태를 실시간 대조하여 `PASS`, `PARTIAL`, `WARN` 판정을 내린다. |
+| **FR-04** | **BR-04** | **CISO 제출용 완제품 소명서 (`report.md`) 생성** | 터미널 출력과 함께 표 서식의 마크다운 소명서(`report.md`)를 자동 생성(덮어쓰기)하여 즉시 사내 결재 및 제출 증적으로 활용할 수 있도록 지원한다. |
+| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 보안 심의 통제 대상 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=korea-ai-security-checklist`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 기본값 및 폴백 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 진단 대상 Google Cloud 프로젝트 ID | 미지정 시 `gcloud config get-value project` 활성 프로젝트 사용 |
+| `REGION` | 기술 통제 점검 대상 인프라 리전 | `asia-northeast3` |
+| `TARGET_SERVICE` | 심의 대상 서비스 범위 (`all`, `gemini-api`, `gemini-enterprise`) | `all` |
+| `AUDIT_BUCKET` | 감사 로그 적재 및 보존 상태 확인용 Cloud Storage 버킷 이름 | 미지정 시 프로젝트 내 자동 탐지 또는 모의 값 적용 |
+
+### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
+`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (asia-northeast3)` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)

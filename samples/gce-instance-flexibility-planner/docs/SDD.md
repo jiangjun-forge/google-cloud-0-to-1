@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Compute Engine 및 GKE 인스턴스 유연성 및 스톡아웃 방어 설계기
 
-본 문서는 `ZONE_RESOURCE_POOL_EXHAUSTED` 하드웨어 용량 부족에 대응하기 위해 GKE Custom ComputeClass(CCC)와 Compute Engine Regional MIG `instanceSelections` 다중 머신 랭킹 정책을 설계하는 시스템 아키텍처와 비기능 거버넌스 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 세부 CLI 옵션과 구현 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 `ZONE_RESOURCE_POOL_EXHAUSTED` 하드웨어 용량 부족에 대응하기 위해 GKE Custom ComputeClass(CCC)와 Compute Engine Regional MIG `instanceSelections` 다중 머신 랭킹 정책을 설계하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -124,3 +124,38 @@ sequenceDiagram
 | **NFR-02** | **순수 Python 단일 실행 및 비대화형 호환** | `python diagnose.py` 직접 실행 체계로 Linux, macOS, Cloud Shell 환경에서 동작하며 비대화형 파이프라인에서도 입력 대기 없이 종료한다. |
 | **NFR-03** | **가상 실행 및 민감 정보 비식별화** | `--dry-run` 실행 시 외부 API 호출 없이 1초 내에 검증 가능하며, 실제 프로젝트 ID 대신 `sample-project-id` 가명과 Bare URL 괄호 병기 규약을 준수한다. |
 | **NFR-04** | **자원 거버넌스, 표준 라벨링 및 기본 리전** | 생성되는 모든 GKE 노드 풀 및 Compute Engine MIG 리소스에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gce-instance-flexibility-planner`, `env=sample`, `created-by=customer-engineer`)을 적용하고 기본 배포 리전으로 `asia-northeast3`를 준수한다. |
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (단일 머신 고착 취약점 진단) | **FR-01** (단일 머신 의존성 및 스톡아웃 취약점 스캔) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`scan_vulnerabilities`, `diagnose_workloads`) |
+| **BR-02** (동등 사양 머신 랭킹 산출) | **FR-02** (동등 사양 프로필 탐색 및 랭킹 엔진) | **NFR-02** (순수 Python 단일 실행) | `diagnose.py` (`get_machine_profile`, `SHAPE_CATALOG`) |
+| **BR-03** (GKE Custom ComputeClass 자동 생성) | **FR-03** (GKE Custom ComputeClass 매니페스트 생성) | **NFR-04** (자원 거버넌스 준수) | `diagnose.py` (`generate_gke_compute_class_manifest`) |
+| **BR-04** (MIG instanceSelections 정책 생성) | **FR-04** (Compute Engine Regional MIG 정책 생성) | **NFR-04** (자원 거버넌스 준수) | `diagnose.py` (`generate_mig_policy_config`) |
+| **BR-05**, **BR-06** (Flex CUD 및 라벨링) | **FR-05** (진단 리포트 자동 생성 및 4대 라벨 적용) | **NFR-03**, **NFR-04** | `diagnose.py` (`generate_report_markdown`), `report.md` |
+
+---
+
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+
+- **FR-01 (단일 머신 의존성 및 스톡아웃 취약점 스캔)**: `gcloud container node-pools list` 및 `gcloud compute instance-groups managed list` 명령을 통해 사내 클러스터와 MIG의 머신 구성을 점검하고, `instanceFlexibilityPolicy`가 결여된 단일 템플릿 MIG 및 단일 머신 노드 풀을 식별한다.
+- **FR-02 (동등 사양 프로필 탐색 및 랭킹 엔진)**: 입력받은 기준 머신 타입(`n2-standard-8` 등)의 코어 수와 메모리 비율을 `SHAPE_CATALOG`와 매칭해 N4, C4A(Axion ARM), N2D, N2, C3 5단계 우선순위 랭킹을 구성한다.
+- **FR-03 (GKE Custom ComputeClass 매니페스트 생성)**: `autoscaling.gke.io/v1` 스키마에 따라 `activeMigration.optimizeRulePriority: true` 및 `nodePoolAutoCreation.enabled: true`를 내장한 `ComputeClass` YAML을 생성한다.
+- **FR-04 (Compute Engine Regional MIG 및 bulkInsert 정책 생성)**: Regional MIG용 `instanceSelections` 정책 블록 및 대규모 배치용 `bulkInsert` API JSON 규격을 산출한다.
+- **FR-05 (마크다운 진단 리포트 자동 생성)**: 취약점 분석, 5단계 랭킹 표, CCC YAML, MIG 정책 및 4대 표준 라벨을 `report.md`로 덮어쓰기한다.
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 폴백 기준 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 진단 대상 GCP 프로젝트 ID | `--project-id` > `.env` > `gcloud config get-value project` > 대화형 선택 |
+| `REGION` | 진단 및 배치 대상 리전 | `--region` > `.env` > `gcloud config get-value compute/region` > `asia-northeast3` |
+| `TARGET_PLATFORM` | 유연성 설계 대상 플랫폼 (`all`, `gke`, `gce`) | `--platform` > `.env` > 기본값 `all` |
+| `BASE_MACHINE_TYPE` | 동등 사양 랭킹 기준 머신 타입 | `--base-machine` > `.env` > 기본값 `n2-standard-8` |
+
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.

@@ -14,26 +14,54 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): 사내 관문 SWG 헤더 주입 및 Context-Aware Access 단말기 인가 진단 (swg-tenant-access-guard)
+# 테스트 설계서 (TDD): 사내 관문 SWG 헤더 주입 및 Context-Aware Access 단말기 인가 진단 (swg-tenant-access-guard)
 
-본 문서는 `swg-tenant-access-guard` 도구의 요구 사항 추적성 매핑, CLI 호출 옵션 상세 명세, 환경 변수 계층형 폴백 규격, 기능적 기술 요구 사항(FR) 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 런타임 토폴로지 및 비기능 거버넌스 규약은 [SDD](SDD.md)를 참고한다.
+본 문서는 `swg-tenant-access-guard`의 기능 요구 사항(`FR-01`~`FR-06`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR-* / NFR-* -> TC-*`), 테스트 케이스 상세 명세, 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
-## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+- **검증 범위**: 계층형 환경 설정 및 조직/프록시 확정(`FR-01`), SWG 2대 헤더 및 CAA 단말기 정책/그룹 바인딩 진단(`FR-02`), 가상 실행 모드(`FR-03`), base64url 헤더 권장값 및 ACM 복구 명령(`FR-04`), `report.md` 절대 경로 저장(`FR-05`), 4대 표준 라벨링(`FR-06`) 및 비기능 규약(`NFR-01`~`NFR-04`).
+- **테스트 레벨**:
+  - **CLI 계약 검증**: `python diagnose.py --help`로 전체 8개 플래그와 기본값 노출을 확인한다.
+  - **결정론적 가상 실행 검증 (`--dry-run`)**: SWG 프록시 및 GCP API 호출 없이 4대 통제 판정과 base64url 인코딩 헤더 권장값 및 `--json` 출력을 확인한다.
+  - **실환경 읽기 전용 감사 검증**: `roles/accesscontextmanager.policyReader`, `roles/resourcemanager.organizationViewer` 권한으로 조직 CAA 정책과 SWG 헤더를 조회한다.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :--- | :--- |
+| **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **TC-01**, **TC-03** | `diagnose.py` |
+| **FR-02** (SWG 헤더 및 CAA 단말기/그룹 바인딩 진단) | **TC-02**, **TC-04** | `diagnose.py`, `report.md` |
+| **FR-03** (가상 실행 스모크 테스트 모드) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **FR-04** (base64url 헤더 권장값 및 ACM 복구 명령) | **TC-02**, **TC-04** | `diagnose.py`, `report.md` |
+| **FR-05** (마크다운 리포트 `report.md` 자동 생성) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **FR-06** (4대 필수 표준 라벨링 적용) | **TC-05** | `diagnose.py`, `README.md` |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-04** | `diagnose.py` |
+| **NFR-02** (비대화형 환경 호환성) | **TC-02**, **TC-03** | `diagnose.py` |
+| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-02** | `diagnose.py`, `report.md` |
+| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-02** | `diagnose.py`, `report.md` |
+
+---
+
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+
+| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **NFR-01** (최소 IAM 권한 준수) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | `diagnose.py` (`parse_arguments`) |
-| **BR-02** (표준화된 자동 진단 체계) | **NFR-02** (비대화형 호환성) | **FR-02** (핵심 지표 및 설정 상태 정밀 진단) | `diagnose.py` (`diagnose_swg_headers`, `diagnose_context_aware_access`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-02** (비대화형 환경 호환성) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` (`get_mock_data`) |
-| **BR-04** (실무자 조치 가이드 및 리소스 정리) | **NFR-03** (민감 정보 비식별화) | **FR-04** (직관적 콘솔 조치 가이드) | `diagnose.py` (`print_terminal_report`, `build_markdown_report`) |
-| **BR-02** (자동 진단 및 리포트 영구 보존) | **NFR-04** (리포트 절대 경로 저장) | **FR-05** (마크다운 리포트 자동 생성 및 덮어쓰기) | `diagnose.py` (`save_markdown_report`) |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **NFR-03** (보안 및 거버넌스 규약) | **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
+| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 8개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--domain`, `--group-email`, `--json`, `--org-id`, `--proxy-url`)가 누락 없이 출력된다. |
+| **TC-02** | 가상 실행 4대 통제 진단 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 호출 없이 1초 이내 종료 코드 0 반환, `example-corp.com` 기준 4대 통제 판정과 `X-Goog-Allowed-Resources` base64url 권장값이 포함된 `report.md`를 생성한다. |
+| **TC-03** | 조직 ID/도메인 오버라이드 및 JSON 출력 | `python diagnose.py --dry-run --org-id 123456789012 --domain example-corp.com --json` | 표준 출력으로 유효한 JSON 페이로드가 반환되며 지정된 조직 ID와 도메인이 반영된다. |
+| **TC-04** | 실환경 SWG/ACM 읽기 전용 감사 | `python diagnose.py --org-id <ORG_ID> --domain <DOMAIN>` (사전 조건: `policyReader`, `organizationViewer`) | 정책을 변조하지 않고 읽기 전용으로 SWG 헤더와 Access Level 구성을 진단한다. |
+| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=swg-tenant-access-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
 
 ---
 
-## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+## 4. 세부 CLI 호출 옵션 명세 (Advanced CLI Options for Testing)
+
+메인 `README.md`에는 3단계 기본 실행(`--dry-run`, `--config`, 인자 없는 실행)만 노출하며, 테스트 및 고급 제어용 세부 CLI 플래그는 본 절에서 일괄 관리한다.
 
 | 옵션 (Flags) | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
@@ -46,7 +74,7 @@ All contents, designs, and code examples are subject to change, modification, or
 | `--org-id` | `str` | `TARGET_ORG_ID` 또는 활성 조직 | Google Cloud 조직 ID (미지정 시 `gcloud` 활성 조직 자동 감지). |
 | `--proxy-url` | `str` | `SWG_PROXY_URL` 또는 `https://swg-proxy.internal.example-corp.com:8080` | 사내 관문 SWG 프록시 엔드포인트 URL. |
 
-### 실전 호출 예시
+### 테스트 및 실전 호출 조합 예시
 
 ```bash
 # 1. 가상 모의 데이터로 SWG 헤더 및 Context-Aware Access 4대 통제 시뮬레이션
@@ -61,36 +89,11 @@ python diagnose.py --org-id 123456789012 --domain example-corp.com --json
 
 ---
 
-## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+## 5. 테스트 환경, 모의 데이터 및 합격 기준 (Exit Criteria)
 
-| 환경 변수 키 | 용도 | 기본값 및 폴백 |
-| :--- | :--- | :--- |
-| `TARGET_ORG_ID` | 테넌트 제한 및 CAA 정책 점검 대상 Google Cloud 조직 ID | 미지정 시 `gcloud organizations list` 활성 조직 자동 감지 |
-| `ALLOWED_DOMAIN` | `X-GoogApps-Allowed-Domains` 검증 대상 사내 허용 도메인 | `example-corp.com` |
-| `AUTHORIZED_GROUP_EMAIL` | CAA 단말기 정책이 바인딩된 인가 관리자 보안 그룹 이메일 | `gcp-authorized-users@example-corp.com` |
-| `SWG_PROXY_URL` | 아웃바운드 HTTP 헤더 주입 검증 대상 사내 SWG 프록시 URL | `https://swg-proxy.internal.example-corp.com:8080` |
-| `PROJECT_ID` | 보조 컨텍스트 조회용 Google Cloud 프로젝트 ID | 미지정 시 `gcloud config get-value project` 활성 프로젝트 사용 |
-
-### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
-`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값`
-
----
-
-## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
-
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config`, `--domain`, `--dry-run`, `--group-email`, `--json`, `--org-id`, `--project`, `--proxy-url`) > `.env` > `gcloud config` 활성 설정 순으로 대상 조직 및 프록시 정보를 확정한다. |
-| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | SWG의 `X-GoogApps-Allowed-Domains`, `X-Goog-Allowed-Resources` 헤더 주입 상태와 Access Context Manager 단말기 접근 레벨 및 보안 그룹 바인딩을 점검해 `PASS`, `WARNING`, `FAIL`을 판정한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 네트워크 및 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준), base64url 인코딩 헤더 권장값 및 Access Context Manager 복구 명령어를 출력한다. |
-| **FR-05** | **BR-02** | **마크다운 진단 리포트 (`report.md`) 자동 생성 및 덮어쓰기** | 진단 실행 시 터미널 출력과 동일한 항목별 진단 결과 및 설정 가이드를 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다. |
-| **FR-06** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | Access Context Manager 연계 인프라 프로비저닝 시 `managed-by=google-cloud-0-to-1`, `scenario=swg-tenant-access-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
-
----
-
-## 5. 산출물 및 검증 기준 (Outputs & Verification)
-
-- **표준 산출물 (`report.md`)**: 스크립트 디렉터리 절대 경로에 4대 핵심 통제(도메인 제한, 테넌트 제한, CAA 단말기 정책, 그룹 바인딩) 판정 결과와 SWG 프록시 헤더 스니펫을 담은 Markdown 리포트를 덮어쓰기 저장한다.
-- **CLI 도움말 검증**: `python diagnose.py --help` 실행 시 8개 CLI 옵션과 설명이 오류 없이 출력되어야 한다.
-- **가상 실행 스모크 검증**: `python diagnose.py --dry-run` 실행 시 종료 코드 `0`으로 완료되고 `report.md`가 생성되어야 한다.
+- **테스트 환경**: Python 3.11+ 공용 가상 환경, `gcloud` CLI 인증 상태 (`--dry-run` 시 불필요).
+- **모의 데이터**: `--dry-run` 실행 시 가명 조직 `123456789012`, 도메인 `example-corp.com` 모의 데이터를 사용하여 외부 호출 없이 검증한다.
+- **합격 기준 (Exit Criteria)**:
+  - `TC-01`~`TC-03`, `TC-05` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - `--json` 출력 파싱 오류 0건, `report.md` 내 실제 조직 ID 및 사내 도메인 잔존 0건.
+  - 실환경 검증 환경 가용 시 `TC-04` 읽기 전용 감사 정상 동작 확인.

@@ -14,25 +14,53 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): Gemini & Gemini Enterprise 도입을 위한 한국형 AI 보안성 심의 체크리스트 진단기 (korea-ai-security-checklist)
+# 테스트 설계서 (TDD): Gemini & Gemini Enterprise 도입을 위한 한국형 AI 보안성 심의 체크리스트 진단기 (korea-ai-security-checklist)
 
-본 문서는 `korea-ai-security-checklist` 도구의 요구 사항 추적성 매핑, CLI 호출 옵션 상세 명세, 환경 변수 계층형 폴백 규격, 기능적 기술 요구 사항(FR) 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 런타임 토폴로지 및 비기능 거버넌스 규약은 [SDD](SDD.md)를 참고한다.
+본 문서는 `korea-ai-security-checklist`의 기능 요구 사항(`FR-01`~`FR-05`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR-* / NFR-* -> TC-*`), 테스트 케이스 상세 명세, 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
-## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+- **검증 범위**: 20대 핵심 보안 체크리스트 카탈로그(`FR-01`), 공식 약관/인증 소명 결합(`FR-02`), 실시간 GCP 리소스 보안 감사(`FR-03`), CISO 제출용 `report.md` 생성(`FR-04`), 4대 표준 라벨링(`FR-05`) 및 비기능 규약(`NFR-01`~`NFR-04`).
+- **테스트 레벨**:
+  - **CLI 계약 검증**: `python diagnose.py --help`로 전체 6개 플래그와 기본값 노출을 확인한다.
+  - **결정론적 가상 실행 검증 (`--dry-run`)**: GCP API 호출 없이 20대 전 항목 완제품 소명서(`report.md`)와 `--json` 출력을 확인한다.
+  - **서비스 범위 필터 및 실환경 읽기 전용 감사**: `-t gemini-api` / `-t gemini-enterprise` 분기 및 조직 정책/KMS/Audit Logs 읽기 전용 감사를 확인한다.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :--- | :--- |
+| **FR-01** (20대 핵심 보안 체크리스트 카탈로그 내장) | **TC-02**, **TC-03** | `diagnose.py`, `docs/CHECKLIST.md` |
+| **FR-02** (공식 정책 및 인증 소명 자동 결합) | **TC-02** | `diagnose.py`, `report.md` |
+| **FR-03** (실시간 GCP 리소스 보안 감사) | **TC-04** | `diagnose.py` |
+| **FR-04** (CISO 제출용 완제품 소명서 `report.md` 생성) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **FR-05** (4대 필수 표준 라벨링 적용) | **TC-05** | `diagnose.py`, `README.md` |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-04** | `diagnose.py` |
+| **NFR-02** (가상 실행 모드 `--dry-run`) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-02** | `diagnose.py`, `report.md` |
+| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-02** | `diagnose.py`, `report.md` |
+
+---
+
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+
+| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (20대 핵심 보안 심의 카탈로그 표준화) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | **FR-01** (20대 핵심 보안 체크리스트 카탈로그 내장) | `diagnose.py` (`CHECKLIST_ITEMS`), `docs/CHECKLIST.md` |
-| **BR-02** (구글 공식 약관 및 인증 소명 결합) | **NFR-03** (Bare URL 원칙 준수) | **FR-02** (공식 정책 및 인증 소명 자동 결합) | `diagnose.py` (`load_catalog`) |
-| **BR-03** (사내 GCP 인프라 기술 통제 실측 감사) | **NFR-01** (최소 IAM 권한 준수) | **FR-03** (실시간 GCP 리소스 보안 감사) | `diagnose.py` (`audit_live_infrastructure`) |
-| **BR-04** (CISO 제출용 완제품 소명서 생성) | **NFR-02**, **NFR-04** (가상 실행 및 절대 경로 저장) | **FR-04** (CISO 제출용 완제품 소명서 생성) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **NFR-03** (보안 규약 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
+| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--json`, `-r`/`--region`, `-t`/`--target-service`)가 누락 없이 출력된다. |
+| **TC-02** | 가상 실행 20대 보안 소명서 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `SEC-01`~`SEC-20` 판정(`PASS`/`PARTIAL`/`WARN`)과 CDPA/ISO 42001 Bare URL이 포함된 `report.md`를 생성한다. |
+| **TC-03** | 대상 서비스 필터 및 JSON 출력 검증 | `python diagnose.py --dry-run -t gemini-api --json` | 표준 출력으로 유효한 JSON 페이로드가 반환되며 `gemini-api` 필터 범위가 정확히 적용된다. |
+| **TC-04** | 실환경 조직 정책/KMS/Audit Logs 읽기 전용 감사 | `python diagnose.py -p <ID> -r asia-northeast3 -t all` (사전 조건: `organizationViewer`, `logging.viewer`, `cloudkms.viewer`) | 리소스를 변조하지 않고 읽기 전용으로 실측 보안 통제 상태를 평가한다. |
+| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=korea-ai-security-checklist`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
 
 ---
 
-## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+## 4. 세부 CLI 호출 옵션 명세 (Advanced CLI Options for Testing)
+
+메인 `README.md`에는 3단계 기본 실행(`--dry-run`, `--config`, 인자 없는 실행)만 노출하며, 테스트 및 고급 제어용 세부 CLI 플래그는 본 절에서 일괄 관리한다.
 
 | 옵션 (Flags) | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
@@ -43,7 +71,7 @@ All contents, designs, and code examples are subject to change, modification, or
 | `-r`, `--region` | `str` | `REGION` 또는 `asia-northeast3` | 점검 대상 리전 (기본값: `asia-northeast3`). |
 | `-t`, `--target-service` | `str` (`choices`) | `TARGET_SERVICE` 또는 `all` | 점검 대상 서비스 범위 (`all`, `gemini-api`, `gemini-enterprise` 중 선택). |
 
-### 실전 호출 예시
+### 테스트 및 실전 호출 조합 예시
 
 ```bash
 # 1. 가상 모의 데이터로 20대 보안 체크리스트 소명서(report.md) 즉시 생성
@@ -58,34 +86,11 @@ python diagnose.py -p my-prod-project -t gemini-api --json
 
 ---
 
-## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+## 5. 테스트 환경, 모의 데이터 및 합격 기준 (Exit Criteria)
 
-| 환경 변수 키 | 용도 | 기본값 및 폴백 |
-| :--- | :--- | :--- |
-| `PROJECT_ID` | 진단 대상 Google Cloud 프로젝트 ID | 미지정 시 `gcloud config get-value project` 활성 프로젝트 사용 |
-| `REGION` | 기술 통제 점검 대상 인프라 리전 | `asia-northeast3` |
-| `TARGET_SERVICE` | 심의 대상 서비스 범위 (`all`, `gemini-api`, `gemini-enterprise`) | `all` |
-| `AUDIT_BUCKET` | 감사 로그 적재 및 보존 상태 확인용 Cloud Storage 버킷 이름 | 미지정 시 프로젝트 내 자동 탐지 또는 모의 값 적용 |
-
-### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
-`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (asia-northeast3)`
-
----
-
-## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
-
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **20대 핵심 보안 체크리스트 카탈로그 내장** | AI 거버넌스(4문항), 데이터 주권(2문항), 암호화(2문항), 네트워크 및 접근 통제(3문항), 감사 로깅 및 보존(3문항), AI 안전 및 개인 정보(2문항), 공급망 및 라이프사이클(4문항) 등 총 20개 문항을 정규화한다. 상세 체크리스트 정의 및 법적 소명 매핑은 `docs/CHECKLIST.md`를 표준 단일 진실 공급원(SSOT)으로 삼는다. |
-| **FR-02** | **BR-02** | **공식 정책 및 인증 소명 자동 결합** | ISO/IEC 42001, No-Training, No-Human-Review 등 기술적으로 직접 쿼리하기 어려운 정책적 항목에 대해 구글 공식 보안 약관(CDPA) URL과 공인 소명 문구를 자동으로 정합 매핑한다. |
-| **FR-03** | **BR-03** | **실시간 GCP 리소스 보안 감사** | `gcloud resource-manager org-policies list` 명령 등을 통해 핵심 보안 조직 정책, 리전 엔드포인트 격리, Cloud KMS CMEK 및 Cloud Audit Logs 활성화 상태를 실시간 대조하여 `PASS`, `PARTIAL`, `WARN` 판정을 내린다. |
-| **FR-04** | **BR-04** | **CISO 제출용 완제품 소명서 (`report.md`) 생성** | 터미널 출력과 함께 표 서식의 마크다운 소명서(`report.md`)를 자동 생성(덮어쓰기)하여 즉시 사내 결재 및 제출 증적으로 활용할 수 있도록 지원한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 보안 심의 통제 대상 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=korea-ai-security-checklist`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
-
----
-
-## 5. 산출물 및 검증 기준 (Outputs & Verification)
-
-- **표준 산출물 (`report.md`)**: 스크립트 디렉터리 절대 경로에 20대 핵심 보안 체크리스트 조견표, 항목별 판정(`PASS`/`PARTIAL`/`WARN`), 공식 증적 URL 및 보완 권고 사항을 포함한 Markdown 소명서를 덮어쓰기 저장한다.
-- **CLI 도움말 검증**: `python diagnose.py --help` 실행 시 모든 6개 CLI 옵션과 설명이 오류 없이 출력되어야 한다.
-- **가상 실행 스모크 검증**: `python diagnose.py --dry-run` 실행 시 종료 코드 `0`으로 완료되고 `report.md`가 생성되어야 한다.
+- **테스트 환경**: Python 3.11+ 공용 가상 환경, `requirements.txt` 의존성 설치 상태.
+- **모의 데이터**: `--dry-run` 실행 시 내장 20대 체크리스트 모의 데이터와 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
+- **합격 기준 (Exit Criteria)**:
+  - `TC-01`~`TC-03`, `TC-05` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - `--json` 출력 파싱 오류 0건, `report.md` 내 실환경 프로젝트 ID 및 PII 잔존 0건.
+  - 실환경 검증 환경 가용 시 `TC-04` 읽기 전용 감사 정상 동작 확인.

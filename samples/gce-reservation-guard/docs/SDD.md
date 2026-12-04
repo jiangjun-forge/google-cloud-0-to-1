@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Compute Engine 하드웨어 예약 및 CUD 용량 보장 통합 진단기
 
-본 문서는 Compute Engine 리전 용량 고갈(`ZONE_RESOURCE_POOL_EXHAUSTED`) 감사 로그를 역추적하고, CUD 약정 대비 물리적 Reservation 확보율과 Future Reservation(FR) 미제출(`DRAFTING`) 상태를 교차 진단하는 시스템 아키텍처와 비기능 거버넌스 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 세부 CLI 옵션과 구현 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 Compute Engine 리전 용량 고갈(`ZONE_RESOURCE_POOL_EXHAUSTED`) 감사 로그를 역추적하고, CUD 약정 대비 물리적 Reservation 확보율과 Future Reservation(FR) 미제출(`DRAFTING`) 상태를 교차 진단하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -119,3 +119,36 @@ sequenceDiagram
 | **NFR-02** | **순수 Python 단일 실행 및 가상 모드 지원** | 외부 복잡한 도구 없이 `python diagnose.py --dry-run` 가상 실행 및 비대화형 CI/CD 실행을 안정적으로 지원한다. |
 | **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며(`sample-project-id` 가명 사용), 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
 | **NFR-04** | **표준 리소스 라벨링 및 기본 리전 규약** | 온디맨드 Reservation 등 리소스 생성 명령어에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gce-reservation-guard`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 포함하고 기본 리전으로 `asia-northeast3`를 준수한다. |
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (스톡아웃 감사 로그 역추적) | **FR-01** (스톡아웃 감사 로그 분석) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`query_stockout_audit_logs`) |
+| **BR-02** (CUD 대조 및 무방비 약정 진단) | **FR-02** (CUD 약정 및 온디맨드 Reservation 대조) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`check_cud_reservation_coverage`) |
+| **BR-03** (Future Reservation 미제출 검출) | **FR-03** (Future Reservation 상태 파싱 및 미제출 탐지) | **NFR-02** (가상 모드 지원) | `diagnose.py` (`audit_future_reservations`) |
+| **BR-04**, **BR-05** (자동 리포트 및 라벨링) | **FR-04** (마크다운 리포트 및 4대 표준 라벨 적용) | **NFR-03**, **NFR-04** | `diagnose.py` (`generate_markdown_report`), `report.md` |
+
+---
+
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+
+- **FR-01 (스톡아웃 감사 로그 분석)**: `jsonPayload.event_subtype="compute.instances.insert"` 및 `protoPayload.status.message:"ZONE_RESOURCE_POOL_EXHAUSTED"` 필터를 통해 최근 실패 이벤트를 추출한다.
+- **FR-02 (CUD 약정 및 온디맨드 Reservation 대조)**: `gcloud compute commitments list` 및 `gcloud compute reservations list` 결과를 파싱하여 CUD vCPU 총량과 Reservation vCPU 총량을 비교하고 커버리지를 계산한다.
+- **FR-03 (Future Reservation 상태 파싱 및 미제출 탐지)**: `gcloud compute future-reservations list` 결과를 분석하여 `status == "DRAFTING"`인 항목에 대해 즉시 실행 가능한 `gcloud compute future-reservations submit` 명령어를 생성한다.
+- **FR-04 (마크다운 리포트 자동 생성)**: 터미널 출력 결과, 무방비 약정 진단, 4대 표준 라벨이 포함된 예약 생성 명령어 및 FR 제출 가이드를 `report.md`로 덮어쓰기한다.
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 폴백 기준 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 진단 대상 GCP 프로젝트 ID | `-p`/`--project` > `.env` > `gcloud config get-value project` > 대화형 선택 |
+| `REGION` | 점검 대상 리전 | `-r`/`--region` > `.env` > `gcloud config get-value compute/region` > `asia-northeast3` |
+| `MACHINE_FAMILIES` | 점검 대상 머신 패밀리 목록(콤마 구분) | `-m`/`--machine-families` > `.env` > 기본값 `n4,n2,g2,a2` |
+| `INSPECT_DAYS` | 스톡아웃 감사 로그 조회 기간(일) | `-d`/`--days` > `.env` > 기본값 `14` |
+
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.

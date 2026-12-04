@@ -14,26 +14,54 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): GCP 조직 정책(Organization Policy) 위반 감사 역추적 및 복구 (org-policy-resolver)
+# 테스트 설계서 (TDD): GCP 조직 정책(Organization Policy) 위반 감사 역추적 및 복구 (org-policy-resolver)
 
-본 문서는 `org-policy-resolver` 도구의 요구 사항 추적성 매핑, CLI 호출 옵션 상세 명세, 환경 변수 계층형 폴백 규격, 기능적 기술 요구 사항(FR) 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 런타임 토폴로지 및 비기능 거버넌스 규약은 [SDD](SDD.md)를 참고한다.
+본 문서는 `org-policy-resolver`의 기능 요구 사항(`FR-01`~`FR-06`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR-* / NFR-* -> TC-*`), 테스트 케이스 상세 명세, 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
-## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+- **검증 범위**: 계층형 환경 설정 및 조회 범위 확정(`FR-01`), 활동 감사 로그 Code 9 역추적 및 제약 조건 ID 추출(`FR-02`), 가상 실행 모드(`FR-03`), `disable-enforce` 복구 명령 및 콘솔 가이드(`FR-04`), `report.md` 절대 경로 저장(`FR-05`), 4대 표준 라벨링(`FR-06`) 및 비기능 규약(`NFR-01`~`NFR-04`).
+- **테스트 레벨**:
+  - **CLI 계약 검증**: `python diagnose.py --help`로 전체 5개 플래그와 기본값 노출을 확인한다.
+  - **결정론적 가상 실행 검증 (`--dry-run`)**: Cloud Logging 호출 없이 모의 위반 3건과 프로젝트 단위 `disable-enforce` 처방 생성을 확인한다.
+  - **실환경 감사 로그 읽기 전용 검증**: `roles/logging.viewer` 권한으로 `status.code=9` 활동 감사 로그를 조회한다.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :--- | :--- |
+| **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **TC-01**, **TC-03** | `diagnose.py` |
+| **FR-02** (활동 감사 로그 Code 9 역추적 및 제약 조건 추출) | **TC-02**, **TC-04** | `diagnose.py`, `report.md` |
+| **FR-03** (가상 실행 스모크 테스트 모드) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **FR-04** (콘솔 가이드 및 `disable-enforce` 복구 명령) | **TC-02**, **TC-04** | `diagnose.py`, `report.md` |
+| **FR-05** (마크다운 리포트 `report.md` 자동 생성) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **FR-06** (4대 필수 표준 라벨링 적용) | **TC-05** | `diagnose.py`, `README.md` |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-04** | `diagnose.py` |
+| **NFR-02** (비대화형 환경 호환성) | **TC-02**, **TC-03** | `diagnose.py` |
+| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-02** | `diagnose.py`, `report.md` |
+| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-02** | `diagnose.py`, `report.md` |
+
+---
+
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+
+| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **NFR-01** (최소 IAM 권한 준수) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-02** (표준화된 자동 진단 체계) | **NFR-02** (비대화형 호환성) | **FR-02** (핵심 지표 및 설정 상태 정밀 진단) | `diagnose.py` (`fetch_violations`, `report_violations`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-02** (비대화형 환경 호환성) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` (`get_mock_violations`) |
-| **BR-04** (실무자 조치 가이드 및 리소스 정리) | **NFR-03** (민감 정보 비식별화) | **FR-04** (직관적 콘솔 조치 가이드) | `diagnose.py` (`report_violations`, `build_markdown_report`) |
-| **BR-02** (자동 진단 및 리포트 영구 보존) | **NFR-04** (리포트 절대 경로 저장) | **FR-05** (마크다운 리포트 자동 생성 및 덮어쓰기) | `diagnose.py` (`save_markdown_report`) |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **NFR-03** (보안 및 거버넌스 규약) | **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
+| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 5개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-d`/`--days`, `-l`/`--limit`)가 누락 없이 출력된다. |
+| **TC-02** | 가상 실행 위반 3건 역추적 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `sample-project-id` 기준 3건의 위반 제약 조건 ID와 `disable-enforce` 복구 명령이 포함된 `report.md`를 생성한다. |
+| **TC-03** | 조회 기간 및 최대 건수 오버라이드 | `python diagnose.py --dry-run -d 14 -l 10` | 지정된 최근 14일, 최대 10건 조회 파라미터가 출력과 `report.md`에 반영된다. |
+| **TC-04** | 실환경 활동 감사 로그 읽기 전용 역추적 | `python diagnose.py -p <ID> -d 7 -l 5` (사전 조건: `roles/logging.viewer`) | 조직 정책을 변경하지 않고 읽기 전용으로 `status.code=9` 위반 이벤트와 처방을 출력한다. |
+| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=org-policy-resolver`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
 
 ---
 
-## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+## 4. 세부 CLI 호출 옵션 명세 (Advanced CLI Options for Testing)
+
+메인 `README.md`에는 3단계 기본 실행(`--dry-run`, `--config`, 인자 없는 실행)만 노출하며, 테스트 및 고급 제어용 세부 CLI 플래그는 본 절에서 일괄 관리한다.
 
 | 옵션 (Flags) | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
@@ -43,7 +71,7 @@ All contents, designs, and code examples are subject to change, modification, or
 | `-d`, `--days` | `int` | `DAYS` 또는 `7` | 조회 대상 최근 기간 일수 (기본값: `7`). |
 | `-l`, `--limit` | `int` | `LIMIT_COUNT` 또는 `5` | 조회 대상 실패 로그 최대 건수 (기본값: `5`). |
 
-### 실전 호출 예시
+### 테스트 및 실전 호출 조합 예시
 
 ```bash
 # 1. 가상 조직 정책 위반 시나리오 3건 시뮬레이션
@@ -58,34 +86,11 @@ python diagnose.py --config && python diagnose.py
 
 ---
 
-## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+## 5. 테스트 환경, 모의 데이터 및 합격 기준 (Exit Criteria)
 
-| 환경 변수 키 | 용도 | 기본값 및 폴백 |
-| :--- | :--- | :--- |
-| `PROJECT_ID` | 감사 로그 조회 대상 Google Cloud 프로젝트 ID | 미지정 시 `gcloud config get-value project` 활성 프로젝트 사용 |
-| `DAYS` | 최근 활동 감사 로그 역추적 기간(일) | `7` |
-| `LIMIT_COUNT` | 반환할 조직 정책 위반 이벤트 최대 건수 | `5` |
-
-### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
-`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (days=7, limit=5)`
-
----
-
-## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
-
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config`, `--days`, `--dry-run`, `--limit`, `--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다. |
-| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | Cloud Logging의 `cloudaudit.googleapis.com/activity`에서 `status.code=9` 이벤트를 조회하고 정규 표현식으로 위반 제약 조건 ID(`constraints/...`)를 추출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준)과 `gcloud resource-manager org-policies disable-enforce` 복구 명령어를 출력한다. |
-| **FR-05** | **BR-02** | **마크다운 진단 리포트 (`report.md`) 자동 생성 및 덮어쓰기** | 진단 실행 시 터미널 출력과 동일한 위반 내역 및 복구 명령어를 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다. |
-| **FR-06** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 조직 정책 예외 대상 리소스 프로비저닝 시 `managed-by=google-cloud-0-to-1`, `scenario=org-policy-resolver`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
-
----
-
-## 5. 산출물 및 검증 기준 (Outputs & Verification)
-
-- **표준 산출물 (`report.md`)**: 스크립트 디렉터리 절대 경로에 위반 주체, 서비스, 실패 액션, 제약 조건 ID 및 프로젝트 단위 `disable-enforce` 복구 명령어를 담은 Markdown 리포트를 덮어쓰기 저장한다.
-- **CLI 도움말 검증**: `python diagnose.py --help` 실행 시 5개 CLI 옵션과 설명이 오류 없이 출력되어야 한다.
-- **가상 실행 스모크 검증**: `python diagnose.py --dry-run` 실행 시 종료 코드 `0`으로 완료되고 `report.md`가 생성되어야 한다.
+- **테스트 환경**: Python 3.11+ 공용 가상 환경, `gcloud` CLI 인증 상태 (`--dry-run` 시 불필요).
+- **모의 데이터**: `--dry-run` 실행 시 3건의 모의 조직 정책 위반 로그와 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
+- **합격 기준 (Exit Criteria)**:
+  - `TC-01`~`TC-03`, `TC-05` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 PII 잔존 0건.
+  - 실환경 검증 환경 가용 시 `TC-04` 읽기 전용 조회 정상 동작 확인.

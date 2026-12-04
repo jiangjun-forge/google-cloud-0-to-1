@@ -14,25 +14,47 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): Gemini API 비용 급증 원인 진단 (`gemini-billing-spike`)
+# 테스트 설계서 (TDD): Gemini API 비용 급증 원인 진단 (`gemini-billing-spike`)
 
-본 문서는 `gemini-billing-spike` 도구의 CLI 인터페이스, 환경 변수 폴백 규격, 기능 요구 사항(FR-01~) 및 산출물 검증 기준을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 4계층 시스템 토폴로지와 시퀀스 다이어그램 및 비기능 거버넌스(NFR-01~)는 [SDD](SDD.md)에서 다룬다.
-
----
-
-## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
-
-| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | `diagnose.py` |
-| **BR-02** (감사 로그 부재 시 무료 지표 기반 역추적) | **NFR-01** (최소 IAM 권한 준수) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | `diagnose.py` |
-| **BR-03** (가상 실행 스모크 테스트 지원) | **NFR-03** (민감 정보 비식별화) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` |
-| **BR-04** (자격 증명 차단 및 예산 알림 조치 가이드) | **NFR-04** (표준 리소스 라벨링) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리) | `diagnose.py`, `report.md` |
-| **BR-05** (표준 리소스 라벨링 적용 의무화) | **NFR-04** (표준 리소스 라벨링) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리) | `README.md`, `diagnose.py` |
+본 문서는 `gemini-billing-spike`의 기능 요구 사항(`FR-01`~`FR-04`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-05`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
-## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
+
+- **CLI 인터페이스 검증**: `--help` 출력 및 `-d`/`--days`, `-p`/`--project` 인자 파싱 정합성을 검증한다.
+- **결정론적 가상 실행 검증 (`--dry-run`)**: 외부 Cloud Monitoring 호출 없이 내장 시뮬레이션 시계열(148,250건)로 자격 증명별 점유율 집계, 이상 징후 판정 및 `report.md` 생성을 1초 이내에 검증한다.
+- **비대화형 호환성 및 비식별화 검증**: 파이프 입력 환경 무정지 실행, 실제 프로젝트 ID 및 API 키 미노출, 4대 표준 라벨 포함을 확인한다.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :--- | :--- |
+| **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **TC-01**, **TC-03** | `--help` 및 커스텀 `-d` 조회 기간 해석 확인 |
+| **FR-02** (자격 증명별 점유율 및 상위 메서드 집계) | **TC-02** | `apikey:` 대 `serviceAccount:` 비율 및 메서드 집계 확인 |
+| **FR-03** (가상 실행 스모크 테스트 모드) | **TC-02** | 1초 내 종료 코드 `0` 반환 및 `report.md` 생성 확인 |
+| **FR-04** (콘솔 조치 가이드 및 4대 표준 라벨) | **TC-04** | 자격 증명/서비스 계정 콘솔 URL 및 4대 라벨 포함 확인 |
+| **NFR-01**~**NFR-04** (최소 IAM, 비대화형, 비식별화, 라벨) | **TC-02**, **TC-04**, **TC-05** | 비파괴 실행, 비대화형 파이프 호환, 가명화 확인 |
+
+---
+
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+
+| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
+| :---: | :--- | :--- | :--- | :--- |
+| **TC-01** | `FR-01` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 4개 CLI 옵션 및 기본값 정상 출력 |
+| **TC-02** | `FR-02`, `FR-03`, `NFR-03` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 1초 내 종료 코드 `0` 반환, 자격 증명별 점유율 및 상위 메서드 출력, `report.md` 생성 |
+| **TC-03** | `FR-01`, `FR-02` | `python diagnose.py --dry-run -d 7` | GCP 인증 불필요 | 지정 조회 기간(`7`일) 파라미터가 헤더 및 리포트에 정상 반영 |
+| **TC-04** | `FR-04`, `NFR-03`, `NFR-04` | `python diagnose.py --dry-run` 후 `report.md` 검사 | **TC-02** 선행 완료 | 4대 표준 라벨 및 콘솔 Bare URL 포함, 실환경 프로젝트 ID, 실제 API 키, PII 0건 확인 |
+| **TC-05** | `NFR-01`, `NFR-02` | `echo "" \| python diagnose.py --dry-run` | 비대화형 표준 입력 | 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 자원 미변경 확인 |
+
+---
+
+## 4. 세부 CLI 호출 옵션 명세 (Advanced CLI Options for Testing)
+
+기본 실행 모드(`--dry-run`, `--config`, 기본 실행) 외의 전체 CLI 호출 옵션은 다음과 같다:
 
 | 옵션 (Flags) | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
@@ -41,47 +63,22 @@ All contents, designs, and code examples are subject to change, modification, or
 | `-p`, `--project` | `str` | 환경 변수 또는 `gcloud` 기본 프로젝트 | 분석 대상 GCP 프로젝트 ID. |
 | `-d`, `--days` | `int` | `90` | Cloud Monitoring 시계열 분석 조회 기간(일 단위). |
 
-### 실전 호출 예시
+### 테스트 조합 호출 예시
 
 ```bash
-# 1. 가상 실행 스모크 테스트
-python diagnose.py --dry-run
-
-# 2. 특정 프로젝트의 최근 7일간 비용 급증 주체 역추적
+# 1. 특정 프로젝트의 최근 7일간 비용 급증 주체 역추적
 python diagnose.py -p my-ai-project -d 7
 
-# 3. 기본 활성 프로젝트의 최근 30일간 호출 점유율 분석
+# 2. 기본 활성 프로젝트의 최근 30일간 호출 점유율 분석
 python diagnose.py --days 30
 ```
 
 ---
 
-## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+## 5. 테스트 환경, 모의 데이터 및 합격 기준 (Exit Criteria)
 
-설정값은 다음 5단계 우선순위로 확정된다:
-`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
-
-| 환경 변수 키 | 용도 | 폴백 기준 |
-| :--- | :--- | :--- |
-| `PROJECT_ID` | 분석 대상 GCP 프로젝트 ID | `-p`/`--project` > `.env` > `gcloud config get-value project` > 대화형 선택 |
-| `LOOKBACK_DAYS` | 시계열 지표 조회 기간(일) | `-d`/`--days` > `.env` > 기본값 `90` |
-
----
-
-## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
-
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config`, `-d`/`--days`, `--dry-run`, `-p`/`--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 조회 기간을 자동 확정한다. |
-| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | `serviceruntime.googleapis.com/api/request_count` 지표를 수집하여 `credential_id` 유형별 호출 점유율(%) 및 상위 호출 메서드(`GenerateContent`, `StreamGenerateContent`)를 집계한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04, BR-05** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 결과 하단에 Google Cloud Console 자격 증명/서비스 계정 조치 URL(Bare URL 표준)과 4대 필수 라벨이 포함된 CLI 복구 명령어를 출력한다. |
-
----
-
-## 5. 산출물 및 검증 기준 (Outputs & Verification)
-
-- **표준 산출물 (`report.md`)**: 실행 시 동일 디렉터리에 `report.md`를 자동 생성 및 덮어쓰기하며, 호출 주체별 점유율 표, 상위 API 메서드 분포, API 키/서비스 계정 격리 가이드를 포함한다.
-- **스모크 테스트 검증**:
-  - `python diagnose.py --help` 실행 시 종료 코드 0과 함께 전체 CLI 옵션이 출력되어야 한다.
-  - `python diagnose.py --dry-run` 실행 시 외부 API 호출 없이 `sample-project-id` 가명으로 `report.md`가 정상 생성되어야 한다.
+- **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 모의 `serviceruntime` 148,250건 시계열 데이터를 사용한다.
+- **합격 기준 (Exit Criteria)**:
+  1. **TC-01**~**TC-05** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  2. `report.md` 내 실환경 프로젝트 ID, 실제 API 키, PII 0건, 4대 표준 라벨 포함 확인.
+  3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.

@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini Enterprise 사용자 채택률 분석 및 유휴 라이선스 회수 진단기 (`gemini-enterprise-analytics-exporter`)
 
-본 문서는 전사 배포된 Gemini Enterprise 라이선스의 부서 및 사용자별 활성도 지표를 추출하여 BigQuery 적재 스키마로 가공하고 미사용 유휴 라이선스 회수 대상을 분석하는 시스템 아키텍처와 비기능 거버넌스 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 세부 CLI 옵션과 구현 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 전사 배포된 Gemini Enterprise 라이선스의 부서 및 사용자별 활성도 지표를 추출하여 BigQuery 적재 스키마로 가공하고 미사용 유휴 라이선스 회수 대상을 분석하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -121,3 +121,39 @@ sequenceDiagram
 | **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
 | **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 실명 이메일을 하드코딩하지 않으며(`sample-project-id`, `example.com` 가명 사용), 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
 | **NFR-04** | **표준 리소스 라벨링 및 기본 리전 규약** | BigQuery 데이터세트 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-analytics-exporter`, `env=sample`, `created-by=customer-engineer`)을 적용하고 기본 배포 리전으로 `asia-northeast3`를 준수한다. |
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-02** (사용자별 활동 지표 및 유휴 라이선스 정밀 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-03** (가상 실행 스모크 테스트 지원) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
+| **BR-04**, **BR-05** (BigQuery DDL, 회수 가이드 및 라벨링) | **FR-04** (콘솔 조치 가이드 및 4대 표준 라벨링) | **NFR-04** (표준 리소스 라벨링) | `diagnose.py`, `report.md` |
+
+---
+
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+
+| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
+| :--- | :--- | :--- | :--- |
+| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 대상 리소스를 자동 확정한다. |
+| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 사용자별 활성 일수, 프롬프트 횟수, 토큰 소비량을 집계하여 활동 등급(`High`, `Moderate`, `Low`, `Dormant`)을 분류하고 미사용 유휴 라이선스 회수 대상과 월간 절감액을 산출한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 부서별 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04, BR-05** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 파티셔닝/클러스터링이 적용된 BigQuery DDL, 4대 표준 라벨이 포함된 `bq mk` 명령어 및 Google Workspace 관리 콘솔 URL(Bare URL 표준)을 출력한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 폴백 기준 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 대상 GCP 프로젝트 ID | `--project` > `.env` > `gcloud config get-value project` > 대화형 선택 |
+| `BQ_DATASET_ID` | BigQuery 적재 데이터세트명 | `--dataset` > `.env` > 기본값 `gemini_analytics` |
+| `BQ_TABLE` | BigQuery 적재 테이블명 | `--table` > `.env` > 기본값 `user_adoption_metrics` |
+| `INACTIVITY_DAYS_THRESHOLD` | 유휴 라이선스 미사용 판정 기준 일수 | `--threshold-days` > `.env` > 기본값 `30` |
+| `SEAT_COST_USD` | 라이선스 1좌석당 월간 단가(USD) | `--seat-cost` > `.env` > 기본값 `30.0` |
+
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.

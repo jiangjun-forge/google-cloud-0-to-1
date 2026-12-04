@@ -14,29 +14,48 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): Gemini Enterprise 노코드 에이전트 벌크 팩토리 (gemini-enterprise-factory-agent)
+# 테스트 설계서 (TDD): Gemini Enterprise 노코드 에이전트 벌크 팩토리 (`gemini-enterprise-factory-agent`)
 
-본 문서는 정적 카탈로그 없이 실시간 BigQuery 사용 로그, 사내 제공 문서 및 API 스펙, 실시간 Google Search Grounding 3대 소스에서 N개의 노코드 에이전트를 일괄 합성하고 배치 등록하는 `gemini-enterprise-factory-agent`의 CLI 옵션, 환경 변수, 기능 구현 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 토폴로지와 시퀀스 및 비기능 거버넌스 규약은 [SDD](SDD.md)에서 다룬다.
-
----
-
-## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
-
-| BRD (BR-*) | SDD (NFR-*) | TDD (FR-*) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (Zero-Catalog 다중 소스 벌크 팩토리) | **NFR-01** (순수 Python 단일 실행) | **FR-01** (`--source`, `--count` 벌크 오케스트레이션) | `diagnose.py` |
-| **BR-02** (실시간 GE App 사용 로그 발굴) | **NFR-02** (양방향 PII 비식별화) | **FR-02** (BigQuery 감사 로그 PII 마스킹 및 Top-N 추출) | `diagnose.py` |
-| **BR-03** (사내 제공 소스 업무 분해) | **NFR-01**, **NFR-03** | **FR-03** (사내 문서, OpenAPI, CSV 청킹 및 분해 합성) | `diagnose.py` |
-| **BR-04** (실시간 웹 검색 즉석 벌크 합성) | **NFR-04** (타임아웃 방어) | **FR-04** (Google Search Grounding 업종별 N개 합성) | `diagnose.py` |
-| **BR-05** (기본 전사 노출 및 선별 비공개/회수) | **NFR-03** (결정론적 가상 실행) | **FR-05** (`ALL_USERS` 기본 등록, `--private`, `--cleanup-batch`) | `diagnose.py`, `report.md` |
-| **BR-06** (표준 지침 규격 자동 삽입) | **NFR-02** (양방향 PII 비식별화) | **FR-06** (5대 골든 룰 및 무학습 서약 주입) | `diagnose.py` |
-| **BR-07** (표준 리소스 라벨링 의무화) | **NFR-05** (4대 표준 리소스 라벨링) | **FR-06** (4대 표준 라벨 및 `batch-id` 주입) | `diagnose.py` |
-| **BR-08** (사전 슬러그/ID 중복 제거 게이트) | **NFR-03** (결정론적 가상 실행) | **FR-07** (`/r/agents` 선조회 및 3계층 슬러그 중복 스킵) | `diagnose.py` |
-| **BR-09** (폐쇄망 및 외부 장애 회복 탄력성) | **NFR-04** (타임아웃 방어) | **FR-04**, **FR-08** (타임아웃 및 결정론적 폴백 시드) | `diagnose.py` |
+본 문서는 `gemini-enterprise-factory-agent`의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
-## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
+
+- **CLI 인터페이스 검증**: `--help` 출력 및 19개 CLI 옵션(`--source`, `--count`, `--topic`, `--input-path`, `--bq-table`, `--private`, `--cleanup-batch` 등) 파싱 정합성을 검증한다.
+- **3대 소스 벌크 합성 가상 실행 검증 (`--dry-run`)**: 외부 API 호출 없이 `logs`, `docs`, `web` 3대 소스별 N개 합성, 사전 슬러그 중복 제거, `ALL_USERS` 기본 노출 및 `--private` 분기를 검증한다.
+- **보안, PII, 라벨링 검증**: 양방향 PII 마스킹, 무학습 서약, 4대 표준 라벨, `sample-project-id` 가명화 및 2.0초 타임아웃 폴백을 확인한다.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :--- | :--- |
+| **FR-01**, **FR-04** (다중 소스 벌크 및 웹 검색 합성) | **TC-02**, **TC-03** | `--source=web --count 5` 벌크 합성 및 슬러그 생성 확인 |
+| **FR-02**, **FR-03** (BigQuery 로그 및 사내 문서 분해) | **TC-04** | `--source=logs`/`docs` PII 마스킹 및 경로 검증 확인 |
+| **FR-05**, **FR-07** (`ALL_USERS`, `--private`, 중복 제거, 회수) | **TC-03**, **TC-05** | 기본 `ALL_USERS` 대 `--private` 및 `--cleanup-batch` 경로 확인 |
+| **FR-06**, **FR-08** (5대 골든 룰, 4대 라벨, 타임아웃 폴백) | **TC-02**, **TC-06** | 무학습 서약, 4대 표준 라벨 및 오프라인 폴백 확인 |
+| **NFR-01**~**NFR-05** (단일 실행, PII, 가상 실행, 타임아웃, 라벨) | **TC-01**, **TC-02**, **TC-06** | 19개 옵션 출력, 가명화, 비대화형 무정지 확인 |
+
+---
+
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+
+| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
+| :---: | :--- | :--- | :--- | :--- |
+| **TC-01** | `NFR-01` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 19개 CLI 옵션 및 기본값 정상 출력 |
+| **TC-02** | `FR-01`, `FR-06`, `NFR-02`, `NFR-03`, `NFR-05` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 종료 코드 `0` 반환, `sample-project-id` 기반 대행 SA 진단, 5대 골든 지침, 4대 라벨 포함 `report.md` 생성 |
+| **TC-03** | `FR-01`, `FR-04`, `FR-05`, `FR-07` | `python diagnose.py --dry-run --source web --topic "사내 구매 발주 및 계약 검토" --count 5` | GCP 인증 불필요 | 3계층 케밥 케이스 슬러그 5건 합성, `ALL_USERS` 기본 노출 및 고유 `batch-id` 부여 확인 |
+| **TC-04** | `FR-02`, `FR-03`, `NFR-02` | `python diagnose.py --dry-run --source docs --input-path ./README.md --count 3 --private` | 로컬 문서 존재 | `--private` 비공개 초안(`PRIVATE`) 플래그 및 로컬 문서 분해 합성 시뮬레이션 통과 |
+| **TC-05** | `FR-05` | `python diagnose.py --dry-run --cleanup-batch bulk-20261204-093000` | GCP 인증 불필요 | 지정 `batch-id` 일괄 회수 시뮬레이션 정상 수행 및 실제 자원 미삭제 확인 |
+| **TC-06** | `FR-08`, `NFR-01`, `NFR-04` | `echo "" \| python diagnose.py --dry-run` | 비대화형 표준 입력 | 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 실환경 프로젝트 ID, PII 0건 확인 |
+
+---
+
+## 4. 세부 CLI 호출 옵션 명세 (Advanced CLI Options for Testing)
+
+기본 실행 모드(`--dry-run`, `--config`, 기본 실행) 외의 전체 CLI 호출 옵션은 다음과 같다:
 
 | 옵션 (Flags) | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
@@ -60,7 +79,7 @@ All contents, designs, and code examples are subject to change, modification, or
 | `--source` | `str` (`logs`, `docs`, `web`) | `None` | Zero-Catalog 벌크 합성 소스 |
 | `--topic` | `str` | `""` | `--source=web`용 업종 또는 업무 도메인 주제 |
 
-### 실전 호출 예시
+### 테스트 조합 호출 예시
 
 ```bash
 # 1. 실시간 웹 검색 기반으로 특정 업무 도메인 에이전트 5개 벌크 합성 및 전사 노출
@@ -69,66 +88,16 @@ python diagnose.py --source web --topic "사내 구매 발주 및 계약 검토"
 # 2. 사내 문서 폴더 기반으로 비공개 초안(PRIVATE) 에이전트 10개 합성
 python diagnose.py --source docs --input-path ./internal_policies --count 10 --private
 
-# 3. BigQuery 감사 로그에서 빈출 업무 패턴 5개 발굴 (특정 프로젝트 지정)
-python diagnose.py --project my-gcp-project --source logs --bq-table my-gcp-project.gemini_logs.audit_data --count 5
-
-# 4. 특정 배치 ID의 에이전트 일괄 회수
+# 3. 특정 배치 ID의 에이전트 일괄 회수
 python diagnose.py --cleanup-batch bulk-20261204-093000
 ```
 
 ---
 
-## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+## 5. 테스트 환경, 모의 데이터 및 합격 기준 (Exit Criteria)
 
-| 환경 변수 키 | 용도 | 기본값 및 폴백 규칙 |
-| :--- | :--- | :--- |
-| `PROJECT_ID` | 대상 Google Cloud 프로젝트 ID | `--project` 미지정 시 `gcloud config get-value project` 자동 감지 |
-| `LOCATION` | Discovery Engine 및 Gemini Enterprise app 리전 | 미지정 시 `global` 적용 |
-| `GE_APP_ID` | Gemini Enterprise App 인스턴스 ID | 미지정 시 Discovery Engine 목록 실시간 탐지 |
-| `DELEGATED_SERVICE_ACCOUNT` | 에이전트 등록 대행 서비스 계정 이메일 | 미지정 시 `ge-agent-factory-sa@<PROJECT_ID>.iam.gserviceaccount.com` 자동 조합 |
-| `BQ_LOG_TABLE` | `--source=logs`용 BigQuery 감사 로그 테이블 경로 | `--bq-table` 미지정 시 참조 |
-
-### 5단계 계층형 폴백 우선순위
-`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
-
----
-
-## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
-
-### FR-01: Zero-Catalog 다중 소스 벌크 오케스트레이션 (`--source`, `--count`)
-- 정적 카탈로그 파일 의존성을 제거하고 `--source`(`logs`, `docs`, `web`) 및 `--count N`(기본값 5, 최대 50) 인자로 N개의 에이전트 명세를 단일 파이프라인에서 일괄 생성한다.
-- 공통 환경 변수(`PROJECT_ID`, `LOCATION=global`, `GE_APP_ID`, `GEMINI_MODEL=gemini-4-hydrogen`)를 계층형 폴백으로 자동 탐지한다.
-
-### FR-02: 실시간 GE App 사용 로그 기반 Top-N 추출 (`--source=logs`)
-- BigQuery 감사 로그 테이블(`BQ_LOG_TABLE` 또는 `cloudaudit_googleapis_com_data_access`)에서 최근 30일 사용자 질의를 조회한다.
-- 주민등록번호, 계좌번호, 휴대전화, 이메일 등 PII를 인라인 마스킹한 뒤 빈출 업무 패턴 Top-N을 군집화하여 에이전트 후보로 변환한다.
-
-### FR-03: 사내 제공 소스 업무 분해 합성 (`--source=docs`)
-- `--input-path`로 전달된 로컬 파일 또는 디렉터리(`*.md`, `*.txt`, `*.json`, `*.yaml`, `*.csv`)를 읽어 독립 업무 단위로 분해하고 N개의 에이전트를 합성한다.
-
-### FR-04: 실시간 웹 검색 기반 업종별 즉석 벌크 합성 (`--source=web`)
-- `--topic`(예: `"국내 이커머스 셀러 지원 및 정산"`)을 입력받아 Gemini Flash (`gemini-4-hydrogen`, `global`)와 Google Search Grounding을 결합해 최신 업계 표준 에이전트 N개를 즉석 생성한다.
-
-### FR-05: 기본 전사 노출(`ALL_USERS`) 및 선별 비공개/회수(`--private`, `--cleanup-batch`)
-- 기본 실행 시 생성된 에이전트를 `/r/agents`에 `ALL_USERS`로 즉시 노출해 요청자가 바로 확인 및 호출할 수 있게 하며(`--private`로 비공개 생성 선택 가능), 고유 `batch-id`(`bulk-YYYYMMDD-HHMMSS`)를 부여한다.
-- 일반 임직원(Zero IAM)이 호출하므로 전용 대행 서비스 계정에는 수퍼 권한 대신 최소 권한(`roles/discoveryengine.editor`)만 부여한다.
-- 관리자 검토 후 불필요한 항목만 `PRIVATE`으로 내리거나 `--cleanup-batch <id>`로 해당 배치 전체를 안전하게 회수한다.
-
-### FR-06: 표준 지침 규격 및 4대 표준 라벨 주입
-- 모든 에이전트 지침에 무학습(No-Training), PII 마스킹, 환각 방지 폴백 원칙을 자동 삽입한다.
-- 리소스 생성 시 `managed-by=google-cloud-0-to-1,scenario=gemini-enterprise-factory-agent,env=sample,created-by=customer-engineer` 4대 표준 라벨을 부여한다.
-
-### FR-07: 사전 슬러그/ID 중복 제거 게이트
-- 벌크 합성 전 `/r/agents` 기등록 슬러그 목록을 선조회하고, 3계층 소문자 케밥 케이스(`^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+$`)가 일치하는 후보는 자동 스킵한다.
-
-### FR-08: 폐쇄망 및 외부 장애 회복 탄력성
-- 외부 네트워크 및 API 호출에 2.0초 소켓 타임아웃을 강제하고, `--dry-run` 또는 오프라인 장애 시 결정론적 모의 합성 시드로 중단 없이 `report.md`를 생성한다.
-
----
-
-## 5. 산출물 및 검증 기준 (Outputs & Verification)
-
-- **표준 리포트 (`report.md`)**: 실행 시 현재 디렉터리에 자동 생성 및 덮어쓰기되며, 활성 환경 요약, 대행 서비스 계정 IAM 점검 결과, 합성된 에이전트 시스템 지침, 추천 질문(Starter Prompts), 슬러그 목록, 배치 회수 명령어를 포함한다.
-- **검증 절차**:
-  - `python diagnose.py --help`: 전체 19개 CLI 플래그와 도움말 출력 정상 확인
-  - `python diagnose.py --dry-run`: 외부 API 호출 없이 종료 코드 0 반환 및 가명(`sample-project-id`) 기반 `report.md` 생성 확인
+- **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 가명 엔진(`sample-ge-app-id`) 및 결정론적 모의 합성 시드를 사용한다.
+- **합격 기준 (Exit Criteria)**:
+  1. **TC-01**~**TC-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  2. `report.md` 내 실환경 프로젝트 ID, PII 0건, 4대 표준 라벨 포함 확인.
+  3. 오프라인/비대화형 환경에서 타임아웃 방어 및 무정지 실행 보장.

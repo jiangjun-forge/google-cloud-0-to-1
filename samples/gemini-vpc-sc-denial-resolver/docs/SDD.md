@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini VPC Service Controls 차단 감사 추적 및 처방 (`gemini-vpc-sc-denial-resolver`)
 
-본 문서는 `gemini-vpc-sc-denial-resolver`의 4계층 시스템 런타임 토폴로지, 종단간 제어 시퀀스, 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md), 상세 CLI 옵션과 구현 명세는 [TDD](TDD.md)를 참조한다.
+본 문서는 `gemini-vpc-sc-denial-resolver`의 4계층 시스템 런타임 토폴로지, 종단간 제어 시퀀스, 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -128,3 +128,40 @@ sequenceDiagram
 ### 거버넌스 및 모델 리전 정책
 - **4대 필수 표준 라벨**: 연관 클라우드 인프라 자원 배포 시 `managed-by=google-cloud-0-to-1`, `scenario=gemini-vpc-sc-denial-resolver`, `env=sample`, `created-by=customer-engineer` 라벨을 주입한다.
 - **기본 모델 및 리전**: 진단 대상 Vertex AI Gemini 기본 모델은 `gemini-4-hydrogen`, 호출 리전은 `global`, 일반 인프라 리전은 `asia-northeast3`을 기준으로 적용한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`fetch_vpc_sc_denials`, `parse_denial_reason`) |
+| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`print_mock_results`, `--dry-run`) |
+| **BR-04** (실무자 조치 가이드 및 리포트 안내) | **FR-04** (직관적 콘솔 조치 가이드 및 리포트 자동 생성) | **NFR-04** (리포트 절대 경로 저장 보장) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (보안 규약 준수) | `README.md`, `diagnose.py` |
+
+---
+
+## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
+
+| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
+| :--- | :--- | :--- | :--- |
+| **FR-01** | **BR-02** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config`, `--days`, `--dry-run`, `--limit`, `--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 조회 범위를 자동 확정한다. |
+| **FR-02** | **BR-01** | **핵심 운영 지표 및 설정 상태 정밀 진단** | Cloud Logging 정책 감사 로그(`cloudaudit.googleapis.com/policy`)에서 거부 UUID, 호출 주체, 대상 서비스, 거부 사유 코드를 추출하여 원인을 판정한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 Cloud Logging API 호출을 우회하고 내장된 모의 거부 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리포트 자동 생성** | 진단 결과 하단에 VPC Service Controls 문제 해결사 콘솔 URL(Bare URL 표준)과 수신 규칙 복구 명령어를 출력하고 복습용 리포트(`report.md`)를 자동 생성 및 갱신한다. |
+| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 연관 클라우드 인프라 자원 배포 시 `managed-by=google-cloud-0-to-1`, `scenario=gemini-vpc-sc-denial-resolver`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 폴백 및 기본값 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 감사 로그 조회 대상 GCP 프로젝트 ID | 미지정 시 `gcloud config get-value project` 자동 감지 |
+| `DAYS` | Cloud Logging 조회 최근 기간 (일) | `7` |
+| `LIMIT_COUNT` | 역추적할 실패 로그 최대 출력 건수 | `5` |
+
+### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)

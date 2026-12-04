@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Google Cloud Well-Architected Framework(WAF) 명세 린터 (`gcp-waf-linter`)
 
-본 문서는 Spec-Driven Development 환경의 프로젝트 마크다운(`*.md`) 명세 문서를 대상으로 Google Cloud Well-Architected Framework(WAF) 7대 아키텍처 차원, 내부 논리 모순 교차 검증 및 가독성을 25개 항목 100점 만점 루브릭으로 정적 채점하는 시스템 아키텍처와 비기능 거버넌스 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 세부 CLI 옵션과 구현 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 Spec-Driven Development 환경의 프로젝트 마크다운(`*.md`) 명세 문서를 대상으로 Google Cloud Well-Architected Framework(WAF) 7대 아키텍처 차원, 내부 논리 모순 교차 검증 및 가독성을 25개 항목 100점 만점 루브릭으로 정적 채점하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -103,3 +103,38 @@ sequenceDiagram
 | **NFR-02** | **비대화형 CI/CD 게이트 호환** | `--dry-run` 및 일반 실행 시 `not sys.stdin.isatty()` 환경에서도 입력 대기 없이 종료하며, `--fail-on-gate` 지정 시 HOLD 판정에서 종료 코드 2를 반환한다. |
 | **NFR-03** | **민감 정보 비식별화** | 내장 모의 문서 및 기본 리포트(`report.md`)에 특정 기업명, 실명, 사내 도메인, 실제 API Key를 포함하지 않고 `sample-project-id` 및 `sample-corp` 가명만 사용한다. |
 | **NFR-04** | **자원 거버넌스, 라벨링 및 최신 표준 감사** | 설계서 내 GCP 리소스 택소노미 검사 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gcp-waf-linter`, `env=sample`, `created-by=customer-engineer`), 기본 리전(`asia-northeast3` / Gemini `global`) 및 최신 모델/SDK 업그레이드 권고를 필수 루브릭으로 점검한다. |
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (요구 사항 추적성 및 내부 논리 모순 검증) | **FR-02** (요구 사항 ID 교차 참조 및 논리 모순 검출) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`evaluate_rubric`, `detect_internal_contradictions`) |
+| **BR-02** (수치 환각 방지 및 가독성 평가) | **FR-03** (`(Proposed)` 태깅 및 장문, 모호어 분석) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`evaluate_rubric`, `analyze_readability`) |
+| **BR-03** (Google Cloud 7대 아키텍처 차원 및 SAIF 채점) | **FR-04** (7대 차원 25개 항목 100점 루브릭 채점) | **NFR-02** (비대화형 CI/CD 게이트 호환) | `diagnose.py` (`evaluate_rubric`) |
+| **BR-04** (Dry-run 및 지정 경로 `*.md` 전수 평가 지원) | **FR-01**, **FR-05** (`*.md` 전수 스캔 및 `--dry-run` 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`collect_markdown_files`, `auto_detect_docs`, `get_mock_bundle`) |
+| **BR-05** (비식별화, 최신 업그레이드 및 라벨링) | **FR-04** (PII/시크릿/최신 스택 감사 및 라벨 안내) | **NFR-04** (자원 거버넌스 및 라벨링 규약) | `diagnose.py` (`detect_gcp_upgrade_recommendations`, `generate_markdown_report`) |
+
+---
+
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+
+| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
+| :--- | :--- | :--- | :--- |
+| **FR-01** | **BR-04** | **계층형 환경 설정 및 디렉터리 하위 `*.md` 전수 스캔** | CLI 인자 > `.env`(`SPEC_PATH`) > `gcloud config` 활성 프로젝트 > 현재 디렉터리 `docs/` 또는 루트 하위 모든 `*.md` 전수 수집(`report.md` 및 숨김 폴더 제외, 파일명 제약 없음) 순으로 입력을 확정한다. |
+| **FR-02** | **BR-01** | **요구 사항 ID 교차 참조 및 내부 논리 모순 검출** | 전체 `*.md` 합본 내에서 정의된 요구 사항 ID(`BR-*`, `REQ-*`, `PRD-*`, `CON-*`, `FR-*`, `NFR-*`)가 2회 이상 교차 참조되는지 검증하고, `Read-Only` 대 직접 DML 충돌, PII 마스킹 대 원문 로깅 충돌, SLA 대 동기 타임아웃 역전을 검출한다. |
+| **FR-03** | **BR-02** | **수치 근거성(`(Proposed)` 태깅) 및 가독성 분석** | 지연 시간(`ms`/`s`), 가용성/정확도(`%`), 비용(`$`/`USD`), 동시성(`RPS`/`QPS`) 수치가 포함된 문장의 근거 표기 누락과 180자 초과 장문 만연체, 헤딩 계층 건너뛰기, 검증 불가 모호어를 탐지한다. |
+| **FR-04** | **BR-03, BR-05** | **7대 아키텍처 차원 및 최신 GCP 버전 업그레이드 감사** | 총 25개 실전 루브릭 항목(항목당 4점 = 100점 만점)을 채점하고 퇴역 AI 모델, 구형 SDK, 레거시 인프라 업그레이드 가이드를 추출한다. |
+| **FR-05** | **BR-04** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 실행 시 의도적 설계 결함이 포함된 `sample-corp` 모의 명세 표본을 평가하여 감점 검출 및 보완 처방 생성이 정상 동작함을 1초 이내에 검증한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 폴백 기준 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 리포트 헤더 참고용 Google Cloud 프로젝트 ID | `-p`/`--project` > `.env` > `gcloud config get-value project` > `sample-project-id` |
+| `SPEC_PATH` | 평가 대상 마크다운 파일 또는 디렉터리 경로 | `--path` > `.env` > 현재 디렉터리 `docs/` 또는 루트 하위 `*.md` 자동 탐지 |
+
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.

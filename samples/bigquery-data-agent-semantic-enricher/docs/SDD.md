@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): BigQuery Data Agent 시맨틱 메타데이터 준비도 진단 및 지능형 보강 도구
 
-본 문서는 `bigquery-data-agent-semantic-enricher`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 아키텍처 설계 원리, 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 호출 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+본 문서는 `bigquery-data-agent-semantic-enricher`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 및 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
 
 ---
 
@@ -137,3 +137,49 @@ sequenceDiagram
 - **4대 필수 라벨 규약**: 데이터셋, 테이블, Knowledge Catalog 데이터 스캔 생성 및 패치 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=bigquery-data-agent-semantic-enricher,env=sample,created-by=customer-engineer`).
 - **기본 모델 및 리전 정책**: 시맨틱 추론용 Gemini 모델은 `gemini-4-hydrogen` (`global` 리전)을 기본값으로 사용하며, BigQuery 및 Knowledge Catalog 인프라는 서울 리전(`asia-northeast3`)을 기본값으로 적용한다.
 - **비식별화 원칙**: 가상 실행 및 보고서 예시에서는 가명 프로젝트(`sample-project-id`)와 샘플 데이터셋(`cymbal_gold`)만을 사용한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (테이블 설명 감사) | **FR-01** (테이블 메타데이터 전수 검사) | **NFR-01** (비파괴적 진단 모델) | `diagnose.py` (`inspect_table_descriptions`) |
+| **BR-02** (컬럼 설명 감사) | **FR-02** (컬럼 커버리지 및 축약어 감사) | **NFR-01** (비파괴적 진단 모델) | `diagnose.py` (`inspect_column_descriptions`) |
+| **BR-03** (프로파일링 검증) | **FR-03** (Knowledge Catalog 프로파일 통계 연동) | **NFR-02** (모의 실행 지원) | `diagnose.py` (`inspect_dataplex_profiles`) |
+| **BR-04** (용어집 공식 감사) | **FR-04** (Knowledge Catalog 비즈니스 용어집 감사) | **NFR-02** (모의 실행 지원) | `diagnose.py` (`inspect_catalog_glossary`) |
+| **BR-05** (준비도 점수화) | **FR-05** (4대 핵심 지표 기반 종합 점수 산출) | **NFR-03** (실행 성능 및 확장성) | `diagnose.py` (`calculate_readiness_score`) |
+| **BR-06** (지능형 보강 계획) | **FR-06** (Gemini 모델 기반 표준 설명 자동 생성) | **NFR-03** (실행 성능 및 확장성) | `diagnose.py` (`enrich_metadata_with_gemini`) |
+| **BR-07** (용어집 템플릿화) | **FR-07** (Knowledge Catalog 용어집 YAML 자동 생성) | **NFR-03** (실행 성능 및 확장성) | `diagnose.py` (`generate_glossary_yaml`) |
+| **BR-08** (스키마 패치 반영) | **FR-08** (BigQuery 테이블 스키마 원자적 패치) | **NFR-01** (데이터 손상 없는 패치) | `diagnose.py` (`apply_schema_updates`, `--apply`) |
+| **BR-09** (가상 모의 실행) | **FR-09** (결정론적 샘플 기반 스모크 테스트) | **NFR-02** (안전한 무영향 실행) | `diagnose.py` (`run_mock_diagnosis`, `--dry-run`) |
+| **BR-10** (자원 거버넌스 라벨링) | **FR-10** (사내 4대 필수 라벨링 적용) | **NFR-04** (거버넌스 준수) | `README.md`, `diagnose.py` |
+
+---
+
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+
+- **FR-01 (테이블 설명 감사, 30%)**: `(설명이 존재하는 테이블 수 / 전체 테이블 수) * 30.0`. 10자 이상의 구체적 업무 목적 및 AI 라우팅 가이드 기재 여부를 점검한다.
+- **FR-02 (컬럼 설명 감사, 30%)**: `(설명이 존재하는 컬럼 수 / 전체 컬럼 수) * 30.0`. 축약어 컬럼(`amt`, `discount` 등)의 의미, 유효 범위, 계산 방식 기재 여부를 점검한다.
+- **FR-03 (데이터 프로파일 통계, 20%)**: `(프로파일 통계가 수집된 테이블 수 / 전체 테이블 수) * 20.0`. Knowledge Catalog Data Profile 스캔의 카디널리티, 최솟값/최댓값, Null 비율 수집 여부를 확인한다.
+- **FR-04 (비즈니스 용어집 공식, 20%)**: `(용어집 공식이 바인딩된 테이블 수 / 전체 테이블 수) * 20.0`. Knowledge Catalog 비즈니스 수식(`Formula`) 연동 여부를 확인한다.
+- **FR-05 (종합 준비도 점수 산출)**: 4대 지표를 합산하여 `PASS`(80점 이상), `WARN`(60~79점), `FAIL`(60점 미만) 등급을 판정한다.
+- **FR-06 (Gemini 시맨틱 보강기)**: `gemini-4-hydrogen`(`global` 리전)을 호출해 누락 설명과 제약조건을 자동 생성하며, 호출 실패 시 컬럼 명명 규칙 휴리스틱으로 폴백한다.
+- **FR-07 (용어집 매니페스트 생성)**: Knowledge Catalog에 즉시 반영 가능한 `dataplex_glossary_terms.yaml`을 생성한다.
+- **FR-08 (원자적 스키마 패치)**: `--apply` 지정 시 `client.update_table(table, ["description", "schema"])`로 안전하게 반영한다.
+- **FR-09 (결정론적 가상 실행)**: `--dry-run` 시 4개 모의 테이블로 진단 및 보강을 완주한다.
+- **FR-10 (4대 표준 라벨링)**: 리소스 패치 및 생성 가이드에 4대 표준 라벨을 주입한다.
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 미지정 시 폴백 동작 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 대상 GCP 프로젝트 ID | `gcloud config get-value project` 자동 감지 (가상 실행 시 `sample-project-id`) |
+| `BQ_DATASET_ID` | 진단 및 보강 대상 BigQuery 데이터셋 ID | 프로젝트 내 데이터셋 자동 감지 또는 대화형 선택 (가상 실행 시 `cymbal_gold`) |
+| `LOCATION` | BigQuery 및 Knowledge Catalog 리전 | 기본값 `asia-northeast3` 적용 |
+| `GEMINI_MODEL` | 시맨틱 설명 생성용 Gemini 모델 ID | 기본값 `gemini-4-hydrogen` 적용 (`global` 리전 호출) |
+| `AUTO_APPLY` | 스키마 패치 자동 반영 여부 | 기본값 `false` (비파괴 읽기 전용 유지) |
+
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.

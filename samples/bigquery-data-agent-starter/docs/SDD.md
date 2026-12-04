@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): BigQuery Conversational Analytics Data Agent 45분 완성 스타터 키트
 
-본 문서는 `bigquery-data-agent-starter`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 아키텍처 설계 원리, 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 호출 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+본 문서는 `bigquery-data-agent-starter`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 및 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
 
 ---
 
@@ -137,3 +137,51 @@ sequenceDiagram
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: BigQuery 데이터셋, 테이블, 뷰 및 GDA 리소스 생성 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=bigquery-data-agent-starter,env=sample,created-by=customer-engineer`).
 - **기본 리전 정책**: BigQuery 데이터셋 및 스몰셋 인프라는 서울 리전(`asia-northeast3`)을 기본값으로 적용하고, GDA `dataAgents` 런타임 호출 리전은 `global`을 기본값으로 고정한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (스몰셋 데이터셋 자동 구성) | **FR-01**, **FR-02** (설정 탐색 및 BigQuery DDL/DML 구축) | **NFR-01**, **NFR-03** | `diagnose.py` (`resolve_config`, `setup_smallset_demo`) |
+| **BR-02** (시맨틱 골드 뷰 생성) | **FR-02** (표준 비즈니스 수식 내장 뷰 생성) | **NFR-02** (PII 배제 가명) | `diagnose.py` (`setup_smallset_demo`) |
+| **BR-03** (GDA dataAgents 자동 프로비저닝) | **FR-03** (GDA dataAgents REST API 호출) | **NFR-03** (코드 독립성) | `diagnose.py` (`create_gda_data_agent`, `--deploy-agent`) |
+| **BR-04** (A2A Agent Card 표준 규격 도출) | **FR-04** (A2A 표준 메타데이터 매니페스트 합성) | **NFR-03** (코드 독립성) | `diagnose.py` (`build_a2a_agent_card`) |
+| **BR-05** (Gemini Enterprise app 직결 연동) | **FR-05** (Discovery Engine 사내 갤러리 등록) | **NFR-03** (코드 독립성) | `diagnose.py` (`register_agent_to_ge_app_api`, `--register-ge-app`) |
+| **BR-06** (콘솔 UI 수동 등록 보조 가이드) | **FR-06** (System Instructions 가이드 출력) | **NFR-01** (모의 실행 지원) | `diagnose.py` (`export_data_agent_config`) |
+| **BR-07**, **BR-08** (올인원 배포 및 골든 프롬프트) | **FR-07** (워크숍 타임라인 및 골든 프롬프트 3선 출력) | **NFR-01**, **NFR-02** | `diagnose.py` (`print_workshop_guide_and_prompts`, `--all`) |
+| **BR-09** (원클릭 리소스 정리) | **FR-08** (실습 자원 일괄 삭제) | **NFR-04** (FinOps 추적성) | `diagnose.py` (`teardown_demo_environment`, `--teardown`) |
+| **BR-10** (자원 거버넌스 라벨링) | **FR-09** (사내 4대 필수 라벨링 주입) | **NFR-04** (FinOps 추적성) | `diagnose.py` (`inject_mandatory_labels`), `README.md` |
+
+---
+
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+
+| 요구 사항 ID | 구현 모듈 | 상세 기술 설계 명세 |
+| :--- | :--- | :--- |
+| **FR-01** | `resolve_config` | CLI 인자, `.env`, `gcloud config get-value project`, `gcloud projects describe`를 순차 탐색하고 설정을 확정한다. |
+| **FR-02** | `setup_smallset_demo` | `cymbal_gold` 데이터셋 내에 4개 테이블 DDL, 샘플 데이터 `INSERT INTO`, `v_cymbal_retail_semantic` 뷰 SQL을 BigQuery API로 실행한다. |
+| **FR-03** | `create_gda_data_agent` | GDA REST API(`geminidataanalytics.googleapis.com/v1beta`)를 호출하여 `stagingContext` 및 `publishedContext`에 시스템 지침, 테이블 참조, 검증된 쿼리 3쌍을 주입하고 LRO를 대기한다. |
+| **FR-04** | `build_a2a_agent_card` | A2UI, `starter_prompts`, `full_history_when_stateless` 확장을 포함하는 A2A Agent Card 표준 규격을 빌드하고 `a2a_agent_card.json`으로 저장한다. |
+| **FR-05** | `register_agent_to_ge_app_api` | Discovery Engine REST API(`discoveryengine.googleapis.com/v1alpha`)를 호출하여 GE App 엔진에 A2A 에이전트를 직결 등록하고, 실패 시 콘솔 UI 수동 등록 가이드를 제공한다. |
+| **FR-06** | `export_data_agent_config` | 콘솔 UI 수동 생성을 위한 System Instructions와 Verified Queries를 출력한다. |
+| **FR-07** | `print_workshop_guide_and_prompts` | 45분 워크숍 타임라인과 골든 프롬프트 3선의 자연어 질문, 기대 SQL, 샘플 응답 행을 출력한다. |
+| **FR-08** | `teardown_demo_environment` | `--teardown` 실행 시 BigQuery 데이터셋과 GDA Data Agent 리소스를 안전하게 삭제한다. |
+| **FR-09** | `inject_mandatory_labels` | 데이터셋, 테이블, 뷰, GDA 리소스 생성 시 4대 표준 라벨을 누락 없이 주입한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 미지정 시 폴백 동작 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 대상 Google Cloud 프로젝트 ID | `gcloud config get-value project` 자동 감지 (가상 실행 시 `sample-project-id`) |
+| `PROJECT_NUMBER` | Google Cloud 프로젝트 번호 | `gcloud projects describe` 자동 조회 (가상 실행 시 `123456789012`) |
+| `BQ_DATASET_ID` | 스몰셋 BigQuery 데이터셋 ID | 기본값 `cymbal_gold` 적용 |
+| `LOCATION` | BigQuery 데이터셋 배포 리전 | 기본값 `asia-northeast3` 적용 |
+| `GDA_LOCATION` | GDA `dataAgents` API 호출 리전 | 기본값 `global` 적용 |
+| `DATA_AGENT_NAME` | 생성할 BigQuery Data Agent 이름 | 기본값 `cymbal-retail-data-agent` 적용 |
+| `GE_APP_ID` | 직결 연동할 Gemini Enterprise app ID | 미지정 시 Standalone(BigQuery Studio) 전용 모드로 동작 |
+
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.

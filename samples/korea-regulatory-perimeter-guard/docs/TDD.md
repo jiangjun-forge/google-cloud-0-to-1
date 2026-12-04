@@ -14,30 +14,52 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): 혁신 금융 서비스 규제 준수 보안 경계 진단 가이드 (korea-regulatory-perimeter-guard)
+# 테스트 설계서 (TDD): 혁신 금융 서비스 규제 준수 보안 경계 진단 가이드 (korea-regulatory-perimeter-guard)
 
-본 문서는 `korea-regulatory-perimeter-guard` 도구의 요구 사항 추적성 매핑, CLI 호출 옵션 상세 명세, 환경 변수 계층형 폴백 규격, 9대 금융 규제 기술 통제 구현 명세(FR) 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 런타임 토폴로지 및 비기능 거버넌스 규약은 [SDD](SDD.md)를 참고한다.
+본 문서는 `korea-regulatory-perimeter-guard`의 기능 요구 사항(`FR-01`~`FR-10`)과 비기능 요구 사항(`NFR-01`~`NFR-05`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR-* / NFR-* -> TC-*`), 테스트 케이스 상세 명세, 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
-## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+- **검증 범위**: 9대 금융 규제 기술 통제(`FR-01`~`FR-09`: VPC-SC, 웹 검색 격리, 5년 Bucket Lock, CMEK, Audit Logs, Model Armor, SDP, SA 키 차단, TLS 1.2+), 4대 표준 라벨링(`FR-10`) 및 비기능 규약(`NFR-01`~`NFR-05`).
+- **테스트 레벨**:
+  - **CLI 계약 검증**: `python diagnose.py --help`로 전체 7개 플래그와 기본값 노출을 확인한다.
+  - **결정론적 가상 실행 검증 (`--dry-run`)**: 외부 GCP 호출 없이 9대 금융 규제 판정 표와 `gcloud` 복구 명령어가 담긴 `report.md` 생성을 확인한다.
+  - **CI/CD 게이트 종료 코드 검증 (`--fail-on-violation`)**: 미달(`FAIL`) 항목 존재 시 종료 코드 `1` 반환 동작을 확인한다.
+  - **실환경 비파괴 감사 검증**: 읽기 전용 IAM 권한으로 9대 규제 통제를 실측 점검한다.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :--- | :--- |
+| **FR-01**, **FR-02** (VPC-SC 및 웹 검색 Grounding 격리) | **TC-02**, **TC-04** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-03**, **FR-04** (5년 Bucket Lock 및 서울 CMEK) | **TC-02**, **TC-04** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-05**, **FR-06**, **FR-07** (Audit Logs, Model Armor, SDP) | **TC-02**, **TC-04** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-08**, **FR-09** (SA 키 차단 및 TLS 1.2+ SSL 정책) | **TC-02**, **TC-03**, **TC-04** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-10** (4대 필수 표준 라벨링 적용) | **TC-05** | `diagnose.py`, `README.md` |
+| **NFR-01**, **NFR-03** (비파괴성 및 경량 성능) | **TC-04** | `diagnose.py` (`run_gcloud_json`) |
+| **NFR-02**, **NFR-04**, **NFR-05** (가상 실행, 비식별화, 절대 경로 저장) | **TC-01**, **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+
+---
+
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+
+| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (논리적 망 분리) | **NFR-01** (비파괴성 및 안전성) | **FR-01** (VPC-SC 보안 경계 내 Vertex AI 보호) | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **BR-02** (외부망 격리) | **NFR-01** (비파괴성 및 안전성) | **FR-02** (VPC-SC 내부 실시간 웹 검색 격리) | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **BR-03** (전자기록 보존) | **NFR-03** (실행 성능) | **FR-03** (Cloud Storage 5년 Bucket Lock 및 보존) | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **BR-04** (데이터 암호화) | **NFR-03** (실행 성능) | **FR-04** (고객 관리 암호화 키 CMEK 전면 적용) | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **BR-05** (감사 추적) | **NFR-01** (비파괴 스캔) | **FR-05** (데이터 접근 감사 로그 `DATA_READ`/`DATA_WRITE`) | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **BR-06** (AI 모델 안전성) | **NFR-02** (고가용성 및 복원력) | **FR-06** (Model Armor 실시간 프롬프트 인젝션 방어) | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **BR-07** (개인 신용 정보 보호) | **NFR-04** (민감 정보 비식별화) | **FR-07** (SDP 개인 신용 정보 가명 처리 템플릿) | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **BR-08** (자격 증명 유출 차단) | **NFR-01** (안전성 보장) | **FR-08** (서비스 계정 키 발급 차단 및 WIF 강제) | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **BR-09** (전송 구간 암호화) | **NFR-02** (보안 통제) | **FR-09** (전송 구간 고강도 암호화 TLS 1.2+ 강제) | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **BR-10** (사내 거버넌스 4대 필수 라벨링) | **NFR-04**, **NFR-05** (거버넌스 및 절대 경로 저장) | **FR-10** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py`, `report.md` |
+| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 7개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--audit-bucket`, `--fail-on-violation`, `--kms-key`, `-l`/`--location`)가 누락 없이 출력된다. |
+| **TC-02** | 가상 실행 9대 규제 진단 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 9대 규제 `[PASS]`/`[WARN]`/`[FAIL]` 표와 복구 CLI가 포함된 `report.md`를 생성한다. |
+| **TC-03** | CI/CD 위반 차단 게이트 종료 코드 검증 | `python diagnose.py --dry-run --fail-on-violation` | 모의 결과 내 `[FAIL]` 항목 감지에 따라 종료 코드 `1`을 반환한다. |
+| **TC-04** | 실환경 9대 금융 규제 비파괴 감사 | `python diagnose.py -p <ID> -l asia-northeast3 --audit-bucket <BUCKET>` (사전 조건: 읽기 전용 IAM 역할) | 리소스를 변조하지 않고 9대 항목을 실측 감사하며, 개별 API 권한 부족 시 중단 없이 폴백 판정을 완료한다. |
+| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=korea-regulatory-perimeter-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
 
 ---
 
-## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+## 4. 세부 CLI 호출 옵션 명세 (Advanced CLI Options for Testing)
+
+메인 `README.md`에는 3단계 기본 실행(`--dry-run`, `--config`, 인자 없는 실행)만 노출하며, 테스트 및 고급 제어용 세부 CLI 플래그는 본 절에서 일괄 관리한다.
 
 | 옵션 (Flags) | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
@@ -49,7 +71,7 @@ All contents, designs, and code examples are subject to change, modification, or
 | `--kms-key` | `str` | `KMS_KEY_NAME` 또는 자동 탐지 | 검증 대상 고객 관리 암호화 키(CMEK) 리소스 경로. |
 | `-l`, `--location` | `str` | `LOCATION` 또는 `asia-northeast3` | 검사 대상 인프라 리전 (기본값: `asia-northeast3`). |
 
-### 실전 호출 예시
+### 테스트 및 실전 호출 조합 예시
 
 ```bash
 # 1. 가상 모의 데이터로 9대 금융 규제 보안 경계 진단 시뮬레이션
@@ -64,44 +86,11 @@ python diagnose.py -p my-fsi-project --fail-on-violation
 
 ---
 
-## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+## 5. 테스트 환경, 모의 데이터 및 합격 기준 (Exit Criteria)
 
-| 환경 변수 키 | 용도 | 기본값 및 폴백 |
-| :--- | :--- | :--- |
-| `PROJECT_ID` | 진단 대상 Google Cloud 프로젝트 ID | 미지정 시 `gcloud config get-value project` 활성 프로젝트 사용 |
-| `LOCATION` | 금융 보안 경계 및 암호화 키 점검 리전 | `asia-northeast3` |
-| `AUDIT_BUCKET_NAME` | 5년 불변 보존(Bucket Lock) 점검 대상 버킷 이름 | 미지정 시 프로젝트 내 버킷 자동 탐지 또는 대화형 선택 |
-| `KMS_KEY_NAME` | CMEK 바인딩 검증용 Cloud KMS 키 리소스 경로 | 미지정 시 대상 리전 키링 내 활성 키 자동 탐지 |
-
-### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
-`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (asia-northeast3)`
-
----
-
-## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
-
-| 요구 사항 ID | 점검 명칭 | 실행 명령어 | 판정 알고리즘 (Evaluation Logic) |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | VPC-SC 보안 경계 | `gcloud access-context-manager perimeters list --format=json` | 프로젝트가 포함된 서비스 경계의 `restrictedServices`에 `aiplatform.googleapis.com`이 포함되어 있으면 `PASS`, 아니면 `FAIL`. |
-| **FR-02** | 웹 검색 Grounding 격리 | 아키텍처 정적 분석 | VPC-SC 내부에서 외부 검색 도구 호출 시 Egress 차단 위험을 경고하고 DMZ 프로젝트 분리 구조를 `WARN`으로 권고. |
-| **FR-03** | Cloud Storage 5년 보존 | `gcloud storage buckets describe gs://<BUCKET> --format=json` | `retention_policy.retention_period >= 157680000` (5년) 및 `is_locked == true`이면 `PASS`, 잠금 미설정 시 `WARN`, 미달 시 `FAIL`. |
-| **FR-04** | 고객 관리 암호화 키 | `gcloud storage buckets describe gs://<BUCKET> --format=json` | `encryption.default_kms_key_name`이 활성 Cloud KMS 키와 일치하면 `PASS`, Google 기본 키면 `FAIL`. |
-| **FR-05** | 데이터 접근 감사 로그 | `gcloud projects get-iam-policy <PROJECT> --format=json` | `auditConfigs` 내 `allServices` 또는 `aiplatform.googleapis.com`에 `DATA_READ`와 `DATA_WRITE`가 모두 포함되면 `PASS`, 아니면 `FAIL`. |
-| **FR-06** | Model Armor 가드레일 | `gcloud beta model-armor templates list --location=<LOC> --format=json` | 대상 리전에 활성화된 Model Armor 템플릿이 1개 이상 존재하면 `PASS`, 없으면 `FAIL`. |
-| **FR-07** | SDP 가명 처리 템플릿 | `gcloud dlp inspect-templates list --location=<LOC> --format=json` | 대상 리전에 Sensitive Data Protection 검사 템플릿이 존재하면 `PASS`, 없으면 `WARN`. |
-| **FR-08** | 서비스 계정 키 발급 차단 | `gcloud resource-manager org-policies describe constraints/iam.disableServiceAccountKeyCreation --project=<PROJECT> --format=json` | 정책 규칙의 `spec.rules`에 `enforce: true`가 설정되어 있으면 `PASS`, 아니면 `FAIL`. |
-| **FR-09** | 전송 구간 TLS 1.2+ 암호화 | `gcloud compute ssl-policies list --project=<PROJECT> --format=json` | `minTlsVersion`이 `TLS_1_2` 또는 `TLS_1_3`인 커스텀 SSL 정책이 식별되면 `PASS`, 없으면 `WARN`. |
-| **FR-10** | 사내 거버넌스 4대 필수 라벨링 | 리소스 생성 및 점검 시 4대 표준 라벨 주입 검증 | 혁신 금융 서비스 통제 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=korea-regulatory-perimeter-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
-
-### 핵심 컴포넌트 구성
-- `parse_args`: 7개 CLI 인자 및 환경 변수 계층형 파싱.
-- `run_gcloud_json`: `subprocess.run(..., capture_output=True, text=True, check=True)` 기반 Fail-Safe JSON 파서.
-- `print_report`: 9대 항목 `[PASS]`/`[WARN]`/`[FAIL]` 분류, `report.md` 덮어쓰기 저장 및 `--fail-on-violation` 종료 코드 제어.
-
----
-
-## 5. 산출물 및 검증 기준 (Outputs & Verification)
-
-- **표준 산출물 (`report.md`)**: 스크립트 디렉터리 절대 경로에 9대 금융 규제 항목별 판정 결과, 법적 근거 및 `gcloud` 복구 명령어를 포함한 Markdown 리포트를 덮어쓰기 저장한다.
-- **CLI 도움말 검증**: `python diagnose.py --help` 실행 시 7개 CLI 옵션과 설명이 오류 없이 출력되어야 한다.
-- **가상 실행 스모크 검증**: `python diagnose.py --dry-run` 실행 시 정상 완료되고 `report.md`가 생성되어야 한다.
+- **테스트 환경**: Python 3.11+ 공용 가상 환경, `gcloud` CLI 인증 상태 (`--dry-run` 시 불필요).
+- **모의 데이터**: `--dry-run` 실행 시 결정론적 모의 규제 데이터와 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
+- **합격 기준 (Exit Criteria)**:
+  - `TC-01`~`TC-03`, `TC-05` 전 항목 100% 통과 (`TC-03`은 기대 종료 코드 `1`).
+  - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 PII 잔존 0건.
+  - 실환경 검증 환경 가용 시 `TC-04` 비파괴 9대 규제 감사 정상 동작 확인.

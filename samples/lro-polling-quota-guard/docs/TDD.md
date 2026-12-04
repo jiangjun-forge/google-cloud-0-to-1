@@ -14,25 +14,52 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): Google Cloud LRO 비동기 작업 폴링 쿼터 고갈 및 429 장애 진단 도구 (lro-polling-quota-guard)
+# 테스트 설계서 (TDD): Google Cloud LRO 비동기 작업 폴링 쿼터 고갈 및 429 장애 진단 도구 (lro-polling-quota-guard)
 
-본 문서는 `lro-polling-quota-guard` 도구의 요구 사항 추적성 매핑, CLI 호출 옵션 상세 명세, 환경 변수 계층형 폴백 규격, 기능적 기술 요구 사항(FR) 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 런타임 토폴로지 및 비기능 거버넌스 규약은 [SDD](SDD.md)를 참고한다.
+본 문서는 `lro-polling-quota-guard`의 기능 요구 사항(`FR-01`~`FR-05`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR-* / NFR-* -> TC-*`), 테스트 케이스 상세 명세, 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
-## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-| BRD (`BR-*`) | SDD (`NFR-*`) | TDD (`FR-*`) | 구현 파일 및 모듈 |
+- **검증 범위**: 동시성 기반 LRO 폴링 트래픽 모델링(`FR-01`), 주 요청 대 `operation_requests` RCA 매트릭스(`FR-02`), `google.api_core.polling` 커스텀 코드 스니펫 생성(`FR-03`), `report.md` 절대 경로 저장(`FR-04`), 4대 표준 라벨링(`FR-05`) 및 비기능 규약(`NFR-01`~`NFR-04`).
+- **테스트 레벨**:
+  - **CLI 계약 검증**: `python diagnose.py --help`로 전체 6개 플래그와 서비스 선택지(`speech-to-text`, `document-ai`, `video-intelligence`, `translation`) 노출을 확인한다.
+  - **결정론적 가상 실행 검증 (`--dry-run`)**: 외부 API 호출 없이 기본/최적화 폴링 RPM 대조표와 위험 등급(`SAFE`/`WARNING_RISK`/`CRITICAL_RISK`) 산출을 확인한다.
+  - **서비스 및 동시성 분기 검증**: `-s`, `-c`, `-l` 오버라이드에 따른 임계치 등급 전환을 검증한다.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :--- | :--- |
+| **FR-01** (동시성 기반 LRO 폴링 트래픽 모델링) | **TC-02**, **TC-03** | `diagnose.py` (`simulate_lro_polling_load`) |
+| **FR-02** (진단 리포트 및 RCA 출력) | **TC-02**, **TC-03** | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
+| **FR-03** (SDK 커스텀 Polling 코드 스니펫 생성) | **TC-02** | `diagnose.py` (`render_rca_and_prescription`) |
+| **FR-04** (마크다운 리포트 `report.md` 자동 생성) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **FR-05** (4대 필수 표준 라벨링 적용) | **TC-04** | `diagnose.py`, `README.md` |
+| **NFR-01** (크로스 플랫폼 순수 Python 실행) | **TC-01**, **TC-02** | `diagnose.py` |
+| **NFR-02** (가상 실행 모드 `--dry-run`) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **NFR-03** (자동 탐지 우선) | **TC-03** | `diagnose.py` |
+| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-02** | `diagnose.py`, `report.md` |
+
+---
+
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+
+| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (다중 LRO 서비스 백그라운드 폴링 모델링) | **NFR-02** (가상 실행 모드) | **FR-01** (동시성 기반 LRO 폴링 트래픽 모델링) | `diagnose.py` (`simulate_lro_polling_load`) |
-| **BR-02** (대시보드 지표 착시 규명 및 RCA) | **NFR-01** (크로스 플랫폼 실행) | **FR-02** (진단 리포트 및 RCA 출력) | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
-| **BR-03** (클라이언트 SDK 즉각 조치 처방) | **NFR-01** (크로스 플랫폼 실행) | **FR-03** (SDK 커스텀 Polling 코드 스니펫 자동 생성) | `diagnose.py` (`render_rca_and_prescription`) |
-| **BR-04** (엔터프라이즈 비동기 큐 분리 가이드) | **NFR-04** (리포트 절대 경로 저장) | **FR-04** (마크다운 진단 리포트 자동 생성) | `diagnose.py` (`build_markdown_report`, `save_markdown_report`) |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **NFR-03** (자동 탐지 우선) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
+| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-c`/`--concurrency`, `-l`/`--location`, `-s`/`--service`)와 기본값이 누락 없이 출력된다. |
+| **TC-02** | 가상 실행 LRO 폴링 모델링 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 주 요청 vs `operation_requests` RPM 대조표와 커스텀 폴링 코드가 포함된 `report.md`를 생성한다. |
+| **TC-03** | 서비스 유형 및 동시성 임계치 분기 검증 | `python diagnose.py --dry-run -s document-ai -l us-central1 -c 20` | `document-ai` 및 동시성 20 기준 기본 폴링(340 RPM)과 최적화 폴링(50 RPM) 수치 및 `CRITICAL_RISK` 판정이 정확히 반영된다. |
+| **TC-04** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=lro-polling-quota-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
 
 ---
 
-## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+## 4. 세부 CLI 호출 옵션 명세 (Advanced CLI Options for Testing)
+
+메인 `README.md`에는 3단계 기본 실행(`--dry-run`, `--config`, 인자 없는 실행)만 노출하며, 테스트 및 고급 제어용 세부 CLI 플래그는 본 절에서 일괄 관리한다.
 
 | 옵션 (Flags) | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
@@ -43,7 +70,7 @@ All contents, designs, and code examples are subject to change, modification, or
 | `-l`, `--location` | `str` | `LOCATION` 또는 `us-central1` | API 리전 위치 (`us-central1` 또는 `asia-northeast3`). |
 | `-s`, `--service` | `str` (`choices`) | `SERVICE_TYPE` 또는 `speech-to-text` | 진단 대상 비동기 LRO 서비스 (`speech-to-text`, `document-ai`, `video-intelligence`, `translation`). |
 
-### 실전 호출 예시
+### 테스트 및 실전 호출 조합 예시
 
 ```bash
 # 1. 가상 시나리오로 Speech-to-Text V2 LRO 폴링 쿼터 고갈 시뮬레이션
@@ -58,34 +85,10 @@ python diagnose.py -p my-prod-project -s translation -l asia-northeast3 -c 15
 
 ---
 
-## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+## 5. 테스트 환경, 모의 데이터 및 합격 기준 (Exit Criteria)
 
-| 환경 변수 키 | 용도 | 기본값 및 폴백 |
-| :--- | :--- | :--- |
-| `PROJECT_ID` | 진단 대상 Google Cloud 프로젝트 ID | 미지정 시 `gcloud config get-value project` 활성 프로젝트 사용 |
-| `SERVICE_TYPE` | 점검 대상 비동기 LRO 서비스 유형 | `speech-to-text` |
-| `LOCATION` | API 리전 위치 | `gcloud config get-value compute/region` 또는 `us-central1` |
-| `CONCURRENCY` | 동시 실행 비동기 배치 작업 수 | `12` |
-
-### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
-`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값`
-
----
-
-## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
-
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **동시성 기반 LRO 폴링 트래픽 모델링** | 동시 작업 수 $N$에 대해 기본 SDK 폴링 호출량 $R_{default} = N \times 17 \text{ RPM}$ 및 최적화 폴링 호출량 $R_{opt} = N \times 2.5 \text{ RPM}$을 계산하고, 서비스별 할당량 대비 소진율에 따라 `CRITICAL_RISK`(100% 이상), `WARNING_RISK`(70% 이상), `SAFE`로 판정한다. |
-| **FR-02** | **BR-02** | **진단 리포트 및 RCA 출력** | 주 작업 요청 쿼터 토큰과 `operation_requests` 쿼터 토큰을 구분한 매트릭스 표 및 429 오류 근본 원인 분석(RCA) 텍스트를 출력한다. |
-| **FR-03** | **BR-03** | **SDK 커스텀 Polling 코드 스니펫 자동 생성** | `google.api_core.polling.DEFAULT_POLLING.with_delay(initial=15.0, maximum=30.0, multiplier=1.5)` 적용 코드 및 `GetOperationRequest` 비동기 큐 분리 스니펫을 출력한다. |
-| **FR-04** | **BR-04** | **마크다운 진단 리포트 (`report.md`) 자동 생성** | 진단 실행 시 터미널 출력과 동일한 평가 지표 및 코드 처방전을 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 비동기 LRO 파이프라인 연계 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=lro-polling-quota-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
-
----
-
-## 5. 산출물 및 검증 기준 (Outputs & Verification)
-
-- **표준 산출물 (`report.md`)**: 스크립트 디렉터리 절대 경로에 주 요청 RPM 대 `operation_requests` 폴링 RPM 대조표, 위험 등급 및 커스텀 폴링, 비동기 큐 처방 코드를 저장한다.
-- **CLI 도움말 검증**: `python diagnose.py --help` 실행 시 6개 CLI 옵션과 설명이 오류 없이 출력되어야 한다.
-- **가상 실행 스모크 검증**: `python diagnose.py --dry-run` 실행 시 종료 코드 `0`으로 완료되고 `report.md`가 생성되어야 한다.
+- **테스트 환경**: Python 3.11+ 공용 가상 환경, `requirements.txt` 의존성 설치 상태.
+- **모의 데이터**: `--dry-run` 실행 시 내장 LRO 서비스별 할당량 모델과 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
+- **합격 기준 (Exit Criteria)**:
+  - `TC-01`~`TC-04` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 PII 잔존 0건.

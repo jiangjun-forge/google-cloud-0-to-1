@@ -61,7 +61,7 @@ python diagnose.py --config
 python diagnose.py
 ```
 
-세부 CLI 호출 옵션(`-p`/`--project`, `--dataset`, `-d`/`--days` 등)과 환경 변수 폴백 규격은 [기술 상세 설계서 (TDD)](docs/TDD.md)를 참고한다.
+세부 CLI 호출 옵션과 테스트 케이스는 [테스트 설계서 (TDD)](docs/TDD.md)를 참고한다.
 
 ---
 
@@ -82,8 +82,8 @@ python diagnose.py
 ## 4. 상세 설계 문서 (BRD / SDD / TDD)
 
 - [비즈니스 요구 사항 명세서 (BRD)](docs/BRD.md): 도입 배경, 성공 지표 및 비즈니스 요구 사항(BR-01~)
-- [시스템 설계서 (SDD)](docs/SDD.md): 4계층 로깅 토폴로지, 스트리밍/집계 시퀀스, 보안 경계 및 NFR 규약
-- [기술 상세 설계서 (TDD)](docs/TDD.md): 전체 CLI 옵션 명세, 환경 변수 폴백, 기능 구현(FR-01~) 및 검증 기준
+- [시스템 설계서 (SDD)](docs/SDD.md): 4계층 로깅 토폴로지, 스트리밍/집계 시퀀스, 요구 사항 추적성(BR -> FR/NFR) 및 환경 변수 규격
+- [테스트 설계서 (TDD)](docs/TDD.md): 테스트 전략, 추적성(FR/NFR -> TC), 테스트 케이스(TC-01~) 및 세부 CLI 호출 옵션 명세
 
 ---
 

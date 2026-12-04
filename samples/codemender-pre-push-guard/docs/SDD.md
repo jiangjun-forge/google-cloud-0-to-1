@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): CodeMender Git 푸시 사전 보안 검수 가드레일
 
-본 문서는 `codemender-pre-push-guard`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 아키텍처 설계 원리, 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, CLI 호출 옵션 및 기능 구현 명세는 [TDD](TDD.md)를 참고한다.
+본 문서는 `codemender-pre-push-guard`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 및 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
 
 ---
 
@@ -104,3 +104,37 @@ sequenceDiagram
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: 연계 CI/CD 또는 클라우드 인프라 리소스를 프로비저닝할 때에는 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=codemender-pre-push-guard,env=sample,created-by=customer-engineer`).
 - **기본 모델 및 리전 정책**: CodeMender 스캔 모델은 `gemini-4-hydrogen`, 호출 리전은 `global`을 기본값으로 고정한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (CodeMender CLI 및 인가 상태 진단) | **FR-01** (`cm --version` 및 `cm health` 점검) | **NFR-01** (무의존 실행성) | `diagnose.py` (`run_diagnostics`) |
+| **BR-02** (Git `pre-push` 심각도 차단 게이트) | **FR-02** (`.git/hooks/pre-push` 훅 자동 설치) | **NFR-01** (무의존 실행성) | `diagnose.py` (`install_git_pre_push_hook`) |
+| **BR-03** (경량 변경분 검수 스크립트 생성) | **FR-03** (`--diff --quick` 경량 검수 명령 합성) | **NFR-02** (비파괴/비식별화) | `diagnose.py` (`build_pre_push_hook_script`) |
+| **BR-04** (진단 리포트 및 4대 표준 라벨 기록) | **FR-04** (`report.md` 자동 생성 및 덮어쓰기) | **NFR-02** (비파괴/비식별화) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+
+---
+
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+
+- **FR-01 (`run_diagnostics`)**: `cm --version` 및 `cm health --plain -y` 실행으로 CodeMender CLI 설치 여부, `aiplatform.googleapis.com` 도달성, 프로젝트 인가 상태를 점검한다.
+- **FR-02 (`install_git_pre_push_hook`)**: `--install-hook` 지정 시 `.git/hooks/pre-push`에 `--fail-on=CRITICAL,HIGH` 차단 게이트 스크립트를 설치하고 실행 권한(`chmod +x`)을 부여한다.
+- **FR-03 (`build_pre_push_hook_script`)**: `cm find <path> --diff --quick -y --plain --fail-on=<fail_on> --model=<model>` 경량 검수 명령을 생성한다.
+- **FR-04 (`generate_markdown_report`)**: 진단 결과, 수동 검수 명령어 및 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 `report.md`로 저장한다.
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 미지정 시 폴백 동작 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 대상 Google Cloud 프로젝트 ID | `gcloud config get-value project` 자동 감지 (가상 실행 시 `sample-project-id`) |
+| `LOCATION` | CodeMender API 호출 리전 | 기본값 `global` 적용 |
+| `CM_MODEL` | CodeMender 스캔 모델 ID | 기본값 `gemini-4-hydrogen` 적용 |
+| `CM_FAIL_ON` | 푸시 차단 심각도 임계치 | 기본값 `CRITICAL,HIGH` 적용 |
+| `CM_TARGET_PATH` | 검수 대상 경로 또는 파일 | 기본값 `.` 적용 |
+
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.

@@ -14,25 +14,53 @@ All contents, designs, and code examples are subject to change, modification, or
 > **구글 (Google LLC) 참조용 샘플 고지 사항**:
 > 본 프로젝트의 모든 소스 코드와 문서는 Google LLC의 소유이며, Apache-2.0 라이선스에 따라 오직 **참조용 샘플 (Sample / Reference Only)** 목적으로만 제공된다. 프로덕션 환경에 그대로 사용할 수 없으며, 사전 통지 없이 언제든 내용이 수정, 변경 또는 삭제될 수 있다.
 
-# 기술 상세 설계서 (TDD): Gemini Enterprise 공식 프롬프트/응답 로깅 및 계정별 사용량 분석기 (gemini-enterprise-usage-by-account)
+# 테스트 설계서 (TDD): Gemini Enterprise 공식 프롬프트/응답 로깅 및 계정별 사용량 분석기 (gemini-enterprise-usage-by-account)
 
-본 문서는 Gemini Enterprise app 공식 내장 프롬프트/응답 로깅 데이터를 BigQuery에서 집계하여 계정별 호출량, 토큰 소비량 및 평균 응답 지연 시간을 분석하는 `gemini-enterprise-usage-by-account`의 CLI 옵션, 환경 변수, 기능 구현 및 검증 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 토폴로지와 시퀀스 및 비기능 거버넌스 규약은 [SDD](SDD.md)에서 다룬다.
+본 문서는 `gemini-enterprise-usage-by-account`의 기능 요구 사항(`FR-01`~`FR-05`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR-* / NFR-* -> TC-*`), 테스트 케이스 상세 명세, 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
-## 1. 요구 사항 추적성 매핑 (Traceability Matrix)
+## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-| BRD (BR-*) | SDD (NFR-*) | TDD (FR-*) | 구현 파일 및 모듈 |
+- **검증 범위**: 공식 내장 로깅 안내(`FR-01`), BigQuery 파티션 필터 집계 SQL(`FR-02`), 결정론적 가상 실행(`FR-03`), 마크다운 리포트 생성(`FR-04`), 4대 표준 라벨링(`FR-05`) 및 비기능 규약(`NFR-01`~`NFR-04`).
+- **테스트 레벨**:
+  - **CLI 계약 검증**: `python diagnose.py --help`로 전체 5개 플래그와 기본값 노출을 확인한다.
+  - **결정론적 가상 실행 검증 (`--dry-run`)**: BigQuery 권한 없이 내장 모의 집계 데이터와 가명 프로젝트(`sample-project-id`)로 종단간 실행을 확인한다.
+  - **실환경 통합 검증**: BigQuery 감사 로그 데이터셋(`gemini_enterprise_logs`) 조회 및 기간 파라미터(`-d`) 반영을 확인한다.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+| SDD 요구 사항 (FR-* / NFR-*) | 테스트 케이스 (TC-*) | 검증 대상 모듈 및 산출물 |
+| :--- | :--- | :--- |
+| **FR-01** (공식 로깅 콘솔 안내) | **TC-02** | `diagnose.py`, `README.md` |
+| **FR-02** (BigQuery 표준 집계 SQL) | **TC-02**, **TC-03**, **TC-04** | `diagnose.py`, `report.md` |
+| **FR-03** (결정론적 가상 실행 모드) | **TC-02**, **TC-03** | `diagnose.py` |
+| **FR-04** (표준 마크다운 리포트 생성) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **FR-05** (4대 필수 표준 라벨링 주입) | **TC-05** | `diagnose.py`, `README.md` |
+| **NFR-01** (순수 Python 단일 실행) | **TC-01**, **TC-02** | `diagnose.py` |
+| **NFR-02** (최소 IAM 권한 준수) | **TC-04** | `diagnose.py` |
+| **NFR-03** (사내 식별 정보 비식별화) | **TC-02** | `diagnose.py`, `report.md` |
+| **NFR-04** (4대 표준 리소스 라벨링) | **TC-05** | `diagnose.py`, `report.md` |
+
+---
+
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+
+| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (공식 로깅 활성화) | **NFR-01** (순수 Python 단일 실행) | **FR-01** (공식 로깅 콘솔 안내) | `diagnose.py`, `README.md` |
-| **BR-02** (계정별 토큰 집계) | **NFR-02** (최소 IAM 권한 준수) | **FR-02** (BigQuery 표준 집계 SQL) | `diagnose.py` |
-| **BR-03** (가상 실행 검증) | **NFR-03** (사내 식별 정보 비식별화) | **FR-03** (결정론적 가상 실행 모드) | `diagnose.py` |
-| **BR-04** (최소 권한 및 무중단) | **NFR-01**, **NFR-03** | **FR-04** (IAM 권한 진단 및 리포트) | `diagnose.py`, `report.md` |
-| **BR-05** (표준 라벨링 적용) | **NFR-04** (4대 표준 리소스 라벨링) | **FR-05** (4대 필수 표준 라벨링 주입) | `diagnose.py`, `README.md` |
+| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 5개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--dataset`, `-d`/`--days`)가 누락 없이 출력된다. |
+| **TC-02** | 가상 실행 종단간 집계 및 비식별화 | `python diagnose.py --dry-run` | 외부 BigQuery 호출 없이 0.5초 이내 종료 코드 0 반환, `sample-project-id` 가명과 표준 집계 SQL, 계정별 토큰 랭킹표가 포함된 `report.md`를 생성한다. |
+| **TC-03** | 분석 기간 파라미터 오버라이드 | `python diagnose.py --dry-run -d 14` | 최근 14일 기준 기간 필터(`_TABLE_SUFFIX`)가 터미널 출력과 `report.md`에 정확히 반영된다. |
+| **TC-04** | 실환경 BigQuery 감사 로그 집계 | `python diagnose.py -p <ID> --dataset gemini_enterprise_logs -d 7` (사전 조건: BigQuery 읽기 권한) | 읽기 전용 권한(`dataViewer`, `jobUser`)으로 집계 쿼리를 수행하고 결과를 출력한다. |
+| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 명령 검토 | `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-usage-by-account`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
 
 ---
 
-## 2. CLI 호출 옵션 상세 명세 (CLI Reference)
+## 4. 세부 CLI 호출 옵션 명세 (Advanced CLI Options for Testing)
+
+메인 `README.md`에는 3단계 기본 실행(`--dry-run`, `--config`, 인자 없는 실행)만 노출하며, 테스트 및 고급 제어용 세부 CLI 플래그는 본 절에서 일괄 관리한다.
 
 | 옵션 (Flags) | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
@@ -42,7 +70,7 @@ All contents, designs, and code examples are subject to change, modification, or
 | `--dataset` | `str` | `BQ_DATASET_ID` 또는 `gemini_enterprise_logs` | BigQuery 대상 로그 데이터세트 ID |
 | `-d`, `--days` | `int` | `DAYS` 또는 `7` | 조회 대상 최근 기간 일수 |
 
-### 실전 호출 예시
+### 테스트 및 실전 호출 조합 예시
 
 ```bash
 # 1. 특정 프로젝트와 BigQuery 데이터셋에서 최근 30일 계정별 토큰 사용량 집계
@@ -57,43 +85,11 @@ python diagnose.py --dry-run -d 14
 
 ---
 
-## 3. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+## 5. 테스트 환경, 모의 데이터 및 합격 기준 (Exit Criteria)
 
-| 환경 변수 키 | 용도 | 기본값 및 폴백 규칙 |
-| :--- | :--- | :--- |
-| `PROJECT_ID` | 대상 Google Cloud 프로젝트 ID | `-p`/`--project` 미지정 시 `gcloud config get-value project` 자동 감지 |
-| `BQ_DATASET_ID` | BigQuery 프롬프트/응답 로그 데이터세트 ID | `--dataset` 미지정 시 참조, 기본값 `gemini_enterprise_logs` |
-| `LOG_SINK_NAME` | Cloud Logging 라우터 싱크 이름 (참고 및 설정 안내용) | 선택적 오버라이드 |
-| `DAYS` | 분석 대상 최근 기간 일수 | `-d`/`--days` 미지정 시 참조, 기본값 `7` |
-
-### 5단계 계층형 폴백 우선순위
-`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
-
----
-
-## 4. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
-
-### FR-01: Gemini Enterprise app 공식 내장 로깅 설정 안내
-- Gemini Enterprise app 관리 콘솔(`Settings > Audit & Compliance`)에서 BigQuery 직접 내보내기를 활성화하는 절차를 문서 및 리포트에 안내한다.
-
-### FR-02: BigQuery 공식 집계 SQL 생성 및 실행
-- 사용자 계정(`user_email`), 요청 수, 입력 토큰, 출력 토큰, 총 토큰, 평균 지연 시간을 일자별 파티션 필터(`_TABLE_SUFFIX`)를 적용하여 1분 내에 산출하는 최적화된 SQL을 제공한다.
-
-### FR-03: 결정론적 가상 실행(`--dry-run`) 스모크 테스트
-- `--dry-run` 플래그 입력 시 실제 BigQuery 호출 없이 내장된 가상 데이터를 기반으로 전체 분석 테이블 및 SQL을 0.5초 이내에 출력한다.
-- 가상 실행 시 사내 프로젝트 ID를 가명(`sample-project-id`)으로 마스킹한다.
-
-### FR-04: 표준 마크다운 리포트 자동 생성 및 덮어쓰기
-- 진단 실행 결과를 바탕으로 사내 공유 및 복습용 `report.md`를 표준 규격으로 자동 생성 및 갱신한다.
-
-### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
-- BigQuery 로그 데이터세트 및 클라우드 리소스 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-usage-by-account`, `env=sample`, `created-by=customer-engineer`)을 반영한다.
-
----
-
-## 5. 산출물 및 검증 기준 (Outputs & Verification)
-
-- **표준 리포트 (`report.md`)**: 실행 시 현재 디렉터리에 자동 생성 및 덮어쓰기되며, 사용자별 호출 횟수, 입력/출력/총 토큰 소비량 순위표, 평균 지연 시간 및 집계 SQL을 포함한다.
-- **검증 절차**:
-  - `python diagnose.py --help`: 전체 5개 CLI 플래그와 도움말 출력 정상 확인
-  - `python diagnose.py --dry-run`: 외부 BigQuery 호출 없이 종료 코드 0 반환 및 가명(`sample-project-id`) 기반 `report.md` 생성 확인
+- **테스트 환경**: Python 3.11+ 공용 가상 환경, `requirements.txt` 의존성 설치 상태.
+- **모의 데이터**: `--dry-run` 실행 시 내장 모의 사용량 데이터와 가명 프로젝트 `sample-project-id`를 사용하여 실환경 자격 증명 및 과금 없이 검증한다.
+- **합격 기준 (Exit Criteria)**:
+  - `TC-01`~`TC-03`, `TC-05` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 PII 잔존 0건.
+  - 실환경 검증 환경 가용 시 `TC-04` BigQuery 집계 쿼리 정상 실행 확인.

@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini Enterprise 공식 프롬프트/응답 로깅 및 계정별 사용량 분석기 (gemini-enterprise-usage-by-account)
 
-본 문서는 `gemini-enterprise-usage-by-account`의 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, CLI 옵션 및 구현 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 `gemini-enterprise-usage-by-account`의 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -122,3 +122,49 @@ sequenceDiagram
 ### 4대 표준 라벨링 및 기본 리전 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-usage-by-account`, `env=sample`, `created-by=customer-engineer`
 - **기본 리전**: BigQuery 로그 데이터셋 기본 배포 리전은 `asia-northeast3`를 적용한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (BR-*) | SDD 기능 요구 사항 (FR-*) | SDD 비기능 요구 사항 (NFR-*) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (공식 로깅 활성화) | **FR-01** (공식 로깅 콘솔 안내) | **NFR-01** (순수 Python 단일 실행) | `diagnose.py`, `README.md` |
+| **BR-02** (계정별 토큰 집계) | **FR-02** (BigQuery 표준 집계 SQL) | **NFR-02** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-03** (가상 실행 검증) | **FR-03** (결정론적 가상 실행 모드) | **NFR-03** (사내 식별 정보 비식별화) | `diagnose.py` |
+| **BR-04** (최소 권한 및 무중단) | **FR-04** (IAM 권한 진단 및 리포트) | **NFR-01**, **NFR-03** | `diagnose.py`, `report.md` |
+| **BR-05** (표준 라벨링 적용) | **FR-05** (4대 필수 표준 라벨링 주입) | **NFR-04** (4대 표준 리소스 라벨링) | `diagnose.py`, `README.md` |
+
+---
+
+## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
+
+### FR-01: Gemini Enterprise app 공식 내장 로깅 설정 안내
+- Gemini Enterprise app 관리 콘솔(`Settings > Audit & Compliance`)에서 BigQuery 직접 내보내기를 활성화하는 절차를 문서 및 리포트에 안내한다.
+
+### FR-02: BigQuery 공식 집계 SQL 생성 및 실행
+- 사용자 계정(`user_email`), 요청 수, 입력 토큰, 출력 토큰, 총 토큰, 평균 지연 시간을 일자별 파티션 필터(`_TABLE_SUFFIX`)를 적용하여 1분 내에 산출하는 최적화된 SQL을 제공한다.
+
+### FR-03: 결정론적 가상 실행(`--dry-run`) 스모크 테스트
+- `--dry-run` 플래그 입력 시 실제 BigQuery 호출 없이 내장된 가상 데이터를 기반으로 전체 분석 테이블 및 SQL을 0.5초 이내에 출력한다.
+- 가상 실행 시 사내 프로젝트 ID를 가명(`sample-project-id`)으로 마스킹한다.
+
+### FR-04: 표준 마크다운 리포트 자동 생성 및 덮어쓰기
+- 진단 실행 결과를 바탕으로 사내 공유 및 복습용 `report.md`를 표준 규격으로 자동 생성 및 갱신한다.
+
+### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
+- BigQuery 로그 데이터세트 및 클라우드 리소스 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-usage-by-account`, `env=sample`, `created-by=customer-engineer`)을 반영한다.
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 기본값 및 폴백 규칙 |
+| :--- | :--- | :--- |
+| `PROJECT_ID` | 대상 Google Cloud 프로젝트 ID | `-p`/`--project` 미지정 시 `gcloud config get-value project` 자동 감지 |
+| `BQ_DATASET_ID` | BigQuery 프롬프트/응답 로그 데이터세트 ID | `--dataset` 미지정 시 참조, 기본값 `gemini_enterprise_logs` |
+| `LOG_SINK_NAME` | Cloud Logging 라우터 싱크 이름 (참고 및 설정 안내용) | 선택적 오버라이드 |
+| `DAYS` | 분석 대상 최근 기간 일수 | `-d`/`--days` 미지정 시 참조, 기본값 `7` |
+
+### 5단계 계층형 폴백 우선순위
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)

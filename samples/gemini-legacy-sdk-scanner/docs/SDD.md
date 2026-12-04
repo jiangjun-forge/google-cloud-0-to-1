@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): 구형 Gemini SDK 탐색 및 신규 SDK 마이그레이션 진단기 (gemini-legacy-sdk-scanner)
 
-본 문서는 `gemini-legacy-sdk-scanner`의 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 정적 분석 보안 경계 및 비기능 거버넌스 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, CLI 옵션 및 구현 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 `gemini-legacy-sdk-scanner`의 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 정적 분석 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
 
 ---
 
@@ -129,3 +129,39 @@ sequenceDiagram
 ### 4대 표준 라벨링 및 기본 모델/리전 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-legacy-sdk-scanner`, `env=sample`, `created-by=customer-engineer`
 - **Gemini 기본 모델 및 호출 리전**: 마이그레이션 처방 코드의 실행 기본 모델 ID는 `gemini-4-hydrogen`, 호출 리전은 `global`을 적용한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+| BRD (BR-*) | SDD 기능 요구 사항 (FR-*) | SDD 비기능 요구 사항 (NFR-*) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **FR-01** (계층형 환경 설정 및 스캔 경로 확정) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-02** (구형 SDK 및 모델명 정적 탐색) | **FR-02** (AST/정규식 기반 구형 SDK 호출 검출) | **NFR-01** (최소 권한 준수) | `diagnose.py` |
+| **BR-03** (가상 실행 스모크 테스트 지원) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
+| **BR-04** (신규 `google-genai` 마이그레이션 가이드) | **FR-04** (1:1 코드 변환 스니펫 및 리포트 생성) | **NFR-04** (4대 표준 리소스 라벨링) | `diagnose.py`, `report.md` |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (4대 필수 표준 라벨링 주입) | **NFR-04** (4대 표준 리소스 라벨링) | `diagnose.py` |
+
+---
+
+## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
+
+| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
+| :--- | :--- | :--- | :--- |
+| **FR-01** | **BR-01** | **계층형 환경 설정 및 스캔 경로 확정** | CLI 인자(`--config`, `--dry-run`, `-p`/`--path`, `--project`) > `.env` > 기본값(`.`) 순으로 스캔 대상 경로를 확정한다. |
+| **FR-02** | **BR-02** | **AST/정규식 기반 구형 SDK 호출 검출** | `.py`, `.sh`, `.ipynb` 파일을 재귀 순회하여 `google.generativeai`, `vertexai.generative_models`, `genai.configure`, `GenerativeModel` 호출 위치와 행 번호를 검출한다. |
+| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 로컬 파일 탐색을 우회하고 내장 모의 취약 코드를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
+| **FR-04** | **BR-04** | **신규 `google-genai` 1:1 마이그레이션 처방** | 검출된 파일과 라인마다 `from google import genai`, `genai.Client()`, `client.models.generate_content(model="gemini-4-hydrogen", ...)` 전환 코드를 터미널과 `report.md`에 출력한다. |
+| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 표준 라벨링 주입** | 신규 SDK 기반 클라우드 리소스 및 마이그레이션 파이프라인 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-legacy-sdk-scanner`, `env=sample`, `created-by=customer-engineer`)을 반영한다. |
+
+---
+
+## 7. 환경 변수 및 계층형 폴백 규격 (Environment Variables & Fallback)
+
+| 환경 변수 키 | 용도 | 기본값 및 폴백 규칙 |
+| :--- | :--- | :--- |
+| `SCAN_PATH` | 정적 스캔 대상 소스 코드 디렉터리 경로 | `-p`/`--path` 미지정 시 참조, 최종 기본값 `.` (현재 디렉터리) |
+| `PROJECT_ID` | 대상 Google Cloud 프로젝트 ID (선택 사항) | `--project` 미지정 시 `gcloud config get-value project` 자동 감지 |
+
+### 5단계 계층형 폴백 우선순위
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)
