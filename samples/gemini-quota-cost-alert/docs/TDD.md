@@ -48,13 +48,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-b`/`--billing-account`, `--budget-name`, `-t`/`--topic`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 종단간 시뮬레이션 및 비식별화 | `python diagnose.py --dry-run` | 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `sample-project-id` 및 가명 결제 계정 기반 예산 초과 JSON 페이로드와 차단 Cloud Functions 코드가 포함된 `report.md`를 생성한다. |
-| **TC-03** | 커스텀 주제 및 예산 규칙명 오버라이드 | `python diagnose.py --dry-run -t prod-gemini-cost-alerts --budget-name prod-cap` | 지정된 Pub/Sub 주제명과 예산 규칙명이 터미널 출력과 `report.md`에 정확히 반영된다. |
-| **TC-04** | 실환경 결제 계정 및 파이프라인 점검 | `python diagnose.py -p <ID> -b <BILLING_ID>` (사전 조건: `roles/billing.viewer` 이상) | Cloud Billing 연동 상태와 Pub/Sub, Cloud Functions 구성 등급(`PASS`/`WARN`/`FAIL`)을 출력한다. |
-| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 배포 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=gemini-quota-cost-alert`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-b`/`--billing-account`, `--budget-name`, `-t`/`--topic`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 종단간 시뮬레이션 및 비식별화
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `sample-project-id` 및 가명 결제 계정 기반 예산 초과 JSON 페이로드와 차단 Cloud Functions 코드가 포함된 `report.md`를 생성한다.
+
+### TC-03: 커스텀 주제 및 예산 규칙명 오버라이드
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run -t prod-gemini-cost-alerts --budget-name prod-cap`
+- **기대 결과 (Pass 기준)**: 지정된 Pub/Sub 주제명과 예산 규칙명이 터미널 출력과 `report.md`에 정확히 반영된다.
+
+### TC-04: 실환경 결제 계정 및 파이프라인 점검
+- **실행 명령 및 사전 조건**: `python diagnose.py -p <ID> -b <BILLING_ID>` (사전 조건: `roles/billing.viewer` 이상)
+- **기대 결과 (Pass 기준)**: Cloud Billing 연동 상태와 Pub/Sub, Cloud Functions 구성 등급(`PASS`/`WARN`/`FAIL`)을 출력한다.
+
+### TC-05: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 배포 가이드 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-quota-cost-alert`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

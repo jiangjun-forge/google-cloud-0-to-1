@@ -49,13 +49,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 8개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--domain`, `--group-email`, `--json`, `--org-id`, `--proxy-url`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 4대 통제 진단 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 호출 없이 1초 이내 종료 코드 0 반환, `example-corp.com` 기준 4대 통제 판정과 `X-Goog-Allowed-Resources` base64url 권장값이 포함된 `report.md`를 생성한다. |
-| **TC-03** | 조직 ID/도메인 오버라이드 및 JSON 출력 | `python diagnose.py --dry-run --org-id 123456789012 --domain example-corp.com --json` | 표준 출력으로 유효한 JSON 페이로드가 반환되며 지정된 조직 ID와 도메인이 반영된다. |
-| **TC-04** | 실환경 SWG/ACM 읽기 전용 감사 | `python diagnose.py --org-id <ORG_ID> --domain <DOMAIN>` (사전 조건: `policyReader`, `organizationViewer`) | 정책을 변조하지 않고 읽기 전용으로 SWG 헤더와 Access Level 구성을 진단한다. |
-| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=swg-tenant-access-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 8개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--domain`, `--group-email`, `--json`, `--org-id`, `--proxy-url`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 4대 통제 진단 및 절대 경로 저장
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 호출 없이 1초 이내 종료 코드 0 반환, `example-corp.com` 기준 4대 통제 판정과 `X-Goog-Allowed-Resources` base64url 권장값이 포함된 `report.md`를 생성한다.
+
+### TC-03: 조직 ID/도메인 오버라이드 및 JSON 출력
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run --org-id 123456789012 --domain example-corp.com --json`
+- **기대 결과 (Pass 기준)**: 표준 출력으로 유효한 JSON 페이로드가 반환되며 지정된 조직 ID와 도메인이 반영된다.
+
+### TC-04: 실환경 SWG/ACM 읽기 전용 감사
+- **실행 명령 및 사전 조건**: `python diagnose.py --org-id <ORG_ID> --domain <DOMAIN>` (사전 조건: `policyReader`, `organizationViewer`)
+- **기대 결과 (Pass 기준)**: 정책을 변조하지 않고 읽기 전용으로 SWG 헤더와 Access Level 구성을 진단한다.
+
+### TC-05: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=swg-tenant-access-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

@@ -42,14 +42,41 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
-| :---: | :--- | :--- | :--- | :--- |
-| **TC-01** | `NFR-01` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 20개 CLI 옵션 및 기본값 정상 출력 |
-| **TC-02** | `FR-01`, `FR-06`, `NFR-02`, `NFR-03`, `NFR-05` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 종료 코드 `0` 반환, `sample-project-id` 기반 `SKILL.md`/`skillAgentDefinition` 명세 및 `report.md` 생성 |
-| **TC-03** | `FR-01`, `FR-04`, `FR-05`, `FR-07` | `python diagnose.py --dry-run --source web --topic "제조업 구매 및 품질 설비 점검" --count 5` | GCP 인증 불필요 | 3계층 케밥 케이스 슬러그 5건 합성, `ALL_USERS` 기본 노출 및 고유 `batch-id` 부여 확인 |
-| **TC-04** | `FR-01`, `FR-03`, `FR-05` | `python diagnose.py --dry-run --source github-skills --repo-url https://github.com/google/skills --count 5 --private` | GCP 인증 불필요 | 공개 스킬 저장소 임포트 및 `--private` 비공개 초안(`PRIVATE`) 시뮬레이션 통과 |
-| **TC-05** | `FR-05` | `python diagnose.py --dry-run --cleanup-batch bulk-20261204-093000` | GCP 인증 불필요 | 지정 `batch-id` 일괄 회수 시뮬레이션 정상 수행 및 실제 자원 미삭제 확인 |
-| **TC-06** | `FR-08`, `NFR-01`, `NFR-04` | `echo "" \| python diagnose.py --dry-run` | 비대화형 표준 입력 | 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 실환경 프로젝트 ID, PII 0건 확인 |
+### TC-01: CLI 도움말 및 옵션 출력 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: Python 3 실행 환경
+- **실행 명령**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 20개 CLI 옵션 및 기본값 정상 출력
+
+### TC-02: 가상 실행 스모크 테스트 및 스킬 명세 생성 검증
+- **검증 대상**: `FR-01`, `FR-06`, `NFR-02`, `NFR-03`, `NFR-05`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, `sample-project-id` 기반 `SKILL.md`/`skillAgentDefinition` 명세 및 `report.md` 생성
+
+### TC-03: 웹 주제 기반 다건 스킬 합성 및 배치 ID 부여 검증
+- **검증 대상**: `FR-01`, `FR-04`, `FR-05`, `FR-07`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --source web --topic "제조업 구매 및 품질 설비 점검" --count 5`
+- **기대 결과 (Pass 기준)**: 3계층 케밥 케이스 슬러그 5건 합성, `ALL_USERS` 기본 노출 및 고유 `batch-id` 부여 확인
+
+### TC-04: 공개 GitHub 스킬 저장소 임포트 및 비공개 초안 검증
+- **검증 대상**: `FR-01`, `FR-03`, `FR-05`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --source github-skills --repo-url https://github.com/google/skills --count 5 --private`
+- **기대 결과 (Pass 기준)**: 공개 스킬 저장소 임포트 및 `--private` 비공개 초안(`PRIVATE`) 시뮬레이션 통과
+
+### TC-05: 배치 ID 일괄 회수 시뮬레이션 검증
+- **검증 대상**: `FR-05`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --cleanup-batch bulk-20261204-093000`
+- **기대 결과 (Pass 기준)**: 지정 `batch-id` 일괄 회수 시뮬레이션 정상 수행 및 실제 자원 미삭제 확인
+
+### TC-06: 비대화형 파이프 입력 방어 및 비식별화 검증
+- **검증 대상**: `FR-08`, `NFR-01`, `NFR-04`
+- **사전 조건**: 비대화형 표준 입력
+- **실행 명령**: `echo "" | python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 실환경 프로젝트 ID, PII 0건 확인
 
 ---
 

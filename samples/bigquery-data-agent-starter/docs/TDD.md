@@ -42,14 +42,41 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
-| :---: | :--- | :--- | :--- | :--- |
-| **TC-01** | `NFR-03` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 17개 CLI 옵션 및 기본값 정상 출력 |
-| **TC-02** | `FR-01`, `FR-02`, `FR-07`, `NFR-01`, `NFR-02` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 1초 내 종료 코드 `0` 반환, 45분 타임라인, DDL/DML, 골든 프롬프트 3선 출력 및 `report.md` 생성 |
-| **TC-03** | `FR-02`, `FR-03` | `python diagnose.py --dry-run --setup-demo --deploy-agent` | GCP 인증 불필요 | `cymbal_gold` 4개 테이블, 시맨틱 뷰 및 GDA `dataAgents` 페이로드 시뮬레이션 정상 출력 |
-| **TC-04** | `FR-04`, `FR-05` | `python diagnose.py --dry-run --agent-card` | GCP 인증 불필요 | A2UI 및 `starter_prompts`를 포함한 `a2a_agent_card.json` 규격 생성 확인 |
-| **TC-05** | `FR-06` | `python diagnose.py --dry-run --agent-config` | GCP 인증 불필요 | BigQuery Studio 콘솔 수동 등록용 `System Instructions` 및 `Verified Queries` 정상 출력 |
-| **TC-06** | `FR-08`, `FR-09`, `NFR-02`, `NFR-04` | `python diagnose.py --dry-run` 후 `report.md` 검사 | **TC-02** 선행 완료 | `sample-project-id` 가명 유지, 4대 표준 라벨 포함, PII 미노출 확인 |
+### TC-01: CLI 도움말 및 옵션 출력 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: Python 3 실행 환경
+- **실행 명령**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 17개 CLI 옵션 및 기본값 정상 출력
+
+### TC-02: 가상 실행 스모크 테스트 및 워크숍 기본 산출물 검증
+- **검증 대상**: `FR-01`, `FR-02`, `FR-07`, `NFR-01`, `NFR-02`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 1초 내 종료 코드 `0` 반환, 45분 타임라인, DDL/DML, 골든 프롬프트 3선 출력 및 `report.md` 생성
+
+### TC-03: 데모 데이터셋 구축 및 데이터 에이전트 배포 시뮬레이션 검증
+- **검증 대상**: `FR-02`, `FR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --setup-demo --deploy-agent`
+- **기대 결과 (Pass 기준)**: `cymbal_gold` 4개 테이블, 시맨틱 뷰 및 GDA `dataAgents` 페이로드 시뮬레이션 정상 출력
+
+### TC-04: A2A 에이전트 카드 규격 생성 검증
+- **검증 대상**: `FR-04`, `FR-05`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --agent-card`
+- **기대 결과 (Pass 기준)**: A2UI 및 `starter_prompts`를 포함한 `a2a_agent_card.json` 규격 생성 확인
+
+### TC-05: BigQuery Studio 수동 등록용 구성 출력 검증
+- **검증 대상**: `FR-06`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --agent-config`
+- **기대 결과 (Pass 기준)**: BigQuery Studio 콘솔 수동 등록용 `System Instructions` 및 `Verified Queries` 정상 출력
+
+### TC-06: 비식별화 및 4대 표준 라벨링 검증
+- **검증 대상**: `FR-08`, `FR-09`, `NFR-02`, `NFR-04`
+- **사전 조건**: **TC-02** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: `sample-project-id` 가명 유지, 4대 표준 라벨 포함, PII 미노출 확인
 
 ---
 

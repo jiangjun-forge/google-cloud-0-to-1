@@ -42,14 +42,41 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
-| :---: | :--- | :--- | :--- | :--- |
-| **TC-01** | `NFR-03` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 8개 CLI 옵션 및 기본값 정상 출력 |
-| **TC-02** | `FR-01`~`FR-05`, `FR-09`, `NFR-02` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 종료 코드 `0` 반환, `cymbal_gold` 4개 테이블 준비도 점수 표 출력 및 `report.md` 생성 |
-| **TC-03** | `FR-06`, `FR-07`, `NFR-02` | `python diagnose.py --dry-run --enrich` | GCP 인증 불필요 | 누락 테이블/컬럼 설명 보강 계획 출력 및 `dataplex_glossary_terms.yaml` 파일 생성 |
-| **TC-04** | `FR-08`, `NFR-01` | `python diagnose.py --dry-run --enrich --apply` | GCP 인증 불필요 | 가상 실행 모드에서 실제 BigQuery 쓰기 없이 원자적 패치 시뮬레이션 경로 검증 |
-| **TC-05** | `FR-10`, `NFR-04` | `python diagnose.py --dry-run` 후 `report.md` 검사 | **TC-02** 선행 완료 | 4대 표준 라벨(`managed-by=google-cloud-0-to-1,scenario=bigquery-data-agent-semantic-enricher`) 및 `asia-northeast3` 반영 확인 |
-| **TC-06** | `NFR-01`, `NFR-02` | `python diagnose.py --dry-run -d cymbal_gold -l asia-northeast3 -m gemini-4-hydrogen` | GCP 인증 불필요 | 지정 파라미터 정상 반영, `sample-project-id` 가명 유지 및 PII 미노출 확인 |
+### TC-01: CLI 도움말 및 옵션 출력 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: Python 3 실행 환경
+- **실행 명령**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 8개 CLI 옵션 및 기본값 정상 출력
+
+### TC-02: 가상 실행 스모크 테스트 및 준비도 점수 산출 검증
+- **검증 대상**: `FR-01`~`FR-05`, `FR-09`, `NFR-02`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, `cymbal_gold` 4개 테이블 준비도 점수 표 출력 및 `report.md` 생성
+
+### TC-03: 메타데이터 보강 계획 및 용어집 초안 생성 검증
+- **검증 대상**: `FR-06`, `FR-07`, `NFR-02`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --enrich`
+- **기대 결과 (Pass 기준)**: 누락 테이블/컬럼 설명 보강 계획 출력 및 `dataplex_glossary_terms.yaml` 파일 생성
+
+### TC-04: 가상 실행 모드 원자적 패치 시뮬레이션 경로 검증
+- **검증 대상**: `FR-08`, `NFR-01`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --enrich --apply`
+- **기대 결과 (Pass 기준)**: 가상 실행 모드에서 실제 BigQuery 쓰기 없이 원자적 패치 시뮬레이션 경로 검증
+
+### TC-05: 4대 표준 라벨링 및 기본 리전 반영 검증
+- **검증 대상**: `FR-10`, `NFR-04`
+- **사전 조건**: **TC-02** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: 4대 표준 라벨(`managed-by=google-cloud-0-to-1,scenario=bigquery-data-agent-semantic-enricher`) 및 `asia-northeast3` 반영 확인
+
+### TC-06: 커스텀 데이터셋, 리전, 모델 파라미터 및 비식별화 검증
+- **검증 대상**: `NFR-01`, `NFR-02`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run -d cymbal_gold -l asia-northeast3 -m gemini-4-hydrogen`
+- **기대 결과 (Pass 기준)**: 지정 파라미터 정상 반영, `sample-project-id` 가명 유지 및 PII 미노출 확인
 
 ---
 

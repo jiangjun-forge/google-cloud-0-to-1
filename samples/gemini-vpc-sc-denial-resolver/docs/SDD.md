@@ -145,13 +145,25 @@ sequenceDiagram
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-02** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config`, `--days`, `--dry-run`, `--limit`, `--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 조회 범위를 자동 확정한다. |
-| **FR-02** | **BR-01** | **핵심 운영 지표 및 설정 상태 정밀 진단** | Cloud Logging 정책 감사 로그(`cloudaudit.googleapis.com/policy`)에서 거부 UUID, 호출 주체, 대상 서비스, 거부 사유 코드를 추출하여 원인을 판정한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 Cloud Logging API 호출을 우회하고 내장된 모의 거부 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리포트 자동 생성** | 진단 결과 하단에 VPC Service Controls 문제 해결사 콘솔 URL(Bare URL 표준)과 수신 규칙 복구 명령어를 출력하고 복습용 리포트(`report.md`)를 자동 생성 및 갱신한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 연관 클라우드 인프라 자원 배포 시 `managed-by=google-cloud-0-to-1`, `scenario=gemini-vpc-sc-denial-resolver`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+- **연관 BR**: `BR-02`
+- **구현 상세**: CLI 인자(`--config`, `--days`, `--dry-run`, `--limit`, `--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 조회 범위를 자동 확정한다.
+
+### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+- **연관 BR**: `BR-01`
+- **구현 상세**: Cloud Logging 정책 감사 로그(`cloudaudit.googleapis.com/policy`)에서 거부 UUID, 호출 주체, 대상 서비스, 거부 사유 코드를 추출하여 원인을 판정한다.
+
+### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 Cloud Logging API 호출을 우회하고 내장된 모의 거부 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+
+### FR-04: 직관적 콘솔 조치 가이드 및 리포트 자동 생성
+- **연관 BR**: `BR-04`
+- **구현 상세**: 진단 결과 하단에 VPC Service Controls 문제 해결사 콘솔 URL(Bare URL 표준)과 수신 규칙 복구 명령어를 출력하고 복습용 리포트(`report.md`)를 자동 생성 및 갱신한다.
+
+### FR-05: 사내 거버넌스 4대 필수 라벨링 적용
+- **연관 BR**: `BR-05`
+- **구현 상세**: 연관 클라우드 인프라 자원 배포 시 `managed-by=google-cloud-0-to-1`, `scenario=gemini-vpc-sc-denial-resolver`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
 
 ---
 

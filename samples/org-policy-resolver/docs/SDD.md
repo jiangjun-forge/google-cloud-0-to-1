@@ -143,14 +143,29 @@ sequenceDiagram
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config`, `--days`, `--dry-run`, `--limit`, `--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다. |
-| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | Cloud Logging의 `cloudaudit.googleapis.com/activity`에서 `status.code=9` 이벤트를 조회하고 정규 표현식으로 위반 제약 조건 ID(`constraints/...`)를 추출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준)과 `gcloud resource-manager org-policies disable-enforce` 복구 명령어를 출력한다. |
-| **FR-05** | **BR-02** | **마크다운 진단 리포트 (`report.md`) 자동 생성 및 덮어쓰기** | 진단 실행 시 터미널 출력과 동일한 위반 내역 및 복구 명령어를 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다. |
-| **FR-06** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 조직 정책 예외 대상 리소스 프로비저닝 시 `managed-by=google-cloud-0-to-1`, `scenario=org-policy-resolver`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+- **연관 BR**: `BR-01`
+- **구현 상세**: CLI 인자(`--config`, `--days`, `--dry-run`, `--limit`, `--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다.
+
+### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+- **연관 BR**: `BR-02`
+- **구현 상세**: Cloud Logging의 `cloudaudit.googleapis.com/activity`에서 `status.code=9` 이벤트를 조회하고 정규 표현식으로 위반 제약 조건 ID(`constraints/...`)를 추출한다.
+
+### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+
+### FR-04: 직관적 콘솔 조치 가이드 및 리소스 정리 안내
+- **연관 BR**: `BR-04`
+- **구현 상세**: 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준)과 `gcloud resource-manager org-policies disable-enforce` 복구 명령어를 출력한다.
+
+### FR-05: 마크다운 진단 리포트 (`report.md`) 자동 생성 및 덮어쓰기
+- **연관 BR**: `BR-02`
+- **구현 상세**: 진단 실행 시 터미널 출력과 동일한 위반 내역 및 복구 명령어를 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다.
+
+### FR-06: 사내 거버넌스 4대 필수 라벨링 적용
+- **연관 BR**: `BR-05`
+- **구현 상세**: 조직 정책 예외 대상 리소스 프로비저닝 시 `managed-by=google-cloud-0-to-1`, `scenario=org-policy-resolver`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
 
 ---
 

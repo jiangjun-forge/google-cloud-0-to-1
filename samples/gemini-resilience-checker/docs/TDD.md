@@ -48,12 +48,21 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 4개 CLI 플래그(`--dry-run`, `--config`, `--project`, `-p`/`--path`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 종단간 진단 및 처방 코드 생성 | `python diagnose.py --dry-run` | 외부 호출 없이 1초 이내 종료 코드 0 반환, 4대 복원력 패턴 누락 표와 Tenacity/폴백 모델 처방 코드가 포함된 `report.md`를 스크립트 디렉터리 절대 경로에 생성한다. |
-| **TC-03** | 로컬 디렉터리 비대화형 정적 스캔 | `python diagnose.py -p .` | 입력 대기 없이 대상 디렉터리를 스캔하고 원본 소스 파일 변조 없이 `report.md`를 갱신한다. |
-| **TC-04** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=gemini-resilience-checker`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 4개 CLI 플래그(`--dry-run`, `--config`, `--project`, `-p`/`--path`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 종단간 진단 및 처방 코드 생성
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 호출 없이 1초 이내 종료 코드 0 반환, 4대 복원력 패턴 누락 표와 Tenacity/폴백 모델 처방 코드가 포함된 `report.md`를 스크립트 디렉터리 절대 경로에 생성한다.
+
+### TC-03: 로컬 디렉터리 비대화형 정적 스캔
+- **실행 명령 및 사전 조건**: `python diagnose.py -p .`
+- **기대 결과 (Pass 기준)**: 입력 대기 없이 대상 디렉터리를 스캔하고 원본 소스 파일 변조 없이 `report.md`를 갱신한다.
+
+### TC-04: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-resilience-checker`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

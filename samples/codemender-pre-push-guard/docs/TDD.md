@@ -42,14 +42,41 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
-| :---: | :--- | :--- | :--- | :--- |
-| **TC-01** | `NFR-01` | `python diagnose.py --help` | Python 3 표준 라이브러리 | 종료 코드 `0` 반환, 8개 CLI 옵션 및 기본값 정상 출력 |
-| **TC-02** | `FR-01`, `FR-03`, `FR-04`, `NFR-02` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 1초 내 종료 코드 `0` 반환, `sample-project-id` 기준 4개 항목 `PASS` 출력 및 `report.md` 생성 |
-| **TC-03** | `FR-01`, `FR-03` | `python diagnose.py --dry-run --location global --model gemini-4-hydrogen --fail-on CRITICAL,HIGH --path src/` | GCP 인증 불필요 | 지정 리전, 모델, 심각도 임계치, 검수 대상 경로 정상 반영 |
-| **TC-04** | `FR-02`, `FR-03` | `python diagnose.py --dry-run --install-hook` | GCP 인증 불필요 | 가상 실행에서 실제 `.git/hooks/pre-push`를 덮어쓰지 않고 훅 스크립트 합성 로직 검증 |
-| **TC-05** | `FR-04`, `NFR-02` | `python diagnose.py --dry-run` 후 `report.md` 검사 | **TC-02** 선행 완료 | 4대 표준 라벨 포함, 실환경 프로젝트 ID 및 PII 0건 확인 |
-| **TC-06** | `NFR-01`, `NFR-02` | `echo "" \| python diagnose.py --dry-run` | 비대화형 표준 입력 | 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 로컬 Git 훅 미변경 확인 |
+### TC-01: CLI 도움말 및 옵션 출력 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: Python 3 표준 라이브러리
+- **실행 명령**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 8개 CLI 옵션 및 기본값 정상 출력
+
+### TC-02: 가상 실행 스모크 테스트 및 4대 보안 점검 검증
+- **검증 대상**: `FR-01`, `FR-03`, `FR-04`, `NFR-02`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 1초 내 종료 코드 `0` 반환, `sample-project-id` 기준 4개 항목 `PASS` 출력 및 `report.md` 생성
+
+### TC-03: 커스텀 리전, 모델, 심각도 임계치 및 대상 경로 옵션 검증
+- **검증 대상**: `FR-01`, `FR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --location global --model gemini-4-hydrogen --fail-on CRITICAL,HIGH --path src/`
+- **기대 결과 (Pass 기준)**: 지정 리전, 모델, 심각도 임계치, 검수 대상 경로 정상 반영
+
+### TC-04: 가상 실행 모드 Git pre-push 훅 합성 로직 검증
+- **검증 대상**: `FR-02`, `FR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --install-hook`
+- **기대 결과 (Pass 기준)**: 가상 실행에서 실제 `.git/hooks/pre-push`를 덮어쓰지 않고 훅 스크립트 합성 로직 검증
+
+### TC-05: 4대 표준 라벨링 및 비식별화 감사 검증
+- **검증 대상**: `FR-04`, `NFR-02`
+- **사전 조건**: **TC-02** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: 4대 표준 라벨 포함, 실환경 프로젝트 ID 및 PII 0건 확인
+
+### TC-06: 비대화형 파이프 입력 방어 및 로컬 훅 비파괴 검증
+- **검증 대상**: `NFR-01`, `NFR-02`
+- **사전 조건**: 비대화형 표준 입력
+- **실행 명령**: `echo "" | python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 로컬 Git 훅 미변경 확인
 
 ---
 

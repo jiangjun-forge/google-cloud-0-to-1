@@ -161,16 +161,37 @@ sequenceDiagram
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
-| 요구 사항 ID | 점검 영역 | 실행 명령어 | 판정 알고리즘 (Evaluation Logic) |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | 물리적 국내 위치 | `gcloud resource-manager org-policies describe constraints/gcp.resourceLocations --project=<PROJECT> --format=json` | 정책 규칙의 `spec.rules`에 서울 리전(`asia-northeast3`) 허용 제약이 존재하면 `PASS`, 다른 리전 허용 또는 미설정 시 `FAIL`. |
-| **FR-02** | RAG 벡터 유출 차단 | `gcloud iam deny-policies list --attachment-point=cloudresourcemanager.googleapis.com/projects/<PROJECT> --format=json` | 프로젝트에 적용된 IAM Deny 정책 목록이 1개 이상 존재하고 활성화되어 있으면 `PASS`, 미설정 시 `FAIL`. |
-| **FR-03** | KMS CMEK 이중 암호화 | `gcloud kms keyrings list --location=<REGION> --project=<PROJECT> --format=json` | 대상 서울 리전에 활성화된 Cloud KMS 키링 및 암호화 키가 1개 이상 식별되면 `PASS`, 구글 기본 키 사용 시 `FAIL`. |
-| **FR-04** | 추론 리전 국소화 | `gcloud config get-value api_endpoint_overrides/aiplatform` | API 엔드포인트 오버라이드 값이 서울 리전(`asia-northeast3-aiplatform.googleapis.com`)을 가리키면 `PASS`, 기본 글로벌 엔드포인트 참조 가능성 존재 시 `WARN`. |
-| **FR-05** | 데이터 접근 감사 로그 | `gcloud logging sinks list --project=<PROJECT> --format=json` | 구성된 Cloud Logging 싱크가 1개 이상 존재하여 감사 로그 외부 안전 격리 보관이 설정되어 있으면 `PASS`, 없으면 `FAIL`. |
-| **FR-06** | 사외 및 외국 계정 배제 | `gcloud resource-manager org-policies describe constraints/iam.allowedPolicyMemberDomains --project=<PROJECT> --format=json` | 정책 규칙의 `spec.rules`에 사내 승인된 Google Workspace 고객 ID 목록 제약이 설정되어 있으면 `PASS`, 미설정 시 `FAIL`. |
-| **FR-07** | CSP 임의 접근 차단 | `gcloud access-approval settings get --project=<PROJECT> --format=json` | `enrolledServices`에 서비스가 등록되어 Google 엔지니어 접근 시 사전 고객 승인을 강제하면 `PASS`, 미등록 또는 비활성화 시 `WARN`. |
-| **FR-08** | 사내 거버넌스 4대 필수 라벨링 | 리소스 생성 및 점검 시 4대 표준 라벨 주입 검증 | 국가 핵심 기술 통제 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=korea-nct-compliance-checker`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+### FR-01: 물리적 국내 위치
+- **실행 명령어**: `gcloud resource-manager org-policies describe constraints/gcp.resourceLocations --project=<PROJECT> --format=json`
+- **판정 알고리즘**: 정책 규칙의 `spec.rules`에 서울 리전(`asia-northeast3`) 허용 제약이 존재하면 `PASS`, 다른 리전 허용 또는 미설정 시 `FAIL`.
+
+### FR-02: RAG 벡터 유출 차단
+- **실행 명령어**: `gcloud iam deny-policies list --attachment-point=cloudresourcemanager.googleapis.com/projects/<PROJECT> --format=json`
+- **판정 알고리즘**: 프로젝트에 적용된 IAM Deny 정책 목록이 1개 이상 존재하고 활성화되어 있으면 `PASS`, 미설정 시 `FAIL`.
+
+### FR-03: KMS CMEK 이중 암호화
+- **실행 명령어**: `gcloud kms keyrings list --location=<REGION> --project=<PROJECT> --format=json`
+- **판정 알고리즘**: 대상 서울 리전에 활성화된 Cloud KMS 키링 및 암호화 키가 1개 이상 식별되면 `PASS`, 구글 기본 키 사용 시 `FAIL`.
+
+### FR-04: 추론 리전 국소화
+- **실행 명령어**: `gcloud config get-value api_endpoint_overrides/aiplatform`
+- **판정 알고리즘**: API 엔드포인트 오버라이드 값이 서울 리전(`asia-northeast3-aiplatform.googleapis.com`)을 가리키면 `PASS`, 기본 글로벌 엔드포인트 참조 가능성 존재 시 `WARN`.
+
+### FR-05: 데이터 접근 감사 로그
+- **실행 명령어**: `gcloud logging sinks list --project=<PROJECT> --format=json`
+- **판정 알고리즘**: 구성된 Cloud Logging 싱크가 1개 이상 존재하여 감사 로그 외부 안전 격리 보관이 설정되어 있으면 `PASS`, 없으면 `FAIL`.
+
+### FR-06: 사외 및 외국 계정 배제
+- **실행 명령어**: `gcloud resource-manager org-policies describe constraints/iam.allowedPolicyMemberDomains --project=<PROJECT> --format=json`
+- **판정 알고리즘**: 정책 규칙의 `spec.rules`에 사내 승인된 Google Workspace 고객 ID 목록 제약이 설정되어 있으면 `PASS`, 미설정 시 `FAIL`.
+
+### FR-07: CSP 임의 접근 차단
+- **실행 명령어**: `gcloud access-approval settings get --project=<PROJECT> --format=json`
+- **판정 알고리즘**: `enrolledServices`에 서비스가 등록되어 Google 엔지니어 접근 시 사전 고객 승인을 강제하면 `PASS`, 미등록 또는 비활성화 시 `WARN`.
+
+### FR-08: 사내 거버넌스 4대 필수 라벨링
+- **실행 명령어**: 리소스 생성 및 점검 시 4대 표준 라벨 주입 검증
+- **판정 알고리즘**: 국가 핵심 기술 통제 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=korea-nct-compliance-checker`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
 
 ### 핵심 컴포넌트 구성
 - `parse_args`: CLI 인자 파싱 및 환경 변수 폴백 처리.

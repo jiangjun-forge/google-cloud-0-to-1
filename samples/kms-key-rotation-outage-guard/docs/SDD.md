@@ -144,13 +144,25 @@ sequenceDiagram
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-02** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--bucket`, `--config`, `--dry-run`, `--key-name`, `--keyring`, `--location`, `--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 KMS 키 및 버킷을 자동 확정한다. |
-| **FR-02** | **BR-01** | **핵심 운영 지표 및 설정 상태 정밀 진단** | Cloud KMS 키 버전별 라이프사이클 상태와 Cloud Storage 객체별 암호화 키 버전 분포를 교차 대조해 `OK`, `WARNING`, `CRITICAL` 위험 등급을 산출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 모의 키 버전(v1~v3) 및 1,250개 객체 분포 데이터를 기반으로 전체 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리포트 자동 생성** | 진단 완료 시 `report.md`를 자동 생성(덮어쓰기)하고, `gcloud kms keys versions restore`, `gcloud storage objects rewrite`, `gcloud kms keys versions disable` 3단계 복구 명령어와 콘솔 URL(Bare URL 표준)을 출력한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 연계 Cloud KMS 키 및 Cloud Storage 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=kms-key-rotation-outage-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+- **연관 BR**: `BR-02`
+- **구현 상세**: CLI 인자(`--bucket`, `--config`, `--dry-run`, `--key-name`, `--keyring`, `--location`, `--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 KMS 키 및 버킷을 자동 확정한다.
+
+### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+- **연관 BR**: `BR-01`
+- **구현 상세**: Cloud KMS 키 버전별 라이프사이클 상태와 Cloud Storage 객체별 암호화 키 버전 분포를 교차 대조해 `OK`, `WARNING`, `CRITICAL` 위험 등급을 산출한다.
+
+### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 모의 키 버전(v1~v3) 및 1,250개 객체 분포 데이터를 기반으로 전체 리포트를 1초 내에 출력한다.
+
+### FR-04: 직관적 콘솔 조치 가이드 및 리포트 자동 생성
+- **연관 BR**: `BR-04`
+- **구현 상세**: 진단 완료 시 `report.md`를 자동 생성(덮어쓰기)하고, `gcloud kms keys versions restore`, `gcloud storage objects rewrite`, `gcloud kms keys versions disable` 3단계 복구 명령어와 콘솔 URL(Bare URL 표준)을 출력한다.
+
+### FR-05: 사내 거버넌스 4대 필수 라벨링 적용
+- **연관 BR**: `BR-05`
+- **구현 상세**: 연계 Cloud KMS 키 및 Cloud Storage 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=kms-key-rotation-outage-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
 
 ---
 

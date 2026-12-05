@@ -43,14 +43,41 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
-| :---: | :--- | :--- | :--- | :--- |
-| **TC-01** | `NFR-01` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 6개 CLI 옵션 및 기본값 정상 출력 |
-| **TC-02** | `FR-01`~`FR-09`, `NFR-01`, `NFR-04` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 5초 내 종료 코드 `0` 반환, 5단계 파이프라인 완주 및 `sample-project-id` 기반 `report.md` 생성 |
-| **TC-03** | `FR-01`, `FR-08` | `python diagnose.py --dry-run --check-duplicate "사내 휴가 규정 Q&A 챗봇" --restore-query "법인세 판례 검색"` | GCP 인증 불필요 | 커스텀 중복 검사 및 복원 검색 질의가 코사인 유사도 순위와 복원 명령어에 반영됨 |
-| **TC-04** | `FR-04`, `FR-05`, `NFR-03` | `python diagnose.py --dry-run` 후 `report.md` 리니지 섹션 검사 | **TC-02** 선행 완료 | `CREATE OR REPLACE PROPERTY GRAPH` DDL, GQL 쿼리 및 업스트림 트리거 5건 차단, NHI IAM 5건 회수 명령어 포함 |
-| **TC-05** | `FR-06`, `FR-07`, `NFR-02` | `python diagnose.py --dry-run` 후 `report.md` 시크릿 검사 | **TC-02** 선행 완료 | 평문 시크릿 0건, `<REDACTED_SECRET_MANAGER_REF>` 마스킹, `rehydrate.sh` 및 프로덕션 승격 체크리스트 포함 |
-| **TC-06** | `NFR-04` | `python diagnose.py --dry-run --region asia-northeast3` | GCP 인증 불필요 | 서울 리전(`asia-northeast3`), `global` 추론 리전, 4대 표준 라벨 플래그 반영 확인 |
+### TC-01: CLI 도움말 및 옵션 출력 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: Python 3 실행 환경
+- **실행 명령**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 6개 CLI 옵션 및 기본값 정상 출력
+
+### TC-02: 가상 실행 스모크 테스트 및 5단계 파이프라인 완주 검증
+- **검증 대상**: `FR-01`~`FR-09`, `NFR-01`, `NFR-04`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 5초 내 종료 코드 `0` 반환, 5단계 파이프라인 완주 및 `sample-project-id` 기반 `report.md` 생성
+
+### TC-03: 커스텀 중복 검사 및 복원 검색 질의 옵션 검증
+- **검증 대상**: `FR-01`, `FR-08`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --check-duplicate "사내 휴가 규정 Q&A 챗봇" --restore-query "법인세 판례 검색"`
+- **기대 결과 (Pass 기준)**: 커스텀 중복 검사 및 복원 검색 질의가 코사인 유사도 순위와 복원 명령어에 반영됨
+
+### TC-04: BigQuery Graph 리니지 및 업스트림 차단 처방 검증
+- **검증 대상**: `FR-04`, `FR-05`, `NFR-03`
+- **사전 조건**: **TC-02** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 리니지 섹션 검사
+- **기대 결과 (Pass 기준)**: `CREATE OR REPLACE PROPERTY GRAPH` DDL, GQL 쿼리 및 업스트림 트리거 5건 차단, NHI IAM 5건 회수 명령어 포함
+
+### TC-05: 시크릿 마스킹 및 냉동 복원 체크리스트 검증
+- **검증 대상**: `FR-06`, `FR-07`, `NFR-02`
+- **사전 조건**: **TC-02** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 시크릿 검사
+- **기대 결과 (Pass 기준)**: 평문 시크릿 0건, `<REDACTED_SECRET_MANAGER_REF>` 마스킹, `rehydrate.sh` 및 프로덕션 승격 체크리스트 포함
+
+### TC-06: 리전 배치 및 4대 표준 라벨링 준수 검증
+- **검증 대상**: `NFR-04`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --region asia-northeast3`
+- **기대 결과 (Pass 기준)**: 서울 리전(`asia-northeast3`), `global` 추론 리전, 4대 표준 라벨 플래그 반영 확인
 
 ---
 

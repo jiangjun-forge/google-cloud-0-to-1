@@ -147,13 +147,25 @@ sequenceDiagram
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **20대 핵심 보안 체크리스트 카탈로그 내장** | AI 거버넌스(4문항), 데이터 주권(2문항), 암호화(2문항), 네트워크 및 접근 통제(3문항), 감사 로깅 및 보존(3문항), AI 안전 및 개인 정보(2문항), 공급망 및 라이프사이클(4문항) 등 총 20개 문항을 정규화한다. 상세 체크리스트 정의 및 법적 소명 매핑은 `docs/CHECKLIST.md`를 표준 단일 진실 공급원(SSOT)으로 삼는다. |
-| **FR-02** | **BR-02** | **공식 정책 및 인증 소명 자동 결합** | ISO/IEC 42001, No-Training, No-Human-Review 등 기술적으로 직접 쿼리하기 어려운 정책적 항목에 대해 구글 공식 보안 약관(CDPA) URL과 공인 소명 문구를 자동으로 정합 매핑한다. |
-| **FR-03** | **BR-03** | **실시간 GCP 리소스 보안 감사** | `gcloud resource-manager org-policies list` 명령 등을 통해 핵심 보안 조직 정책, 리전 엔드포인트 격리, Cloud KMS CMEK 및 Cloud Audit Logs 활성화 상태를 실시간 대조하여 `PASS`, `PARTIAL`, `WARN` 판정을 내린다. |
-| **FR-04** | **BR-04** | **CISO 제출용 완제품 소명서 (`report.md`) 생성** | 터미널 출력과 함께 표 서식의 마크다운 소명서(`report.md`)를 자동 생성(덮어쓰기)하여 즉시 사내 결재 및 제출 증적으로 활용할 수 있도록 지원한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 보안 심의 통제 대상 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=korea-ai-security-checklist`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+### FR-01: 20대 핵심 보안 체크리스트 카탈로그 내장
+- **연관 BR**: `BR-01`
+- **구현 상세**: AI 거버넌스(4문항), 데이터 주권(2문항), 암호화(2문항), 네트워크 및 접근 통제(3문항), 감사 로깅 및 보존(3문항), AI 안전 및 개인 정보(2문항), 공급망 및 라이프사이클(4문항) 등 총 20개 문항을 정규화한다. 상세 체크리스트 정의 및 법적 소명 매핑은 `docs/CHECKLIST.md`를 표준 단일 진실 공급원(SSOT)으로 삼는다.
+
+### FR-02: 공식 정책 및 인증 소명 자동 결합
+- **연관 BR**: `BR-02`
+- **구현 상세**: ISO/IEC 42001, No-Training, No-Human-Review 등 기술적으로 직접 쿼리하기 어려운 정책적 항목에 대해 구글 공식 보안 약관(CDPA) URL과 공인 소명 문구를 자동으로 정합 매핑한다.
+
+### FR-03: 실시간 GCP 리소스 보안 감사
+- **연관 BR**: `BR-03`
+- **구현 상세**: `gcloud resource-manager org-policies list` 명령 등을 통해 핵심 보안 조직 정책, 리전 엔드포인트 격리, Cloud KMS CMEK 및 Cloud Audit Logs 활성화 상태를 실시간 대조하여 `PASS`, `PARTIAL`, `WARN` 판정을 내린다.
+
+### FR-04: CISO 제출용 완제품 소명서 (`report.md`) 생성
+- **연관 BR**: `BR-04`
+- **구현 상세**: 터미널 출력과 함께 표 서식의 마크다운 소명서(`report.md`)를 자동 생성(덮어쓰기)하여 즉시 사내 결재 및 제출 증적으로 활용할 수 있도록 지원한다.
+
+### FR-05: 사내 거버넌스 4대 필수 라벨링 적용
+- **연관 BR**: `BR-05`
+- **구현 상세**: 보안 심의 통제 대상 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=korea-ai-security-checklist`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
 
 ---
 

@@ -49,13 +49,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 7개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-b`/`--bucket`, `-d`/`--datastore`, `-l`/`--location`, `-q`/`--query`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 색인/그라운딩 진단 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 1초 이내 종료 코드 0 반환, 2개 모의 데이터 저장소(`77.1% WARNING`, `100.0% OK`) 표와 Layout Parser/재색인 처방이 포함된 `report.md`를 생성한다. |
-| **TC-03** | 데이터 저장소, 버킷 및 프로브 질의 오버라이드 | `python diagnose.py --dry-run -d enterprise-knowledge-ds -b my-docs-bucket -q "사내 보안 규정"` | 지정된 데이터 저장소, 버킷명 및 프로브 질의어가 출력과 `report.md`에 정확히 반영된다. |
-| **TC-04** | 실환경 Discovery Engine/GCS 읽기 전용 감사 | `python diagnose.py -p <ID> -l global -d <DS_ID> -b <BUCKET>` (사전 조건: `discoveryengine.viewer`, `storage.objectViewer`) | 색인을 임의 변조하지 않고 읽기 전용으로 동기화율, 파서 설정 및 그라운딩 점수를 출력한다. |
-| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=vertex-search-grounding-validator`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 7개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-b`/`--bucket`, `-d`/`--datastore`, `-l`/`--location`, `-q`/`--query`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 색인/그라운딩 진단 및 절대 경로 저장
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 1초 이내 종료 코드 0 반환, 2개 모의 데이터 저장소(`77.1% WARNING`, `100.0% OK`) 표와 Layout Parser/재색인 처방이 포함된 `report.md`를 생성한다.
+
+### TC-03: 데이터 저장소, 버킷 및 프로브 질의 오버라이드
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run -d enterprise-knowledge-ds -b my-docs-bucket -q "사내 보안 규정"`
+- **기대 결과 (Pass 기준)**: 지정된 데이터 저장소, 버킷명 및 프로브 질의어가 출력과 `report.md`에 정확히 반영된다.
+
+### TC-04: 실환경 Discovery Engine/GCS 읽기 전용 감사
+- **실행 명령 및 사전 조건**: `python diagnose.py -p <ID> -l global -d <DS_ID> -b <BUCKET>` (사전 조건: `discoveryengine.viewer`, `storage.objectViewer`)
+- **기대 결과 (Pass 기준)**: 색인을 임의 변조하지 않고 읽기 전용으로 동기화율, 파서 설정 및 그라운딩 점수를 출력한다.
+
+### TC-05: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=vertex-search-grounding-validator`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

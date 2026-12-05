@@ -146,12 +146,21 @@ sequenceDiagram
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-02** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 리전, Cloud Router, Cloud NAT 게이트웨이를 자동 확정한다. |
-| **FR-02** | **BR-01** | **핵심 운영 지표 및 설정 상태 정밀 진단** | Cloud NAT 구성(`minPortsPerVm`, DPA 활성화)과 Cloud Monitoring 시계열(`allocated_ports`, `dropped_sent_packets_count`)을 교차 분석하여 `CRITICAL`(드롭 발생), `WARNING`(80% 초과), `PASS` 등급을 산출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04, BR-05** | **콘솔 조치 가이드, 커널 튜닝 및 라벨링 처방** | `--min-ports-per-vm` 상향 gcloud 명령어, Linux 커널 `net.ipv4.tcp_syn_retries=6` 설정, 4대 표준 라벨 및 콘솔 Bare URL을 `report.md`에 출력한다. |
+### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+- **연관 BR**: `BR-02`
+- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 리전, Cloud Router, Cloud NAT 게이트웨이를 자동 확정한다.
+
+### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+- **연관 BR**: `BR-01`
+- **구현 상세**: Cloud NAT 구성(`minPortsPerVm`, DPA 활성화)과 Cloud Monitoring 시계열(`allocated_ports`, `dropped_sent_packets_count`)을 교차 분석하여 `CRITICAL`(드롭 발생), `WARNING`(80% 초과), `PASS` 등급을 산출한다.
+
+### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+
+### FR-04: 콘솔 조치 가이드, 커널 튜닝 및 라벨링 처방
+- **연관 BR**: `BR-04`, `BR-05`
+- **구현 상세**: `--min-ports-per-vm` 상향 gcloud 명령어, Linux 커널 `net.ipv4.tcp_syn_retries=6` 설정, 4대 표준 라벨 및 콘솔 Bare URL을 `report.md`에 출력한다.
 
 ---
 

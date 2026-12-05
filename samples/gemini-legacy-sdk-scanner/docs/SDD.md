@@ -146,13 +146,25 @@ sequenceDiagram
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 스캔 경로 확정** | CLI 인자(`--config`, `--dry-run`, `-p`/`--path`, `--project`) > `.env` > 기본값(`.`) 순으로 스캔 대상 경로를 확정한다. |
-| **FR-02** | **BR-02** | **AST/정규식 기반 구형 SDK 호출 검출** | `.py`, `.sh`, `.ipynb` 파일을 재귀 순회하여 `google.generativeai`, `vertexai.generative_models`, `genai.configure`, `GenerativeModel` 호출 위치와 행 번호를 검출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 로컬 파일 탐색을 우회하고 내장 모의 취약 코드를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **신규 `google-genai` 1:1 마이그레이션 처방** | 검출된 파일과 라인마다 `from google import genai`, `genai.Client()`, `client.models.generate_content(model="gemini-4-hydrogen", ...)` 전환 코드를 터미널과 `report.md`에 출력한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 표준 라벨링 주입** | 신규 SDK 기반 클라우드 리소스 및 마이그레이션 파이프라인 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-legacy-sdk-scanner`, `env=sample`, `created-by=customer-engineer`)을 반영한다. |
+### FR-01: 계층형 환경 설정 및 스캔 경로 확정
+- **연관 BR**: `BR-01`
+- **구현 상세**: CLI 인자(`--config`, `--dry-run`, `-p`/`--path`, `--project`) > `.env` > 기본값(`.`) 순으로 스캔 대상 경로를 확정한다.
+
+### FR-02: AST/정규식 기반 구형 SDK 호출 검출
+- **연관 BR**: `BR-02`
+- **구현 상세**: `.py`, `.sh`, `.ipynb` 파일을 재귀 순회하여 `google.generativeai`, `vertexai.generative_models`, `genai.configure`, `GenerativeModel` 호출 위치와 행 번호를 검출한다.
+
+### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 로컬 파일 탐색을 우회하고 내장 모의 취약 코드를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+
+### FR-04: 신규 `google-genai` 1:1 마이그레이션 처방
+- **연관 BR**: `BR-04`
+- **구현 상세**: 검출된 파일과 라인마다 `from google import genai`, `genai.Client()`, `client.models.generate_content(model="gemini-4-hydrogen", ...)` 전환 코드를 터미널과 `report.md`에 출력한다.
+
+### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
+- **연관 BR**: `BR-05`
+- **구현 상세**: 신규 SDK 기반 클라우드 리소스 및 마이그레이션 파이프라인 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-legacy-sdk-scanner`, `env=sample`, `created-by=customer-engineer`)을 반영한다.
 
 ---
 

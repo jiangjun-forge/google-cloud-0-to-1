@@ -48,13 +48,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 5개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--dataset`, `-d`/`--days`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 종단간 집계 및 비식별화 | `python diagnose.py --dry-run` | 외부 BigQuery 호출 없이 0.5초 이내 종료 코드 0 반환, `sample-project-id` 가명과 표준 집계 SQL, 계정별 토큰 랭킹표가 포함된 `report.md`를 생성한다. |
-| **TC-03** | 분석 기간 파라미터 오버라이드 | `python diagnose.py --dry-run -d 14` | 최근 14일 기준 기간 필터(`_TABLE_SUFFIX`)가 터미널 출력과 `report.md`에 정확히 반영된다. |
-| **TC-04** | 실환경 BigQuery 감사 로그 집계 | `python diagnose.py -p <ID> --dataset gemini_enterprise_logs -d 7` (사전 조건: BigQuery 읽기 권한) | 읽기 전용 권한(`dataViewer`, `jobUser`)으로 집계 쿼리를 수행하고 결과를 출력한다. |
-| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 명령 검토 | `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-usage-by-account`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 5개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--dataset`, `-d`/`--days`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 종단간 집계 및 비식별화
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 BigQuery 호출 없이 0.5초 이내 종료 코드 0 반환, `sample-project-id` 가명과 표준 집계 SQL, 계정별 토큰 랭킹표가 포함된 `report.md`를 생성한다.
+
+### TC-03: 분석 기간 파라미터 오버라이드
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run -d 14`
+- **기대 결과 (Pass 기준)**: 최근 14일 기준 기간 필터(`_TABLE_SUFFIX`)가 터미널 출력과 `report.md`에 정확히 반영된다.
+
+### TC-04: 실환경 BigQuery 감사 로그 집계
+- **실행 명령 및 사전 조건**: `python diagnose.py -p <ID> --dataset gemini_enterprise_logs -d 7` (사전 조건: BigQuery 읽기 권한)
+- **기대 결과 (Pass 기준)**: 읽기 전용 권한(`dataViewer`, `jobUser`)으로 집계 쿼리를 수행하고 결과를 출력한다.
+
+### TC-05: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 명령 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-usage-by-account`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

@@ -47,13 +47,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | 9대 모듈 번들 빌드 및 Node.js 구문 검증 | `python3 build_bundle.py` | 종료 코드 0 반환, `bundle_apps_script.js` 생성 및 `node -c bundle_apps_script.js` 구문 오류 0건. |
-| **TC-02** | 가상 E2E 시나리오 및 JSON 자가 치유 에지 케이스 | `python3 test_pipeline.py --dry-run` | 외부 API 호출 없이 종료 코드 0 반환, 5단계 E2E 시나리오(`test_scenario.py`) 및 12개 에지 케이스(`test_edge_cases.py`) 전 항목 `PASS`. |
-| **TC-03** | Apps Script 코어 9대 모듈 V8 단위 테스트 | `python3 test_pipeline.py --gas` | Node.js/V8 기반 26개 단위 테스트(`tests/test_gas_units.js`) 전 항목 `PASS`. |
-| **TC-04** | Google AI Studio 라이브 엔드포인트 통합 검증 | `python3 test_pipeline.py --live --api-key "<YOUR_GEMINI_API_KEY>"` (사전 조건: 유효한 API Key) | `gemini-4-hydrogen` 텍스트 및 `gemini-nano-banana-2.1` 이미지 엔드포인트 정상 응답 확인 (키 미지정 시 안전하게 `SKIPPED` 처리). |
-| **TC-05** | 4대 표준 라벨링 및 자격 증명 비노출 검증 | `README.md`, `docs/SDD.md` 및 번들 정적 검토 | `managed-by=google-cloud-0-to-1`, `scenario=gws-marketing-content-pipeline`, `env=sample`, `created-by=customer-engineer` 4대 라벨 포함 및 API Key 하드코딩 0건. |
+### TC-01: 9대 모듈 번들 빌드 및 Node.js 구문 검증
+- **실행 명령 및 사전 조건**: `python3 build_bundle.py`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, `bundle_apps_script.js` 생성 및 `node -c bundle_apps_script.js` 구문 오류 0건.
+
+### TC-02: 가상 E2E 시나리오 및 JSON 자가 치유 에지 케이스
+- **실행 명령 및 사전 조건**: `python3 test_pipeline.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 종료 코드 0 반환, 5단계 E2E 시나리오(`test_scenario.py`) 및 12개 에지 케이스(`test_edge_cases.py`) 전 항목 `PASS`.
+
+### TC-03: Apps Script 코어 9대 모듈 V8 단위 테스트
+- **실행 명령 및 사전 조건**: `python3 test_pipeline.py --gas`
+- **기대 결과 (Pass 기준)**: Node.js/V8 기반 26개 단위 테스트(`tests/test_gas_units.js`) 전 항목 `PASS`.
+
+### TC-04: Google AI Studio 라이브 엔드포인트 통합 검증
+- **실행 명령 및 사전 조건**: `python3 test_pipeline.py --live --api-key "<YOUR_GEMINI_API_KEY>"` (사전 조건: 유효한 API Key)
+- **기대 결과 (Pass 기준)**: `gemini-4-hydrogen` 텍스트 및 `gemini-nano-banana-2.1` 이미지 엔드포인트 정상 응답 확인 (키 미지정 시 안전하게 `SKIPPED` 처리).
+
+### TC-05: 4대 표준 라벨링 및 자격 증명 비노출 검증
+- **실행 명령 및 사전 조건**: `README.md`, `docs/SDD.md` 및 번들 정적 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gws-marketing-content-pipeline`, `env=sample`, `created-by=customer-engineer` 4대 라벨 포함 및 API Key 하드코딩 0건.
 
 ---
 

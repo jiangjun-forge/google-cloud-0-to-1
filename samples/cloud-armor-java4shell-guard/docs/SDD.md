@@ -131,13 +131,25 @@ sequenceDiagram
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 대상 정책 자동 탐지** | CLI 인자 > `.env` 및 환경 변수 > `gcloud config` 활성 프로젝트 > 대화형 번호 선택기(`sys.stdin.isatty()`) 순으로 프로젝트 및 점검 대상 Cloud Armor 정책을 확정한다. |
-| **FR-02** | **BR-01** | **AVX-512 VBMI 워크로드 및 Cloud Armor 정책 교차 진단** | Compute Engine VM 및 GKE 노드풀 머신 타입을 `N2`, `C3`, `C3D`, `C4`, `C4D`, `N4`, `N4D`, `M3`, `M4`, `A3`, `A4`, `G4`, `H3`, `X4`, `Z3` 계열과 대조해 잠재 노출 대상을 분류하고, Cloud Run 1세대/커스텀 컨테이너의 `JDK_JAVA_OPTIONS` 설정 여부 및 External ALB Backend Service의 Security Policy 연결 상태를 조회한다. |
-| **FR-03** | **BR-02** | **CEL 4대 실환경 함정 정적 감사** | 등록된 Custom CEL 표현식에서 (1) `base64Decode() == ''` 부분 디코딩 우회 패턴, (2) 표준 Base64 헤더/본문 내 `.urlDecode()` 호출 오탐 패턴, (3) `request.body` 규칙의 `application/x-www-form-urlencoded` 미분리 패턴, (4) `request-body-inspection-size` 64KB 미설정 및 일반 캡처 그룹 `(...)` 사용 여부를 검출하여 `PASS`/`WARN`/`FAIL` 등급을 부여한다. |
-| **FR-04** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출 없이 `sample-project-id` 가명 기반 모의 진단 데이터를 사용하여 터미널 출력 및 `report.md` 생성을 1초 이내에 완료한다. |
-| **FR-05** | **BR-04, BR-05** | **순서 보장 배포 CLI 및 근본 조치 리포트 생성** | `request.body`/`request.params` 규칙 추가 전 Backend Service 선연결, `gcloud beta` 64KB 검사 상한 설정, Rule `1000/1010/1015/1020` `--preview` 선배포, Cloud Logging 조회 필터, `--no-preview` 전환 명령(4대 표준 라벨 포함) 및 `JDK_JAVA_OPTIONS="-XX:+IgnoreUnrecognizedVMOptions -XX:UseAVX=2"` 처방을 `report.md`에 기록한다. |
+### FR-01: 계층형 환경 설정 및 대상 정책 자동 탐지
+- **연관 BR**: `BR-01`
+- **구현 상세**: CLI 인자 > `.env` 및 환경 변수 > `gcloud config` 활성 프로젝트 > 대화형 번호 선택기(`sys.stdin.isatty()`) 순으로 프로젝트 및 점검 대상 Cloud Armor 정책을 확정한다.
+
+### FR-02: AVX-512 VBMI 워크로드 및 Cloud Armor 정책 교차 진단
+- **연관 BR**: `BR-01`
+- **구현 상세**: Compute Engine VM 및 GKE 노드풀 머신 타입을 `N2`, `C3`, `C3D`, `C4`, `C4D`, `N4`, `N4D`, `M3`, `M4`, `A3`, `A4`, `G4`, `H3`, `X4`, `Z3` 계열과 대조해 잠재 노출 대상을 분류하고, Cloud Run 1세대/커스텀 컨테이너의 `JDK_JAVA_OPTIONS` 설정 여부 및 External ALB Backend Service의 Security Policy 연결 상태를 조회한다.
+
+### FR-03: CEL 4대 실환경 함정 정적 감사
+- **연관 BR**: `BR-02`
+- **구현 상세**: 등록된 Custom CEL 표현식에서 (1) `base64Decode() == ''` 부분 디코딩 우회 패턴, (2) 표준 Base64 헤더/본문 내 `.urlDecode()` 호출 오탐 패턴, (3) `request.body` 규칙의 `application/x-www-form-urlencoded` 미분리 패턴, (4) `request-body-inspection-size` 64KB 미설정 및 일반 캡처 그룹 `(...)` 사용 여부를 검출하여 `PASS`/`WARN`/`FAIL` 등급을 부여한다.
+
+### FR-04: 가상 실행(`--dry-run`) 스모크 테스트 모드
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출 없이 `sample-project-id` 가명 기반 모의 진단 데이터를 사용하여 터미널 출력 및 `report.md` 생성을 1초 이내에 완료한다.
+
+### FR-05: 순서 보장 배포 CLI 및 근본 조치 리포트 생성
+- **연관 BR**: `BR-04`, `BR-05`
+- **구현 상세**: `request.body`/`request.params` 규칙 추가 전 Backend Service 선연결, `gcloud beta` 64KB 검사 상한 설정, Rule `1000/1010/1015/1020` `--preview` 선배포, Cloud Logging 조회 필터, `--no-preview` 전환 명령(4대 표준 라벨 포함) 및 `JDK_JAVA_OPTIONS="-XX:+IgnoreUnrecognizedVMOptions -XX:UseAVX=2"` 처방을 `report.md`에 기록한다.
 
 ---
 

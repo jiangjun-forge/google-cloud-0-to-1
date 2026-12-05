@@ -151,13 +151,25 @@ sequenceDiagram
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 대상 리소스를 확정한다. |
-| **FR-02** | **BR-02** | **3대 거버넌스 상태 정밀 진단** | Discovery Engine의 `allowMarketplaceAgents` 설정, 등록 스킬의 외부 웹훅 여부, Cloud IAM Workforce Pools의 OIDC/SAML 클레임 매핑을 교차 감사하여 `PASS`, `WARN`, `CRITICAL` 등급을 산출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 API 호출을 우회하고 내장 모의 거버넌스 및 WIF 데이터로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 복구 처방** | 마켓플레이스 차단 절차, 미승인 스킬 Suspend 안내, Entra ID WIF 속성 매핑 보완 `gcloud` 명령어를 터미널과 `report.md`에 출력한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 표준 라벨링 주입** | Workforce Identity 풀 공급업체 및 관련 리소스 구성 시 4대 표준 라벨을 반영한다. |
+### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+- **연관 BR**: `BR-01`
+- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 대상 리소스를 확정한다.
+
+### FR-02: 3대 거버넌스 상태 정밀 진단
+- **연관 BR**: `BR-02`
+- **구현 상세**: Discovery Engine의 `allowMarketplaceAgents` 설정, 등록 스킬의 외부 웹훅 여부, Cloud IAM Workforce Pools의 OIDC/SAML 클레임 매핑을 교차 감사하여 `PASS`, `WARN`, `CRITICAL` 등급을 산출한다.
+
+### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 API 호출을 우회하고 내장 모의 거버넌스 및 WIF 데이터로 전체 진단 리포트를 1초 내에 출력한다.
+
+### FR-04: 직관적 콘솔 조치 가이드 및 복구 처방
+- **연관 BR**: `BR-04`
+- **구현 상세**: 마켓플레이스 차단 절차, 미승인 스킬 Suspend 안내, Entra ID WIF 속성 매핑 보완 `gcloud` 명령어를 터미널과 `report.md`에 출력한다.
+
+### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
+- **연관 BR**: `BR-05`
+- **구현 상세**: Workforce Identity 풀 공급업체 및 관련 리소스 구성 시 4대 표준 라벨을 반영한다.
 
 ---
 

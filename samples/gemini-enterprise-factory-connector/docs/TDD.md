@@ -42,14 +42,41 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
-| :---: | :--- | :--- | :--- | :--- |
-| **TC-01** | `NFR-01` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 15개 CLI 옵션 및 기본값 정상 출력 |
-| **TC-02** | `FR-01`, `FR-04`, `FR-05`, `NFR-03` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 종료 코드 `0` 반환, `sample-project-id` 기반 매니페스트, ACL, 증분 동기화 출력 및 `report.md` 생성 |
-| **TC-03** | `FR-01`, `FR-02`, `FR-07` | `python diagnose.py --dry-run --connector "Jira" --params-json '{"instance_uri":"https://example.atlassian.net"}'` | GCP 인증 불필요 | 커넥터 스키마 및 비대화형 JSON 파라미터 반영, 고유 접미사 DataStore ID 생성 |
-| **TC-04** | `FR-03` | `python diagnose.py --dry-run --connector "OneDrive" --apply` | GCP 인증 불필요 | 가상 실행에서 실제 API 쓰기 없이 `DataStore`/`DataConnector`/바인딩 시퀀스 검증 |
-| **TC-05** | `FR-06`, `NFR-02`, `NFR-05` | `python diagnose.py --dry-run` 후 `report.md` 검사 | **TC-02** 선행 완료 | 4대 표준 라벨 포함, 시크릿 평문, 실환경 프로젝트 ID, PII 0건 확인 |
-| **TC-06** | `FR-08`, `NFR-04` | `echo "" \| python diagnose.py --dry-run` | 비대화형 표준 입력 | 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 자원 미변경 확인 |
+### TC-01: CLI 도움말 및 옵션 출력 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: Python 3 실행 환경
+- **실행 명령**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 15개 CLI 옵션 및 기본값 정상 출력
+
+### TC-02: 가상 실행 스모크 테스트 및 커넥터 매니페스트 생성 검증
+- **검증 대상**: `FR-01`, `FR-04`, `FR-05`, `NFR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, `sample-project-id` 기반 매니페스트, ACL, 증분 동기화 출력 및 `report.md` 생성
+
+### TC-03: 비대화형 JSON 파라미터 주입 및 고유 DataStore ID 생성 검증
+- **검증 대상**: `FR-01`, `FR-02`, `FR-07`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --connector "Jira" --params-json '{"instance_uri":"https://example.atlassian.net"}'`
+- **기대 결과 (Pass 기준)**: 커넥터 스키마 및 비대화형 JSON 파라미터 반영, 고유 접미사 DataStore ID 생성
+
+### TC-04: 가상 실행 모드 프로비저닝 시퀀스 시뮬레이션 검증
+- **검증 대상**: `FR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --connector "OneDrive" --apply`
+- **기대 결과 (Pass 기준)**: 가상 실행에서 실제 API 쓰기 없이 `DataStore`/`DataConnector`/바인딩 시퀀스 검증
+
+### TC-05: 4대 표준 라벨링 및 시크릿, PII 비노출 감사 검증
+- **검증 대상**: `FR-06`, `NFR-02`, `NFR-05`
+- **사전 조건**: **TC-02** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: 4대 표준 라벨 포함, 시크릿 평문, 실환경 프로젝트 ID, PII 0건 확인
+
+### TC-06: 비대화형 파이프 입력 방어 및 읽기 전용 안전성 검증
+- **검증 대상**: `FR-08`, `NFR-04`
+- **사전 조건**: 비대화형 표준 입력
+- **실행 명령**: `echo "" | python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 자원 미변경 확인
 
 ---
 

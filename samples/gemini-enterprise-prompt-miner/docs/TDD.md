@@ -49,14 +49,29 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 12개 CLI 플래그와 기본값이 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 종단간 Auto-K 및 PII 보호 | `python diagnose.py --dry-run` | 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 6대 PII 마스킹 및 `emp-xxxx` 가명화, Auto-K 군집 랭킹표가 포함된 `report.md`를 생성한다. |
-| **TC-03** | 멀티 턴 비활성화 및 고정 K 분기 | `python diagnose.py --dry-run --no-group-sessions --clusters 10` | 세션 병합 없이 단일 질의 단위로 처리되며, 지정된 군집 수(10) 기준으로 K-Means++ 결과를 출력한다. |
-| **TC-04** | 사용자 지정 출력 경로 및 PII 비식별 검증 | `python diagnose.py --dry-run --output custom_report.md` | `custom_report.md`가 생성되며 원문 이메일, 주민등록번호, 계좌번호, 전화번호가 잔존하지 않는다. |
-| **TC-05** | 실환경 BigQuery 감사 로그 및 임베딩 연동 | `python diagnose.py --project <ID> --dataset gemini_logging --days 14` (사전 조건: BigQuery 읽기 권한) | 감사 테이블 조회 성공 시 실제 세션을 임베딩하며, 원격 모델 또는 테이블 부재 시 오류 중단 없이 모의 폴백을 수행한다. |
-| **TC-06** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 명령 검토 | `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-prompt-miner`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 12개 CLI 플래그와 기본값이 누락 없이 출력된다.
+
+### TC-02: 가상 실행 종단간 Auto-K 및 PII 보호
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 6대 PII 마스킹 및 `emp-xxxx` 가명화, Auto-K 군집 랭킹표가 포함된 `report.md`를 생성한다.
+
+### TC-03: 멀티 턴 비활성화 및 고정 K 분기
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run --no-group-sessions --clusters 10`
+- **기대 결과 (Pass 기준)**: 세션 병합 없이 단일 질의 단위로 처리되며, 지정된 군집 수(10) 기준으로 K-Means++ 결과를 출력한다.
+
+### TC-04: 사용자 지정 출력 경로 및 PII 비식별 검증
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run --output custom_report.md`
+- **기대 결과 (Pass 기준)**: `custom_report.md`가 생성되며 원문 이메일, 주민등록번호, 계좌번호, 전화번호가 잔존하지 않는다.
+
+### TC-05: 실환경 BigQuery 감사 로그 및 임베딩 연동
+- **실행 명령 및 사전 조건**: `python diagnose.py --project <ID> --dataset gemini_logging --days 14` (사전 조건: BigQuery 읽기 권한)
+- **기대 결과 (Pass 기준)**: 감사 테이블 조회 성공 시 실제 세션을 임베딩하며, 원격 모델 또는 테이블 부재 시 오류 중단 없이 모의 폴백을 수행한다.
+
+### TC-06: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 명령 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-prompt-miner`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

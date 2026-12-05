@@ -151,13 +151,25 @@ sequenceDiagram
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-02** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--config`, `--dataset`, `--dry-run`, `--location`, `--model`, `--project`, `--skip-inference`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다. |
-| **FR-02** | **BR-01** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 대상 BigQuery 데이터셋 상태, Vertex AI API 활성화 여부 및 요청 및 응답 로깅 설정을 수집하여 정상(`PASS`), 주의(`WARN`), 위험(`FAIL`) 등급을 산출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 사용자별 토큰 집계 표와 SQL을 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리포트 자동 생성** | 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준)과 BigQuery 표준 분석 SQL을 출력하고 복습용 리포트(`report.md`)를 자동 생성 및 갱신한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | BigQuery 데이터셋 생성 시 `managed-by=google-cloud-0-to-1`, `scenario=gemini-request-response-logging`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+- **연관 BR**: `BR-02`
+- **구현 상세**: CLI 인자(`--config`, `--dataset`, `--dry-run`, `--location`, `--model`, `--project`, `--skip-inference`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다.
+
+### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+- **연관 BR**: `BR-01`
+- **구현 상세**: 대상 BigQuery 데이터셋 상태, Vertex AI API 활성화 여부 및 요청 및 응답 로깅 설정을 수집하여 정상(`PASS`), 주의(`WARN`), 위험(`FAIL`) 등급을 산출한다.
+
+### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 사용자별 토큰 집계 표와 SQL을 1초 내에 출력한다.
+
+### FR-04: 직관적 콘솔 조치 가이드 및 리포트 자동 생성
+- **연관 BR**: `BR-04`
+- **구현 상세**: 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준)과 BigQuery 표준 분석 SQL을 출력하고 복습용 리포트(`report.md`)를 자동 생성 및 갱신한다.
+
+### FR-05: 사내 거버넌스 4대 필수 라벨링 적용
+- **연관 BR**: `BR-05`
+- **구현 상세**: BigQuery 데이터셋 생성 시 `managed-by=google-cloud-0-to-1`, `scenario=gemini-request-response-logging`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
 
 ---
 

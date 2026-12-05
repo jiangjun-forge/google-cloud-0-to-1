@@ -164,18 +164,45 @@ sequenceDiagram
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
-| 요구 사항 ID | 점검 명칭 | 실행 명령어 | 판정 알고리즘 (Evaluation Logic) |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | VPC-SC 보안 경계 | `gcloud access-context-manager perimeters list --format=json` | 프로젝트가 포함된 서비스 경계의 `restrictedServices`에 `aiplatform.googleapis.com`이 포함되어 있으면 `PASS`, 아니면 `FAIL`. |
-| **FR-02** | 웹 검색 Grounding 격리 | 아키텍처 정적 분석 | VPC-SC 내부에서 외부 검색 도구 호출 시 Egress 차단 위험을 경고하고 DMZ 프로젝트 분리 구조를 `WARN`으로 권고. |
-| **FR-03** | Cloud Storage 5년 보존 | `gcloud storage buckets describe gs://<BUCKET> --format=json` | `retention_policy.retention_period >= 157680000` (5년) 및 `is_locked == true`이면 `PASS`, 잠금 미설정 시 `WARN`, 미달 시 `FAIL`. |
-| **FR-04** | 고객 관리 암호화 키 | `gcloud storage buckets describe gs://<BUCKET> --format=json` | `encryption.default_kms_key_name`이 활성 Cloud KMS 키와 일치하면 `PASS`, Google 기본 키면 `FAIL`. |
-| **FR-05** | 데이터 접근 감사 로그 | `gcloud projects get-iam-policy <PROJECT> --format=json` | `auditConfigs` 내 `allServices` 또는 `aiplatform.googleapis.com`에 `DATA_READ`와 `DATA_WRITE`가 모두 포함되면 `PASS`, 아니면 `FAIL`. |
-| **FR-06** | Model Armor 가드레일 | `gcloud beta model-armor templates list --location=<LOC> --format=json` | 대상 리전에 활성화된 Model Armor 템플릿이 1개 이상 존재하면 `PASS`, 없으면 `FAIL`. |
-| **FR-07** | SDP 가명 처리 템플릿 | `gcloud dlp inspect-templates list --location=<LOC> --format=json` | 대상 리전에 Sensitive Data Protection 검사 템플릿이 존재하면 `PASS`, 없으면 `WARN`. |
-| **FR-08** | 서비스 계정 키 발급 차단 | `gcloud resource-manager org-policies describe constraints/iam.disableServiceAccountKeyCreation --project=<PROJECT> --format=json` | 정책 규칙의 `spec.rules`에 `enforce: true`가 설정되어 있으면 `PASS`, 아니면 `FAIL`. |
-| **FR-09** | 전송 구간 TLS 1.2+ 암호화 | `gcloud compute ssl-policies list --project=<PROJECT> --format=json` | `minTlsVersion`이 `TLS_1_2` 또는 `TLS_1_3`인 커스텀 SSL 정책이 식별되면 `PASS`, 없으면 `WARN`. |
-| **FR-10** | 사내 거버넌스 4대 필수 라벨링 | 리소스 생성 및 점검 시 4대 표준 라벨 주입 검증 | 혁신 금융 서비스 통제 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=korea-regulatory-perimeter-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+### FR-01: VPC-SC 보안 경계
+- **실행 명령어**: `gcloud access-context-manager perimeters list --format=json`
+- **판정 알고리즘**: 프로젝트가 포함된 서비스 경계의 `restrictedServices`에 `aiplatform.googleapis.com`이 포함되어 있으면 `PASS`, 아니면 `FAIL`.
+
+### FR-02: 웹 검색 Grounding 격리
+- **실행 명령어**: 아키텍처 정적 분석
+- **판정 알고리즘**: VPC-SC 내부에서 외부 검색 도구 호출 시 Egress 차단 위험을 경고하고 DMZ 프로젝트 분리 구조를 `WARN`으로 권고.
+
+### FR-03: Cloud Storage 5년 보존
+- **실행 명령어**: `gcloud storage buckets describe gs://<BUCKET> --format=json`
+- **판정 알고리즘**: `retention_policy.retention_period >= 157680000` (5년) 및 `is_locked == true`이면 `PASS`, 잠금 미설정 시 `WARN`, 미달 시 `FAIL`.
+
+### FR-04: 고객 관리 암호화 키
+- **실행 명령어**: `gcloud storage buckets describe gs://<BUCKET> --format=json`
+- **판정 알고리즘**: `encryption.default_kms_key_name`이 활성 Cloud KMS 키와 일치하면 `PASS`, Google 기본 키면 `FAIL`.
+
+### FR-05: 데이터 접근 감사 로그
+- **실행 명령어**: `gcloud projects get-iam-policy <PROJECT> --format=json`
+- **판정 알고리즘**: `auditConfigs` 내 `allServices` 또는 `aiplatform.googleapis.com`에 `DATA_READ`와 `DATA_WRITE`가 모두 포함되면 `PASS`, 아니면 `FAIL`.
+
+### FR-06: Model Armor 가드레일
+- **실행 명령어**: `gcloud beta model-armor templates list --location=<LOC> --format=json`
+- **판정 알고리즘**: 대상 리전에 활성화된 Model Armor 템플릿이 1개 이상 존재하면 `PASS`, 없으면 `FAIL`.
+
+### FR-07: SDP 가명 처리 템플릿
+- **실행 명령어**: `gcloud dlp inspect-templates list --location=<LOC> --format=json`
+- **판정 알고리즘**: 대상 리전에 Sensitive Data Protection 검사 템플릿이 존재하면 `PASS`, 없으면 `WARN`.
+
+### FR-08: 서비스 계정 키 발급 차단
+- **실행 명령어**: `gcloud resource-manager org-policies describe constraints/iam.disableServiceAccountKeyCreation --project=<PROJECT> --format=json`
+- **판정 알고리즘**: 정책 규칙의 `spec.rules`에 `enforce: true`가 설정되어 있으면 `PASS`, 아니면 `FAIL`.
+
+### FR-09: 전송 구간 TLS 1.2+ 암호화
+- **실행 명령어**: `gcloud compute ssl-policies list --project=<PROJECT> --format=json`
+- **판정 알고리즘**: `minTlsVersion`이 `TLS_1_2` 또는 `TLS_1_3`인 커스텀 SSL 정책이 식별되면 `PASS`, 없으면 `WARN`.
+
+### FR-10: 사내 거버넌스 4대 필수 라벨링
+- **실행 명령어**: 리소스 생성 및 점검 시 4대 표준 라벨 주입 검증
+- **판정 알고리즘**: 혁신 금융 서비스 통제 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=korea-regulatory-perimeter-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
 
 ### 핵심 컴포넌트 구성
 - `parse_args`: 7개 CLI 인자 및 환경 변수 계층형 파싱.

@@ -48,12 +48,21 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-c`/`--concurrency`, `-l`/`--location`, `-s`/`--service`)와 기본값이 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 LRO 폴링 모델링 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 주 요청 vs `operation_requests` RPM 대조표와 커스텀 폴링 코드가 포함된 `report.md`를 생성한다. |
-| **TC-03** | 서비스 유형 및 동시성 임계치 분기 검증 | `python diagnose.py --dry-run -s document-ai -l us-central1 -c 20` | `document-ai` 및 동시성 20 기준 기본 폴링(340 RPM)과 최적화 폴링(50 RPM) 수치 및 `CRITICAL_RISK` 판정이 정확히 반영된다. |
-| **TC-04** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=lro-polling-quota-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-c`/`--concurrency`, `-l`/`--location`, `-s`/`--service`)와 기본값이 누락 없이 출력된다.
+
+### TC-02: 가상 실행 LRO 폴링 모델링 및 절대 경로 저장
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 주 요청 vs `operation_requests` RPM 대조표와 커스텀 폴링 코드가 포함된 `report.md`를 생성한다.
+
+### TC-03: 서비스 유형 및 동시성 임계치 분기 검증
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run -s document-ai -l us-central1 -c 20`
+- **기대 결과 (Pass 기준)**: `document-ai` 및 동시성 20 기준 기본 폴링(340 RPM)과 최적화 폴링(50 RPM) 수치 및 `CRITICAL_RISK` 판정이 정확히 반영된다.
+
+### TC-04: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=lro-polling-quota-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

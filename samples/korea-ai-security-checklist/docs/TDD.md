@@ -48,13 +48,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--json`, `-r`/`--region`, `-t`/`--target-service`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 20대 보안 소명서 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `SEC-01`~`SEC-20` 판정(`PASS`/`PARTIAL`/`WARN`)과 CDPA/ISO 42001 Bare URL이 포함된 `report.md`를 생성한다. |
-| **TC-03** | 대상 서비스 필터 및 JSON 출력 검증 | `python diagnose.py --dry-run -t gemini-api --json` | 표준 출력으로 유효한 JSON 페이로드가 반환되며 `gemini-api` 필터 범위가 정확히 적용된다. |
-| **TC-04** | 실환경 조직 정책/KMS/Audit Logs 읽기 전용 감사 | `python diagnose.py -p <ID> -r asia-northeast3 -t all` (사전 조건: `organizationViewer`, `logging.viewer`, `cloudkms.viewer`) | 리소스를 변조하지 않고 읽기 전용으로 실측 보안 통제 상태를 평가한다. |
-| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=korea-ai-security-checklist`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--json`, `-r`/`--region`, `-t`/`--target-service`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 20대 보안 소명서 및 절대 경로 저장
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `SEC-01`~`SEC-20` 판정(`PASS`/`PARTIAL`/`WARN`)과 CDPA/ISO 42001 Bare URL이 포함된 `report.md`를 생성한다.
+
+### TC-03: 대상 서비스 필터 및 JSON 출력 검증
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run -t gemini-api --json`
+- **기대 결과 (Pass 기준)**: 표준 출력으로 유효한 JSON 페이로드가 반환되며 `gemini-api` 필터 범위가 정확히 적용된다.
+
+### TC-04: 실환경 조직 정책/KMS/Audit Logs 읽기 전용 감사
+- **실행 명령 및 사전 조건**: `python diagnose.py -p <ID> -r asia-northeast3 -t all` (사전 조건: `organizationViewer`, `logging.viewer`, `cloudkms.viewer`)
+- **기대 결과 (Pass 기준)**: 리소스를 변조하지 않고 읽기 전용으로 실측 보안 통제 상태를 평가한다.
+
+### TC-05: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=korea-ai-security-checklist`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

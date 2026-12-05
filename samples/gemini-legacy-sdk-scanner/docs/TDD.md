@@ -48,12 +48,21 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 4개 CLI 플래그(`--dry-run`, `--config`, `--project`, `-p`/`--path`)와 기본값이 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 종단간 검출 및 전환 처방 | `python diagnose.py --dry-run` | 로컬 스캔 및 GCP 호출 없이 1초 이내 종료 코드 0 반환, 구형 SDK 행 번호 검출 표와 `google-genai` (`gemini-4-hydrogen`) 전환 코드가 포함된 `report.md`를 생성한다. |
-| **TC-03** | 로컬 디렉터리 읽기 전용 정적 스캔 | `python diagnose.py -p .` | 비대화형 환경에서 입력 대기 없이 대상 디렉터리를 스캔하고 원본 소스 파일을 변조하지 않은 채 `report.md`를 갱신한다. |
-| **TC-04** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 명령 검토 | `managed-by=google-cloud-0-to-1`, `scenario=gemini-legacy-sdk-scanner`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 4개 CLI 플래그(`--dry-run`, `--config`, `--project`, `-p`/`--path`)와 기본값이 누락 없이 출력된다.
+
+### TC-02: 가상 실행 종단간 검출 및 전환 처방
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 로컬 스캔 및 GCP 호출 없이 1초 이내 종료 코드 0 반환, 구형 SDK 행 번호 검출 표와 `google-genai` (`gemini-4-hydrogen`) 전환 코드가 포함된 `report.md`를 생성한다.
+
+### TC-03: 로컬 디렉터리 읽기 전용 정적 스캔
+- **실행 명령 및 사전 조건**: `python diagnose.py -p .`
+- **기대 결과 (Pass 기준)**: 비대화형 환경에서 입력 대기 없이 대상 디렉터리를 스캔하고 원본 소스 파일을 변조하지 않은 채 `report.md`를 갱신한다.
+
+### TC-04: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 명령 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-legacy-sdk-scanner`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

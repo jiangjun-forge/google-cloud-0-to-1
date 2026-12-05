@@ -42,14 +42,41 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
-| :---: | :--- | :--- | :--- | :--- |
-| **TC-01** | `FR-01` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 7개 CLI 옵션 및 기본값 정상 출력 |
-| **TC-02** | `FR-02`, `FR-03`, `NFR-03` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 1초 내 종료 코드 `0` 반환, 바닥선 대비 85% 권장 약정액 및 절감액 비교 출력 및 `report.md` 생성 |
-| **TC-03** | `FR-01`, `FR-02` | `python diagnose.py --dry-run --lookback-days 120 --safety-margin 0.80` | GCP 인증 불필요 | 120일 기간 및 80% 안전 마진 기준 권장 약정액 재계산 반영 |
-| **TC-04** | `FR-03` | `python diagnose.py --dry-run --json` | GCP 인증 불필요 | 표준 출력이 유효한 JSON으로 파싱되며 시간당 지출, 권장 약정액, 절감액 필드 포함 |
-| **TC-05** | `FR-04`, `FR-05`, `NFR-03`, `NFR-04` | `python diagnose.py --dry-run` 후 `report.md` 검사 | **TC-02** 선행 완료 | 가명(`sample-project-id`, `012345-6789AB-CDEF01`) 유지, 4대 표준 라벨 및 결제 콘솔 URL 포함 |
-| **TC-06** | `NFR-01`, `NFR-02` | `echo "" \| python diagnose.py --dry-run` | 비대화형 표준 입력 | 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 실제 CUD 구매 미수행 확인 |
+### TC-01: CLI 도움말 및 옵션 출력 검증
+- **검증 대상**: `FR-01`
+- **사전 조건**: Python 3 실행 환경
+- **실행 명령**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 7개 CLI 옵션 및 기본값 정상 출력
+
+### TC-02: 가상 실행 스모크 테스트 및 최적 CUD 약정액 산출 검증
+- **검증 대상**: `FR-02`, `FR-03`, `NFR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 1초 내 종료 코드 `0` 반환, 바닥선 대비 85% 권장 약정액 및 절감액 비교 출력 및 `report.md` 생성
+
+### TC-03: 분석 기간 및 안전 마진 커스텀 옵션 검증
+- **검증 대상**: `FR-01`, `FR-02`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --lookback-days 120 --safety-margin 0.80`
+- **기대 결과 (Pass 기준)**: 120일 기간 및 80% 안전 마진 기준 권장 약정액 재계산 반영
+
+### TC-04: JSON 구조화 출력 검증
+- **검증 대상**: `FR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --json`
+- **기대 결과 (Pass 기준)**: 표준 출력이 유효한 JSON으로 파싱되며 시간당 지출, 권장 약정액, 절감액 필드 포함
+
+### TC-05: 비식별화, 4대 표준 라벨링 및 결제 콘솔 URL 검증
+- **검증 대상**: `FR-04`, `FR-05`, `NFR-03`, `NFR-04`
+- **사전 조건**: **TC-02** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: 가명(`sample-project-id`, `012345-6789AB-CDEF01`) 유지, 4대 표준 라벨 및 결제 콘솔 URL 포함
+
+### TC-06: 비대화형 파이프 입력 방어 및 읽기 전용 안전성 검증
+- **검증 대상**: `NFR-01`, `NFR-02`
+- **사전 조건**: 비대화형 표준 입력
+- **실행 명령**: `echo "" | python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 실제 CUD 구매 미수행 확인
 
 ---
 

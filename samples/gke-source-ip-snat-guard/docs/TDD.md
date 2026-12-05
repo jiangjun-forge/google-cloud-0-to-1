@@ -48,13 +48,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 7개 CLI 플래그(`--dry-run`, `--config`, `--project`, `--cluster`, `--json`, `--location`, `--namespace`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 3종 시나리오 판정 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `CRITICAL`/`WARNING`/`HEALTHY` 등급 표와 Weighted LB/패치 YAML이 포함된 `report.md`를 스크립트 디렉터리 절대 경로에 생성한다. |
-| **TC-03** | JSON 출력 및 네임스페이스 필터 오버라이드 | `python diagnose.py --dry-run --namespace ingress-gateway --json` | 유효한 JSON 구조화 출력이 반환되며 지정된 네임스페이스 필터가 반영된다. |
-| **TC-04** | 실환경 GKE Service/Pod 읽기 전용 점검 | `python diagnose.py --project <ID> --cluster <CLUSTER> --location asia-northeast3` (사전 조건: `roles/container.viewer`) | LoadBalancer Service의 `externalTrafficPolicy`와 노드별 파드 분포 편차를 읽기 전용으로 진단한다. |
-| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=gke-source-ip-snat-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 7개 CLI 플래그(`--dry-run`, `--config`, `--project`, `--cluster`, `--json`, `--location`, `--namespace`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 3종 시나리오 판정 및 절대 경로 저장
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `CRITICAL`/`WARNING`/`HEALTHY` 등급 표와 Weighted LB/패치 YAML이 포함된 `report.md`를 스크립트 디렉터리 절대 경로에 생성한다.
+
+### TC-03: JSON 출력 및 네임스페이스 필터 오버라이드
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run --namespace ingress-gateway --json`
+- **기대 결과 (Pass 기준)**: 유효한 JSON 구조화 출력이 반환되며 지정된 네임스페이스 필터가 반영된다.
+
+### TC-04: 실환경 GKE Service/Pod 읽기 전용 점검
+- **실행 명령 및 사전 조건**: `python diagnose.py --project <ID> --cluster <CLUSTER> --location asia-northeast3` (사전 조건: `roles/container.viewer`)
+- **기대 결과 (Pass 기준)**: LoadBalancer Service의 `externalTrafficPolicy`와 노드별 파드 분포 편차를 읽기 전용으로 진단한다.
+
+### TC-05: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gke-source-ip-snat-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

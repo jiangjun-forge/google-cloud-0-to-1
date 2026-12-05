@@ -43,14 +43,41 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
-| :---: | :--- | :--- | :--- | :--- |
-| **TC-01** | `NFR-02` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 7개 CLI 옵션 및 기본값 정상 출력 |
-| **TC-02** | `FR-01`~`FR-05`, `NFR-03` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 1초 내 종료 코드 `0` 반환, 5단계 대체 머신 랭킹 출력 및 `report.md` 생성 |
-| **TC-03** | `FR-02`, `FR-03` | `python diagnose.py --dry-run --platform gke --base-machine n4-standard-16 --region asia-northeast3` | GCP 인증 불필요 | GKE 전용 플랫폼 필터 및 `n4-standard-16` 기준 랭킹 정상 반영 |
-| **TC-04** | `FR-03`, `FR-04` | `python diagnose.py --dry-run` 후 `report.md` 검사 | **TC-02** 선행 완료 | `ComputeClass` YAML(`activeMigration`), Regional MIG `instanceSelections` 및 Flex CUD 가이드 포함 |
-| **TC-05** | `FR-05`, `NFR-03`, `NFR-04` | `python diagnose.py --dry-run --json` | GCP 인증 불필요 | 유효한 JSON 표준 출력, 4대 표준 라벨 포함 및 실환경 프로젝트 ID, PII 0건 확인 |
-| **TC-06** | `NFR-01`, `NFR-02` | `echo "" \| python diagnose.py --dry-run` | 비대화형 표준 입력 | 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 리소스 미변경 확인 |
+### TC-01: CLI 도움말 및 옵션 출력 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: Python 3 실행 환경
+- **실행 명령**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 7개 CLI 옵션 및 기본값 정상 출력
+
+### TC-02: 가상 실행 스모크 테스트 및 5단계 대체 머신 랭킹 검증
+- **검증 대상**: `FR-01`~`FR-05`, `NFR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 1초 내 종료 코드 `0` 반환, 5단계 대체 머신 랭킹 출력 및 `report.md` 생성
+
+### TC-03: 플랫폼, 기준 머신 및 리전 커스텀 옵션 검증
+- **검증 대상**: `FR-02`, `FR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --platform gke --base-machine n4-standard-16 --region asia-northeast3`
+- **기대 결과 (Pass 기준)**: GKE 전용 플랫폼 필터 및 `n4-standard-16` 기준 랭킹 정상 반영
+
+### TC-04: ComputeClass YAML 및 Regional MIG 처방 포함 검증
+- **검증 대상**: `FR-03`, `FR-04`
+- **사전 조건**: **TC-02** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: `ComputeClass` YAML(`activeMigration`), Regional MIG `instanceSelections` 및 Flex CUD 가이드 포함
+
+### TC-05: JSON 출력, 4대 표준 라벨링 및 비식별화 검증
+- **검증 대상**: `FR-05`, `NFR-03`, `NFR-04`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --json`
+- **기대 결과 (Pass 기준)**: 유효한 JSON 표준 출력, 4대 표준 라벨 포함 및 실환경 프로젝트 ID, PII 0건 확인
+
+### TC-06: 비대화형 파이프 입력 방어 및 읽기 전용 안전성 검증
+- **검증 대상**: `NFR-01`, `NFR-02`
+- **사전 조건**: 비대화형 표준 입력
+- **실행 명령**: `echo "" | python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 리소스 미변경 확인
 
 ---
 

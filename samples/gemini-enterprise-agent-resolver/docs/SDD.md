@@ -144,12 +144,21 @@ sequenceDiagram
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 양측 프로젝트와 엔진 ID를 확정한다. |
-| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 양측 프로젝트의 조직 계보, `constraints/iam.allowedPolicyMemberDomains` DRS 정책, GE 서비스 에이전트의 `roles/aiplatform.user` 바인딩, Agent Engine 식별자 규격 및 VPC-SC 경계를 진단하여 `PASS`/`WARN`/`CRITICAL` 등급을 산출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04, BR-05** | **직관적 콘솔 조치 가이드 및 리소스 정리 안내** | 진단 결과 하단에 Google Cloud Console 조치 URL(Bare URL 표준), 크로스 프로젝트 IAM 바인딩/DRS 예외 복구 명령어 및 4대 표준 라벨을 출력한다. |
+### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+- **연관 BR**: `BR-01`
+- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 양측 프로젝트와 엔진 ID를 확정한다.
+
+### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+- **연관 BR**: `BR-02`
+- **구현 상세**: 양측 프로젝트의 조직 계보, `constraints/iam.allowedPolicyMemberDomains` DRS 정책, GE 서비스 에이전트의 `roles/aiplatform.user` 바인딩, Agent Engine 식별자 규격 및 VPC-SC 경계를 진단하여 `PASS`/`WARN`/`CRITICAL` 등급을 산출한다.
+
+### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+
+### FR-04: 직관적 콘솔 조치 가이드 및 리소스 정리 안내
+- **연관 BR**: `BR-04`, `BR-05`
+- **구현 상세**: 진단 결과 하단에 Google Cloud Console 조치 URL(Bare URL 표준), 크로스 프로젝트 IAM 바인딩/DRS 예외 복구 명령어 및 4대 표준 라벨을 출력한다.
 
 ---
 

@@ -152,13 +152,25 @@ sequenceDiagram
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 리소스 자동 탐지** | CLI 인자(`--billing-account`, `--budget-name`, `--config`, `--dry-run`, `--project`, `--topic`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다. |
-| **FR-02** | **BR-02** | **핵심 운영 지표 및 설정 상태 정밀 진단** | 대상 GCP 리소스의 메타데이터, 예산 알림 규칙, Cloud Pub/Sub 주제 및 Cloud Functions 구성 상태를 수집하여 정상(`PASS`), 주의(`WARN`), 위험(`FAIL`) 등급을 산출한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 예산 초과 이벤트 페이로드를 기반으로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **직관적 콘솔 조치 가이드 및 리포트 자동 생성** | 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준), Cloud Functions 자동 차단 Python 핸들러 및 배포 CLI 명령어를 출력하고 복습용 리포트(`report.md`)를 자동 생성 및 갱신한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 표준 라벨링 주입** | Cloud Pub/Sub 주제, Cloud Functions 및 클라우드 리소스 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입한다. |
+### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+- **연관 BR**: `BR-01`
+- **구현 상세**: CLI 인자(`--billing-account`, `--budget-name`, `--config`, `--dry-run`, `--project`, `--topic`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다.
+
+### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+- **연관 BR**: `BR-02`
+- **구현 상세**: 대상 GCP 리소스의 메타데이터, 예산 알림 규칙, Cloud Pub/Sub 주제 및 Cloud Functions 구성 상태를 수집하여 정상(`PASS`), 주의(`WARN`), 위험(`FAIL`) 등급을 산출한다.
+
+### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 예산 초과 이벤트 페이로드를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+
+### FR-04: 직관적 콘솔 조치 가이드 및 리포트 자동 생성
+- **연관 BR**: `BR-04`
+- **구현 상세**: 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준), Cloud Functions 자동 차단 Python 핸들러 및 배포 CLI 명령어를 출력하고 복습용 리포트(`report.md`)를 자동 생성 및 갱신한다.
+
+### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
+- **연관 BR**: `BR-05`
+- **구현 상세**: Cloud Pub/Sub 주제, Cloud Functions 및 클라우드 리소스 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입한다.
 
 ---
 

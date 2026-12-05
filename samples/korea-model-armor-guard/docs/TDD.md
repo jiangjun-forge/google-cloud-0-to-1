@@ -48,13 +48,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `--project`, `--json`, `--location`, `--template`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 3종 템플릿 판정 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `CRITICAL`/`HEALTHY` 등급 표와 온소일 하이브리드 처방이 포함된 `report.md`를 스크립트 디렉터리 절대 경로에 생성한다. |
-| **TC-03** | 템플릿 필터 및 JSON 출력 검증 | `python diagnose.py --dry-run --template ma-template-seoul-finance --json` | 표준 출력으로 유효한 JSON 페이로드가 반환되며 지정된 템플릿 필터가 반영된다. |
-| **TC-04** | 실환경 Model Armor/SDP 읽기 전용 감사 | `python diagnose.py --project <ID> --location asia-northeast3` (사전 조건: `modelarmor.viewer`, `dlp.reader`) | 템플릿을 변조하지 않고 읽기 전용으로 미지원 필터 및 한국 6대 InfoTypes를 진단한다. |
-| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=korea-model-armor-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `--project`, `--json`, `--location`, `--template`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 3종 템플릿 판정 및 절대 경로 저장
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `CRITICAL`/`HEALTHY` 등급 표와 온소일 하이브리드 처방이 포함된 `report.md`를 스크립트 디렉터리 절대 경로에 생성한다.
+
+### TC-03: 템플릿 필터 및 JSON 출력 검증
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run --template ma-template-seoul-finance --json`
+- **기대 결과 (Pass 기준)**: 표준 출력으로 유효한 JSON 페이로드가 반환되며 지정된 템플릿 필터가 반영된다.
+
+### TC-04: 실환경 Model Armor/SDP 읽기 전용 감사
+- **실행 명령 및 사전 조건**: `python diagnose.py --project <ID> --location asia-northeast3` (사전 조건: `modelarmor.viewer`, `dlp.reader`)
+- **기대 결과 (Pass 기준)**: 템플릿을 변조하지 않고 읽기 전용으로 미지원 필터 및 한국 6대 InfoTypes를 진단한다.
+
+### TC-05: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=korea-model-armor-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

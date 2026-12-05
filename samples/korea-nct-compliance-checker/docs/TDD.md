@@ -46,13 +46,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 4개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-r`/`--region`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 7대 통제 매트릭스 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 7대 통제 `PASS`/`WARN`/`FAIL` 판정과 복구 CLI가 포함된 `report.md`를 생성한다. |
-| **TC-03** | 국내 리전 파라미터 오버라이드 | `python diagnose.py --dry-run -r asia-northeast3` | 지정된 서울 리전(`asia-northeast3`)이 출력과 `report.md`에 정확히 반영된다. |
-| **TC-04** | 실환경 7대 통제 비파괴 감사 및 Fail-Safe | `python diagnose.py -p <ID> -r asia-northeast3` (사전 조건: 읽기 전용 IAM 역할) | 리소스를 변조하지 않고 7대 항목을 감사하며, 개별 API 권한 부족 시 중단 없이 폴백 판정을 완료한다. |
-| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=korea-nct-compliance-checker`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 4개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-r`/`--region`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 7대 통제 매트릭스 및 절대 경로 저장
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 7대 통제 `PASS`/`WARN`/`FAIL` 판정과 복구 CLI가 포함된 `report.md`를 생성한다.
+
+### TC-03: 국내 리전 파라미터 오버라이드
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run -r asia-northeast3`
+- **기대 결과 (Pass 기준)**: 지정된 서울 리전(`asia-northeast3`)이 출력과 `report.md`에 정확히 반영된다.
+
+### TC-04: 실환경 7대 통제 비파괴 감사 및 Fail-Safe
+- **실행 명령 및 사전 조건**: `python diagnose.py -p <ID> -r asia-northeast3` (사전 조건: 읽기 전용 IAM 역할)
+- **기대 결과 (Pass 기준)**: 리소스를 변조하지 않고 7대 항목을 감사하며, 개별 API 권한 부족 시 중단 없이 폴백 판정을 완료한다.
+
+### TC-05: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=korea-nct-compliance-checker`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

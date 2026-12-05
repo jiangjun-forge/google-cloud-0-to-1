@@ -42,14 +42,41 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
-| :---: | :--- | :--- | :--- | :--- |
-| **TC-01** | `FR-01` | `python diagnose.py --help` | Python 3 실행 환경 | 종료 코드 `0` 반환, 8개 CLI 옵션 및 기본값 정상 출력 |
-| **TC-02** | `FR-02`, `FR-03`, `NFR-03` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 1초 내 종료 코드 `0` 반환, 부서별 채택률, `Dormant` 회수 권고 출력 및 `report.md` 생성 |
-| **TC-03** | `FR-01`, `FR-02` | `python diagnose.py --dry-run --threshold-days 60 --seat-cost 30.0 --dataset ge_finops --table adoption_daily` | GCP 인증 불필요 | 60일 임계치, 좌석 단가 및 커스텀 BigQuery 대상이 DDL과 절감액에 반영 |
-| **TC-04** | `FR-03` | `python diagnose.py --dry-run --json` | GCP 인증 불필요 | 표준 출력이 유효한 JSON으로 파싱되며 부서별 채택률 및 회수 대상 배열 포함 |
-| **TC-05** | `FR-04`, `NFR-03`, `NFR-04` | `python diagnose.py --dry-run` 후 `report.md` 검사 | **TC-02** 선행 완료 | 4대 표준 라벨, BigQuery DDL 포함 및 실환경 프로젝트 ID, 실명 이메일 0건 확인 |
-| **TC-06** | `NFR-01`, `NFR-02` | `echo "" \| python diagnose.py --dry-run` | 비대화형 표준 입력 | 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 자원 미생성 확인 |
+### TC-01: CLI 도움말 및 옵션 출력 검증
+- **검증 대상**: `FR-01`
+- **사전 조건**: Python 3 실행 환경
+- **실행 명령**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 8개 CLI 옵션 및 기본값 정상 출력
+
+### TC-02: 가상 실행 스모크 테스트 및 유휴 라이선스 회수 분석 검증
+- **검증 대상**: `FR-02`, `FR-03`, `NFR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 1초 내 종료 코드 `0` 반환, 부서별 채택률, `Dormant` 회수 권고 출력 및 `report.md` 생성
+
+### TC-03: 임계 일수, 좌석 단가 및 BigQuery 대상 커스텀 옵션 검증
+- **검증 대상**: `FR-01`, `FR-02`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --threshold-days 60 --seat-cost 30.0 --dataset ge_finops --table adoption_daily`
+- **기대 결과 (Pass 기준)**: 60일 임계치, 좌석 단가 및 커스텀 BigQuery 대상이 DDL과 절감액에 반영
+
+### TC-04: JSON 구조화 출력 검증
+- **검증 대상**: `FR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --json`
+- **기대 결과 (Pass 기준)**: 표준 출력이 유효한 JSON으로 파싱되며 부서별 채택률 및 회수 대상 배열 포함
+
+### TC-05: 4대 표준 라벨링, BigQuery DDL 및 비식별화 감사 검증
+- **검증 대상**: `FR-04`, `NFR-03`, `NFR-04`
+- **사전 조건**: **TC-02** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: 4대 표준 라벨, BigQuery DDL 포함 및 실환경 프로젝트 ID, 실명 이메일 0건 확인
+
+### TC-06: 비대화형 파이프 입력 방어 및 읽기 전용 안전성 검증
+- **검증 대상**: `NFR-01`, `NFR-02`
+- **사전 조건**: 비대화형 표준 입력
+- **실행 명령**: `echo "" | python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 자원 미생성 확인
 
 ---
 

@@ -156,13 +156,25 @@ sequenceDiagram
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **계층형 환경 설정 및 카테고리 필터** | CLI 인자 > `.env` > `gcloud config` 활성 설정 순으로 옵션을 확정한다. |
-| **FR-02** | **BR-02** | **Exact FQDN 병렬 DNS 및 TLS/443 진단** | Core API, Auth & Session, Static Assets, User Content 범주의 필수 FQDN에 대해 병렬 DNS 해석(`getaddrinfo`)과 TCP 443 TLS 핸드셰이크를 계측하여 정상(`PASS`), 차단(`FAIL`)을 판정한다. |
-| **FR-03** | **BR-03** | **가상 실행(`--dry-run`) 스모크 테스트 모드** | `--dry-run` 플래그 입력 시 외부 소켓 통신을 우회하고 내장된 모의 차단 시나리오로 전체 진단 리포트를 1초 내에 출력한다. |
-| **FR-04** | **BR-04** | **방화벽 허용 명세 및 조치 가이드 출력** | 차단된 FQDN 목록, SWG 프록시 화이트리스트 및 Cloud Next Generation Firewall `gcloud` 허용 명령어를 터미널과 `report.md`에 출력한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 표준 라벨링 주입** | 방화벽 정책 및 관련 클라우드 리소스 생성 명령에 4대 표준 라벨을 반영한다. |
+### FR-01: 계층형 환경 설정 및 카테고리 필터
+- **연관 BR**: `BR-01`
+- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 순으로 옵션을 확정한다.
+
+### FR-02: Exact FQDN 병렬 DNS 및 TLS/443 진단
+- **연관 BR**: `BR-02`
+- **구현 상세**: Core API, Auth & Session, Static Assets, User Content 범주의 필수 FQDN에 대해 병렬 DNS 해석(`getaddrinfo`)과 TCP 443 TLS 핸드셰이크를 계측하여 정상(`PASS`), 차단(`FAIL`)을 판정한다.
+
+### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 소켓 통신을 우회하고 내장된 모의 차단 시나리오로 전체 진단 리포트를 1초 내에 출력한다.
+
+### FR-04: 방화벽 허용 명세 및 조치 가이드 출력
+- **연관 BR**: `BR-04`
+- **구현 상세**: 차단된 FQDN 목록, SWG 프록시 화이트리스트 및 Cloud Next Generation Firewall `gcloud` 허용 명령어를 터미널과 `report.md`에 출력한다.
+
+### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
+- **연관 BR**: `BR-05`
+- **구현 상세**: 방화벽 정책 및 관련 클라우드 리소스 생성 명령에 4대 표준 라벨을 반영한다.
 
 ---
 

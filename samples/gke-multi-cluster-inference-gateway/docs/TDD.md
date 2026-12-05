@@ -50,13 +50,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--inference-path`, `--json`, `-m`/`--url-map`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 8대 항목 감사 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `CHK-01`~`CHK-08` 판정 표와 As-Is/To-Be 비교표가 포함된 `report.md`를 스크립트 디렉터리 절대 경로에 생성한다. |
-| **TC-03** | JSON 출력 및 인퍼런스 경로 오버라이드 | `python diagnose.py --dry-run --inference-path /v1/responses --json` | 표준 출력으로 유효한 JSON 페이로드가 반환되며 커스텀 인퍼런스 경로가 반영된다. |
-| **TC-04** | 실환경 Global ALB/NEG 읽기 전용 감사 | `python diagnose.py -p <ID> -m <URL_MAP>` (사전 조건: `roles/compute.viewer`) | URL Map, 백엔드 서비스, Outlier Detection, NEG 구성을 읽기 전용으로 감사한다. |
-| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 명령 검토 | `managed-by=google-cloud-0-to-1`, `scenario=gke-multi-cluster-inference-gateway`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--inference-path`, `--json`, `-m`/`--url-map`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 8대 항목 감사 및 절대 경로 저장
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `CHK-01`~`CHK-08` 판정 표와 As-Is/To-Be 비교표가 포함된 `report.md`를 스크립트 디렉터리 절대 경로에 생성한다.
+
+### TC-03: JSON 출력 및 인퍼런스 경로 오버라이드
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run --inference-path /v1/responses --json`
+- **기대 결과 (Pass 기준)**: 표준 출력으로 유효한 JSON 페이로드가 반환되며 커스텀 인퍼런스 경로가 반영된다.
+
+### TC-04: 실환경 Global ALB/NEG 읽기 전용 감사
+- **실행 명령 및 사전 조건**: `python diagnose.py -p <ID> -m <URL_MAP>` (사전 조건: `roles/compute.viewer`)
+- **기대 결과 (Pass 기준)**: URL Map, 백엔드 서비스, Outlier Detection, NEG 구성을 읽기 전용으로 감사한다.
+
+### TC-05: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 명령 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gke-multi-cluster-inference-gateway`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

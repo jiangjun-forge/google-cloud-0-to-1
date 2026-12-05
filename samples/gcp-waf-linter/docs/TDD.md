@@ -42,14 +42,41 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 대상 | 실행 명령어 | 사전 조건 | 기대 결과 (Pass 기준) |
-| :---: | :--- | :--- | :--- | :--- |
-| **TC-01** | `FR-01`, `NFR-01` | `python diagnose.py --help` | Python 3 표준 라이브러리 | 종료 코드 `0` 반환, 11개 CLI 옵션 및 기본값 정상 출력 |
-| **TC-02** | `FR-02`~`FR-05`, `NFR-01`, `NFR-03` | `python diagnose.py --dry-run` | GCP 인증 불필요 | 1초 내 종료 코드 `0` 반환, `sample-corp` 25개 루브릭 채점 및 `report.md` 생성 |
-| **TC-03** | `FR-01`, `FR-02`, `FR-03` | `python diagnose.py --path ./docs --profile agent` | 로컬 `docs/*.md` 존재 | 지정 경로 하위 모든 `*.md` 전수 스캔 및 `agent` 프로파일 채점 완료 |
-| **TC-04** | `FR-04`, `NFR-01` | `python diagnose.py --dry-run --format json --output /tmp/waf_test.json` | 쓰기 가능 임시 경로 | 유효한 JSON 리포트 생성 및 25개 항목, WAF 5대 기둥 점수 포함 |
-| **TC-05** | `NFR-02` | `python diagnose.py --dry-run --min-score 100 --fail-on-gate` | GCP 인증 불필요 | `HOLD` 판정 시 종료 코드 `2` 반환 및 비대화형 무정지 종료 |
-| **TC-06** | `NFR-03`, `NFR-04` | `python diagnose.py --dry-run` 후 `report.md` 검사 | **TC-02** 선행 완료 | `sample-project-id`/`sample-corp` 가명 유지, PII 0건, 4대 표준 라벨 확인 |
+### TC-01: CLI 도움말 및 옵션 출력 검증
+- **검증 대상**: `FR-01`, `NFR-01`
+- **사전 조건**: Python 3 표준 라이브러리
+- **실행 명령**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 11개 CLI 옵션 및 기본값 정상 출력
+
+### TC-02: 가상 실행 스모크 테스트 및 25개 루브릭 채점 검증
+- **검증 대상**: `FR-02`~`FR-05`, `NFR-01`, `NFR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 1초 내 종료 코드 `0` 반환, `sample-corp` 25개 루브릭 채점 및 `report.md` 생성
+
+### TC-03: 로컬 문서 경로 전수 스캔 및 프로파일 채점 검증
+- **검증 대상**: `FR-01`, `FR-02`, `FR-03`
+- **사전 조건**: 로컬 `docs/*.md` 존재
+- **실행 명령**: `python diagnose.py --path ./docs --profile agent`
+- **기대 결과 (Pass 기준)**: 지정 경로 하위 모든 `*.md` 전수 스캔 및 `agent` 프로파일 채점 완료
+
+### TC-04: JSON 포맷 파일 출력 검증
+- **검증 대상**: `FR-04`, `NFR-01`
+- **사전 조건**: 쓰기 가능 임시 경로
+- **실행 명령**: `python diagnose.py --dry-run --format json --output /tmp/waf_test.json`
+- **기대 결과 (Pass 기준)**: 유효한 JSON 리포트 생성 및 25개 항목, WAF 5대 기둥 점수 포함
+
+### TC-05: CI 게이트 실패 종료 코드 제어 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --min-score 100 --fail-on-gate`
+- **기대 결과 (Pass 기준)**: `HOLD` 판정 시 종료 코드 `2` 반환 및 비대화형 무정지 종료
+
+### TC-06: 비식별화 및 4대 표준 라벨링 감사 검증
+- **검증 대상**: `NFR-03`, `NFR-04`
+- **사전 조건**: **TC-02** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: `sample-project-id`/`sample-corp` 가명 유지, PII 0건, 4대 표준 라벨 확인
 
 ---
 

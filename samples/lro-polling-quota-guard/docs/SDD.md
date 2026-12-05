@@ -162,13 +162,25 @@ result = operation.result(polling=custom_polling, timeout=3600)
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **동시성 기반 LRO 폴링 트래픽 모델링** | 동시 작업 수 $N$에 대해 기본 SDK 폴링 호출량 $R_{default} = N \times 17 \text{ RPM}$ 및 최적화 폴링 호출량 $R_{opt} = N \times 2.5 \text{ RPM}$을 계산하고, 서비스별 할당량 대비 소진율에 따라 `CRITICAL_RISK`(100% 이상), `WARNING_RISK`(70% 이상), `SAFE`로 판정한다. |
-| **FR-02** | **BR-02** | **진단 리포트 및 RCA 출력** | 주 작업 요청 쿼터 토큰과 `operation_requests` 쿼터 토큰을 구분한 매트릭스 표 및 429 오류 근본 원인 분석(RCA) 텍스트를 출력한다. |
-| **FR-03** | **BR-03** | **SDK 커스텀 Polling 코드 스니펫 자동 생성** | `google.api_core.polling.DEFAULT_POLLING.with_delay(initial=15.0, maximum=30.0, multiplier=1.5)` 적용 코드 및 `GetOperationRequest` 비동기 큐 분리 스니펫을 출력한다. |
-| **FR-04** | **BR-04** | **마크다운 진단 리포트 (`report.md`) 자동 생성** | 진단 실행 시 터미널 출력과 동일한 평가 지표 및 코드 처방전을 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 라벨링 적용** | 비동기 LRO 파이프라인 연계 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=lro-polling-quota-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다. |
+### FR-01: 동시성 기반 LRO 폴링 트래픽 모델링
+- **연관 BR**: `BR-01`
+- **구현 상세**: 동시 작업 수 $N$에 대해 기본 SDK 폴링 호출량 $R_{default} = N \times 17 \text{ RPM}$ 및 최적화 폴링 호출량 $R_{opt} = N \times 2.5 \text{ RPM}$을 계산하고, 서비스별 할당량 대비 소진율에 따라 `CRITICAL_RISK`(100% 이상), `WARNING_RISK`(70% 이상), `SAFE`로 판정한다.
+
+### FR-02: 진단 리포트 및 RCA 출력
+- **연관 BR**: `BR-02`
+- **구현 상세**: 주 작업 요청 쿼터 토큰과 `operation_requests` 쿼터 토큰을 구분한 매트릭스 표 및 429 오류 근본 원인 분석(RCA) 텍스트를 출력한다.
+
+### FR-03: SDK 커스텀 Polling 코드 스니펫 자동 생성
+- **연관 BR**: `BR-03`
+- **구현 상세**: `google.api_core.polling.DEFAULT_POLLING.with_delay(initial=15.0, maximum=30.0, multiplier=1.5)` 적용 코드 및 `GetOperationRequest` 비동기 큐 분리 스니펫을 출력한다.
+
+### FR-04: 마크다운 진단 리포트 (`report.md`) 자동 생성
+- **연관 BR**: `BR-04`
+- **구현 상세**: 진단 실행 시 터미널 출력과 동일한 평가 지표 및 코드 처방전을 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다.
+
+### FR-05: 사내 거버넌스 4대 필수 라벨링 적용
+- **연관 BR**: `BR-05`
+- **구현 상세**: 비동기 LRO 파이프라인 연계 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=lro-polling-quota-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
 
 ---
 

@@ -49,13 +49,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-a`/`--agent-pool`, `--bandwidth-limit`, `-b`/`--bucket`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 5대 단계 점검 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 1초 이내 종료 코드 0 반환, 5대 보안 전송 단계 `PASS` 표와 `gcloud transfer jobs create` 명령이 포함된 `report.md`를 생성한다. |
-| **TC-03** | 버킷, 에이전트 풀 및 대역폭 한도 오버라이드 | `python diagnose.py --dry-run -b my-secure-video-bucket -a factory-posix-pool --bandwidth-limit 50` | 지정된 버킷, 에이전트 풀, 50 MB/s 대역폭 한도가 출력과 `report.md`에 정확히 반영된다. |
-| **TC-04** | 실환경 버킷 보안 및 STS 에이전트 풀 점검 | `python diagnose.py -p <ID> -b <BUCKET> -a <POOL>` (사전 조건: `storage.admin`, `storagetransfer.admin`) | 전송 작업을 자동 생성하지 않고 PAP/CMEK/에이전트 풀 상태와 복구 명령을 출력한다. |
-| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=storage-transfer-secure-uploader`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-a`/`--agent-pool`, `--bandwidth-limit`, `-b`/`--bucket`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 5대 단계 점검 및 절대 경로 저장
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 1초 이내 종료 코드 0 반환, 5대 보안 전송 단계 `PASS` 표와 `gcloud transfer jobs create` 명령이 포함된 `report.md`를 생성한다.
+
+### TC-03: 버킷, 에이전트 풀 및 대역폭 한도 오버라이드
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run -b my-secure-video-bucket -a factory-posix-pool --bandwidth-limit 50`
+- **기대 결과 (Pass 기준)**: 지정된 버킷, 에이전트 풀, 50 MB/s 대역폭 한도가 출력과 `report.md`에 정확히 반영된다.
+
+### TC-04: 실환경 버킷 보안 및 STS 에이전트 풀 점검
+- **실행 명령 및 사전 조건**: `python diagnose.py -p <ID> -b <BUCKET> -a <POOL>` (사전 조건: `storage.admin`, `storagetransfer.admin`)
+- **기대 결과 (Pass 기준)**: 전송 작업을 자동 생성하지 않고 PAP/CMEK/에이전트 풀 상태와 복구 명령을 출력한다.
+
+### TC-05: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=storage-transfer-secure-uploader`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

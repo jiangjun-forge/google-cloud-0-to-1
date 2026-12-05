@@ -154,13 +154,25 @@ sequenceDiagram
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-| 요구 사항 ID | 연관 BR | 기술 요구 사항 명칭 | 구현 상세 및 검증 기준 |
-| :--- | :--- | :--- | :--- |
-| **FR-01** | **BR-01** | **Gemini Enterprise Overage 및 일일 쿼터 분석** | 에디션별 일일 풀링 쿼터 소진율을 평가하고 Toggle OFF 유지 여부를 진단하여 `PASS`, `WARN`, `FAIL` 등급을 산출한다. |
-| **FR-02** | **BR-02** | **Google AI Studio API 키 발급 차단 점검** | 프로젝트 및 조직 단위 조직 정책(`constraints/gcp.restrictServiceUsage`)에서 `apikeys.googleapis.com` 차단 여부를 검증한다. |
-| **FR-03** | **BR-03** | **Generative Language API 비활성화 점검** | 계열사 프로젝트 내 `generativelanguage.googleapis.com` 활성화 상태를 점검하여 즉시 비활성화 명령어를 처방한다. |
-| **FR-04** | **BR-04** | **계열사 IT 관리자 결제 권한(Billing RBAC) 검증** | IAM 정책에서 `roles/billing.admin` 및 `roles/billing.user` 과다 부여 여부를 탐지하고 Cloud Identity OU 맞춤 역할을 처방한다. |
-| **FR-05** | **BR-05** | **사내 거버넌스 4대 필수 표준 라벨링 주입** | Cloud Billing 예산 알림, 조직 정책 태그 및 클라우드 리소스 생성 시 4대 표준 라벨을 반영한다. |
+### FR-01: Gemini Enterprise Overage 및 일일 쿼터 분석
+- **연관 BR**: `BR-01`
+- **구현 상세**: 에디션별 일일 풀링 쿼터 소진율을 평가하고 Toggle OFF 유지 여부를 진단하여 `PASS`, `WARN`, `FAIL` 등급을 산출한다.
+
+### FR-02: Google AI Studio API 키 발급 차단 점검
+- **연관 BR**: `BR-02`
+- **구현 상세**: 프로젝트 및 조직 단위 조직 정책(`constraints/gcp.restrictServiceUsage`)에서 `apikeys.googleapis.com` 차단 여부를 검증한다.
+
+### FR-03: Generative Language API 비활성화 점검
+- **연관 BR**: `BR-03`
+- **구현 상세**: 계열사 프로젝트 내 `generativelanguage.googleapis.com` 활성화 상태를 점검하여 즉시 비활성화 명령어를 처방한다.
+
+### FR-04: 계열사 IT 관리자 결제 권한(Billing RBAC) 검증
+- **연관 BR**: `BR-04`
+- **구현 상세**: IAM 정책에서 `roles/billing.admin` 및 `roles/billing.user` 과다 부여 여부를 탐지하고 Cloud Identity OU 맞춤 역할을 처방한다.
+
+### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
+- **연관 BR**: `BR-05`
+- **구현 상세**: Cloud Billing 예산 알림, 조직 정책 태그 및 클라우드 리소스 생성 시 4대 표준 라벨을 반영한다.
 
 ---
 

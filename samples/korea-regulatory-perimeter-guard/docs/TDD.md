@@ -47,13 +47,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-| TC ID | 검증 항목 | 실행 명령 및 사전 조건 | 기대 결과 (Pass 기준) |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | CLI 인터페이스 및 도움말 계약 | `python diagnose.py --help` | 종료 코드 0 반환, 7개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--audit-bucket`, `--fail-on-violation`, `--kms-key`, `-l`/`--location`)가 누락 없이 출력된다. |
-| **TC-02** | 가상 실행 9대 규제 진단 및 절대 경로 저장 | `python diagnose.py --dry-run` | 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 9대 규제 `[PASS]`/`[WARN]`/`[FAIL]` 표와 복구 CLI가 포함된 `report.md`를 생성한다. |
-| **TC-03** | CI/CD 위반 차단 게이트 종료 코드 검증 | `python diagnose.py --dry-run --fail-on-violation` | 모의 결과 내 `[FAIL]` 항목 감지에 따라 종료 코드 `1`을 반환한다. |
-| **TC-04** | 실환경 9대 금융 규제 비파괴 감사 | `python diagnose.py -p <ID> -l asia-northeast3 --audit-bucket <BUCKET>` (사전 조건: 읽기 전용 IAM 역할) | 리소스를 변조하지 않고 9대 항목을 실측 감사하며, 개별 API 권한 부족 시 중단 없이 폴백 판정을 완료한다. |
-| **TC-05** | 4대 표준 라벨링 준수 검증 | `report.md` 및 가이드 검토 | `managed-by=google-cloud-0-to-1`, `scenario=korea-regulatory-perimeter-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다. |
+### TC-01: CLI 인터페이스 및 도움말 계약
+- **실행 명령 및 사전 조건**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 7개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--audit-bucket`, `--fail-on-violation`, `--kms-key`, `-l`/`--location`)가 누락 없이 출력된다.
+
+### TC-02: 가상 실행 9대 규제 진단 및 절대 경로 저장
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 9대 규제 `[PASS]`/`[WARN]`/`[FAIL]` 표와 복구 CLI가 포함된 `report.md`를 생성한다.
+
+### TC-03: CI/CD 위반 차단 게이트 종료 코드 검증
+- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run --fail-on-violation`
+- **기대 결과 (Pass 기준)**: 모의 결과 내 `[FAIL]` 항목 감지에 따라 종료 코드 `1`을 반환한다.
+
+### TC-04: 실환경 9대 금융 규제 비파괴 감사
+- **실행 명령 및 사전 조건**: `python diagnose.py -p <ID> -l asia-northeast3 --audit-bucket <BUCKET>` (사전 조건: 읽기 전용 IAM 역할)
+- **기대 결과 (Pass 기준)**: 리소스를 변조하지 않고 9대 항목을 실측 감사하며, 개별 API 권한 부족 시 중단 없이 폴백 판정을 완료한다.
+
+### TC-05: 4대 표준 라벨링 준수 검증
+- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=korea-regulatory-perimeter-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
 
 ---
 

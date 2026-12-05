@@ -158,17 +158,41 @@ sequenceDiagram
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-| 요구 사항 ID | 구현 모듈 | 상세 기술 설계 명세 |
-| :--- | :--- | :--- |
-| **FR-01** | `resolve_config` | CLI 인자, `.env`, `gcloud config get-value project`, `gcloud projects describe`를 순차 탐색하고 설정을 확정한다. |
-| **FR-02** | `setup_smallset_demo` | `cymbal_gold` 데이터셋 내에 4개 테이블 DDL, 샘플 데이터 `INSERT INTO`, `v_cymbal_retail_semantic` 뷰 SQL을 BigQuery API로 실행한다. |
-| **FR-03** | `create_gda_data_agent` | GDA REST API(`geminidataanalytics.googleapis.com/v1beta`)를 호출하여 `stagingContext` 및 `publishedContext`에 시스템 지침, 테이블 참조, 검증된 쿼리 3쌍을 주입하고 LRO를 대기한다. |
-| **FR-04** | `build_a2a_agent_card` | A2UI, `starter_prompts`, `full_history_when_stateless` 확장을 포함하는 A2A Agent Card 표준 규격을 빌드하고 `a2a_agent_card.json`으로 저장한다. |
-| **FR-05** | `register_agent_to_ge_app_api` | Discovery Engine REST API(`discoveryengine.googleapis.com/v1alpha`)를 호출하여 GE App 엔진에 A2A 에이전트를 직결 등록하고, 실패 시 콘솔 UI 수동 등록 가이드를 제공한다. |
-| **FR-06** | `export_data_agent_config` | 콘솔 UI 수동 생성을 위한 System Instructions와 Verified Queries를 출력한다. |
-| **FR-07** | `print_workshop_guide_and_prompts` | 45분 워크숍 타임라인과 골든 프롬프트 3선의 자연어 질문, 기대 SQL, 샘플 응답 행을 출력한다. |
-| **FR-08** | `teardown_demo_environment` | `--teardown` 실행 시 BigQuery 데이터셋과 GDA Data Agent 리소스를 안전하게 삭제한다. |
-| **FR-09** | `inject_mandatory_labels` | 데이터셋, 테이블, 뷰, GDA 리소스 생성 시 4대 표준 라벨을 누락 없이 주입한다. |
+### FR-01: 계층형 환경 설정 탐색 및 확정
+- **구현 모듈**: `resolve_config`
+- **구현 상세**: CLI 인자, `.env`, `gcloud config get-value project`, `gcloud projects describe`를 순차 탐색하고 프로젝트 및 워크숍 실행 설정을 확정한다.
+
+### FR-02: BigQuery 스몰셋 데모 데이터셋 자동 구축
+- **구현 모듈**: `setup_smallset_demo`
+- **구현 상세**: `cymbal_gold` 데이터셋 내에 4개 테이블 DDL, 샘플 데이터 `INSERT INTO`, `v_cymbal_retail_semantic` 뷰 SQL을 BigQuery API로 실행한다.
+
+### FR-03: GDA Data Agent 원클릭 프로비저닝
+- **구현 모듈**: `create_gda_data_agent`
+- **구현 상세**: GDA REST API(`geminidataanalytics.googleapis.com/v1beta`)를 호출하여 `stagingContext` 및 `publishedContext`에 시스템 지침, 테이블 참조, 검증된 쿼리 3쌍을 주입하고 LRO를 대기한다.
+
+### FR-04: A2A Agent Card 표준 규격 빌드
+- **구현 모듈**: `build_a2a_agent_card`
+- **구현 상세**: A2UI, `starter_prompts`, `full_history_when_stateless` 확장을 포함하는 A2A Agent Card 표준 규격을 빌드하고 `a2a_agent_card.json`으로 저장한다.
+
+### FR-05: Gemini Enterprise app 직결 등록
+- **구현 모듈**: `register_agent_to_ge_app_api`
+- **구현 상세**: Discovery Engine REST API(`discoveryengine.googleapis.com/v1alpha`)를 호출하여 GE App 엔진에 A2A 에이전트를 직결 등록하고, 실패 시 콘솔 UI 수동 등록 가이드를 제공한다.
+
+### FR-06: 콘솔 수동 생성용 지침 및 검증 쿼리 출력
+- **구현 모듈**: `export_data_agent_config`
+- **구현 상세**: 콘솔 UI 수동 생성을 위한 System Instructions와 Verified Queries를 출력한다.
+
+### FR-07: 45분 핸즈온 워크숍 가이드 및 골든 프롬프트 3선 제공
+- **구현 모듈**: `print_workshop_guide_and_prompts`
+- **구현 상세**: 45분 워크숍 타임라인과 골든 프롬프트 3선의 자연어 질문, 기대 SQL, 샘플 응답 행을 출력한다.
+
+### FR-08: 실습 리소스 안전 정리 (Teardown)
+- **구현 모듈**: `teardown_demo_environment`
+- **구현 상세**: `--teardown` 실행 시 BigQuery 데이터셋과 GDA Data Agent 리소스를 안전하게 삭제한다.
+
+### FR-09: 4대 표준 리소스 라벨링 주입
+- **구현 모듈**: `inject_mandatory_labels`
+- **구현 상세**: 데이터셋, 테이블, 뷰, GDA 리소스 생성 시 4대 표준 라벨을 누락 없이 주입한다.
 
 ---
 
