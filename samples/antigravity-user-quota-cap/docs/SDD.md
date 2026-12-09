@@ -110,13 +110,14 @@ sequenceDiagram
 
 ---
 
-## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
 | 요구 사항 ID | 구분 | 상세 기준 |
 | :---: | :--- | :--- |
-| **NFR-01** | 최소 IAM 권한 준수 | 읽기 전용 진단 스크립트로서 `roles/logging.viewer`, `roles/serviceusage.serviceUsageViewer`, `roles/resourcemanager.viewer` 권한만 요구하며 프로젝트 자원을 변경하지 않는다. |
-| **NFR-02** | 순수 Python 직접 실행 | 쉘 래퍼 없이 `python diagnose.py` 단일 명령어로 Linux, macOS, Windows에서 크로스 플랫폼 실행되며 실시간 표준 출력을 지원한다. |
-| **NFR-03** | 가상 실행 및 비식별화 | `--dry-run` 모드에서 실제 GCP 호출 없이 시뮬레이션 데이터로 동작을 검증하며, 사내 실환경 프로젝트 ID 및 개인 식별 정보(PII) 노출을 방지하기 위해 가명(`sample-project-id`)을 적용한다. |
+| **NFR-01** | 읽기 전용 최소 IAM 권한 준수 | `roles/logging.viewer`, `roles/serviceusage.serviceUsageViewer`, `roles/resourcemanager.viewer` 조회 권한만 요구하며 프로젝트 IAM 정책을 직접 변경하지 않는다. |
+| **NFR-02** | 순수 Python 크로스 플랫폼 실행 | 쉘 래퍼 없이 `python diagnose.py` 단일 명령으로 Linux, macOS, Windows에서 실행되며 실시간 표준 출력을 지원한다. |
+| **NFR-03** | 외부 호출 없는 결정론적 가상 실행 | `--dry-run` 모드에서 외부 Cloud Logging 또는 IAM API를 호출하지 않고 내장 시뮬레이션 데이터로 1초 이내에 진단 파이프라인을 완주한다. |
+| **NFR-04** | 민감 정보 및 실환경 프로젝트 비식별화 | 모의 실행 출력 및 `report.md`에 실환경 프로젝트 ID와 실명 PII를 노출하지 않고 가명(`sample-project-id`)을 적용한다. |
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Cloud Scheduler, Cloud Run 잡 등 정기 배치 자동화 리소스를 생성할 때에는 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=antigravity-user-quota-cap,env=sample,created-by=customer-engineer`).
@@ -128,31 +129,50 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (사용자별 토큰 사용량 투명성 확보) | **FR-01** (사용자별 사용량 집계 및 메트릭 파싱) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`fetch_inference_logs`, `parse_usage_data`) |
-| **BR-02** (쿼터 캡 초과자 식별 및 위험도 판정) | **FR-02** (쿼터 캡 임계치 평가 및 통제성 분류) | **NFR-02** (순수 Python 직접 실행) | `diagnose.py` (`evaluate_quota_caps`, `classify_iam_enforceability`) |
-| **BR-03** (마커 역할 기반 안전 처방 제시) | **FR-03** (안전 처방전 및 조건부 만료 IAM 차단 명령어 출력) | **NFR-03** (가상 실행 모드 지원) | `diagnose.py` (`prescribe_iam_actions`), `report.md` |
-| **BR-04** (엔터프라이즈 자동화 배치 연계 가이드) | **FR-04** (마크다운 진단 리포트 자동 생성 및 덮어쓰기) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-01** (사용자별 토큰 및 요청 사용량 집계) | **FR-01** (사용자별 인퍼런스 로그 수집 및 메트릭 파싱) | **NFR-01** | `diagnose.py` (`fetch_inference_logs`, `parse_usage_data`) |
+| **BR-02** (기간별 쿼터 캡 초과자 식별) | **FR-02** (기간별 토큰 및 요청 수 캡 임계치 평가) | **NFR-02** | `diagnose.py` (`evaluate_quota_caps`) |
+| **BR-03** (IAM 바인딩 기반 통제 가능 여부 분류) | **FR-03** (IAM 바인딩 통제성 분류 및 커버리지 산출) | **NFR-01** | `diagnose.py` (`classify_iam_enforceability`) |
+| **BR-04** (조건부 만료 IAM 마커 역할 차단 처방) | **FR-04** (`CustomAntigravityCapBlocked` 조건부 만료 처방 생성) | **NFR-01** | `diagnose.py` (`prescribe_iam_actions`) |
+| **BR-05** (Log Analytics SQL 및 정기 배치 가이드) | **FR-05** (BigQuery Log Analytics 집계 SQL 및 배치 가이드 출력) | **NFR-02** | `diagnose.py` (`render_batch_and_sql_guide`) |
+| **BR-06** (마크다운 진단 리포트 자동 생성) | **FR-06** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **NFR-03**, **NFR-04** | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-07** (자동화 파이프라인용 JSON 출력) | **FR-07** (`--json` 구조화 JSON 표준 출력) | **NFR-02**, **NFR-03** | `diagnose.py` (`emit_json_output`) |
+| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (배치 리소스 처방 명령 내 4대 표준 라벨 주입) | **NFR-04** | `diagnose.py` (`STANDARD_LABELS`) |
 
 ---
 
-## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
-### FR-01: 사용자별 사용량 집계 및 메트릭 파싱
-- Cloud Logging의 `logName="projects/{PROJECT_ID}/logs/businessaicode.googleapis.com%2Finference_response"` 필터로 지정 기간(`--period`) 로그를 조회한다.
-- 로그 페이로드(`jsonPayload`)에서 호출자 ID(`principalEmail`), 입력 토큰(`promptTokenCount`), 출력 토큰(`candidatesTokenCount`), 클라이언트 타입(`clientInfo`)을 추출하여 사용자별로 합산한다.
+### FR-01: 사용자별 인퍼런스 로그 수집 및 메트릭 파싱
+- **연관 BR**: `BR-01`
+- **구현 상세**: Cloud Logging의 `logName="projects/{PROJECT_ID}/logs/businessaicode.googleapis.com%2Finference_response"` 필터로 지정 기간(`--period`) 로그를 조회하고, `jsonPayload`에서 `principalEmail`, `promptTokenCount`, `candidatesTokenCount`, `clientInfo`를 추출해 사용자별로 합산한다.
 
-### FR-02: 쿼터 캡(Cap) 임계치 평가 및 통제성 분류
-- 지정된 캡 기준(기본값: 일일 5,000,000 토큰 또는 1,000회 요청)을 초과한 사용자를 식별한다.
-- 프로젝트 IAM 정책 바인딩을 분석하여 통제 가능 여부를 분류한다:
-  - `ENFORCEABLE_ALLOWED`: 직접 `user:` 바인딩으로 기본 역할(`roles/discoveryengine.agentspaceUser`)을 보유하여 마커 역할로 차단 가능한 대상
-  - `NOT_ENFORCEABLE`: Google 그룹(`group:`), 도메인(`domain:`), 상속 권한, 상위 관리자 역할 보유자로 직접 차단이 불가하여 수동 검토가 필요한 대상
+### FR-02: 기간별 토큰 및 요청 수 캡 임계치 평가
+- **연관 BR**: `BR-02`
+- **구현 상세**: 집계 기간(`daily`, `weekly`, `monthly`)과 지정된 캡 임계치(기본값: 일일 5,000,000 토큰, 1,000회 요청)를 사용자별 사용량과 대조해 초과 사용자를 식별한다.
 
-### FR-03: 안전 처방전 및 조건부 만료 IAM 차단 명령어 출력
-- 캡 초과 사용자에 대해 프로젝트 레벨에서 안전하게 권한을 임시 제한하는 gcloud 명령어(`CustomAntigravityCapBlocked` 부여)와 익일 자정(`00:00 UTC`) 자동 만료 조건식(`request.time < timestamp(...)`)을 적용한 무인 자율 복구 명령어를 처방한다.
-- 대규모 개발 조직 전수 조사를 위한 Cloud Logging Log Analytics(BigQuery Linked Dataset) 표준 집계 SQL 쿼리를 제공한다.
+### FR-03: IAM 바인딩 통제성 분류 및 커버리지 산출
+- **연관 BR**: `BR-03`
+- **구현 상세**: 프로젝트 IAM 정책을 조회해 직접 `user:` 바인딩 보유 대상(`ENFORCEABLE_ALLOWED`)과 그룹(`group:`), 도메인(`domain:`), 상속 권한 보유 대상(`NOT_ENFORCEABLE`)을 구분하고 전체 사용자 대비 통제 가능 비율을 계산한다.
 
-### FR-04: 마크다운 진단 리포트(`report.md`) 자동 생성 및 덮어쓰기
-- 진단 실행 시 터미널 요약 표, 초과 계정별 상세 분석, IAM 처방 명령어 및 Log Analytics SQL을 포함한 `report.md`를 자동 생성 및 덮어쓴다.
+### FR-04: `CustomAntigravityCapBlocked` 조건부 만료 처방 생성
+- **연관 BR**: `BR-04`
+- **구현 상세**: `ENFORCEABLE_ALLOWED` 초과 사용자에 대해 `CustomAntigravityCapBlocked` 마커 역할 부여와 익일 자정(`00:00 UTC`) 자동 만료 조건식(`request.time < timestamp(...)`)이 결합된 `gcloud` 명령어를 생성한다.
+
+### FR-05: BigQuery Log Analytics 집계 SQL 및 배치 가이드 출력
+- **연관 BR**: `BR-05`
+- **구현 상세**: 대규모 조직 전수 조회용 BigQuery Linked Dataset 표준 집계 SQL 쿼리와 Cloud Scheduler 및 Cloud Run 잡 기반 15분 주기 자동화 배치 연계 가이드를 출력한다.
+
+### FR-06: `report.md` 표준 마크다운 리포트 자동 덮어쓰기
+- **연관 BR**: `BR-06`
+- **구현 상세**: 진단 실행 시 터미널 요약 표, 초과 계정 분석, IAM 처방 명령어 및 Log Analytics SQL을 포함한 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다.
+
+### FR-07: `--json` 구조화 JSON 표준 출력
+- **연관 BR**: `BR-07`
+- **구현 상세**: `--json` 플래그 지정 시 사용자별 토큰, 요청 수, 통제성 분류, 초과 여부 필드를 포함한 유효한 JSON 문자열을 표준 출력으로 반환한다.
+
+### FR-08: 배치 리소스 처방 명령 내 4대 표준 라벨 주입
+- **연관 BR**: `BR-08`
+- **구현 상세**: 연계 Cloud Scheduler 및 Cloud Run 잡 구성 가이드에 `managed-by=google-cloud-0-to-1`, `scenario=antigravity-user-quota-cap`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨 플래그를 필수로 주입한다.
 
 ---
 

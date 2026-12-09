@@ -59,7 +59,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 4. 상세 비즈니스 요구 사항 명세 (Functional Requirements)
+## 4. 상세 비즈니스 요구 사항 명세 (Business Requirements, 1 BR = 1 Atomic Concern)
 
 | 요구 사항 ID | 기능 영역 | 상세 요구 사항 및 비즈니스 목적 |
 | :--- | :--- | :--- |
@@ -76,17 +76,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 5. 비기능 요구 사항 (Non-Functional Requirements)
+## 5. 검증 및 인수 판정 기준 (Acceptance Criteria)
 
-| 요구 사항 ID | 분류 | 상세 요구 사항 |
-| :--- | :--- | :--- |
-| **NFR-01** | 비파괴성 (Zero Risk) | 기본 진단 모드는 순수 읽기 전용으로 동작하며, 메타데이터 반영(`--apply`) 시에도 실제 데이터 레코드는 일절 변경하지 않는다. |
-| **NFR-02** | 실행 성능 | 대규모 테이블 스키마 진단을 지연 없이 신속하게 완료한다. |
-| **NFR-03** | 확장성 | 단일 테이블부터 대규모 전사 데이터 웨어하우스 데이터셋까지 동일한 로직으로 진단 및 보강을 지원한다. |
-
----
-
-## 6. 검증 및 인수 판정 기준 (Acceptance Criteria)
+비기능 요구 사항 및 아키텍처 설계 기준은 [SDD](SDD.md)에 정의한다.
 
 - [x] 준비도 점수 산출 공식이 4대 핵심 메타데이터 지표를 정확히 반영하는가?
 - [x] 진단 결과 표에서 FAIL 판정 시 원인 영역이 명확하게 식별되는가?

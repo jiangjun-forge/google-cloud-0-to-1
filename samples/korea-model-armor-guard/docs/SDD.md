@@ -151,22 +151,22 @@ def sanitize_on_soil(prompt: str) -> tuple[str, bool]:
 
 | BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`audit_model_armor_template`, `check_korea_infotypes`) |
-| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_data`, `--dry-run`) |
-| **BR-04** (실무자 조치 가이드 및 리포트 안내) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리 안내) | **NFR-04** (리포트 절대 경로 저장 보장) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (보안 규약 준수) | `README.md`, `diagnose.py` |
+| **BR-01** (계층형 환경 설정 및 템플릿 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-02** (서울 리전 미지원 필터 및 한국형 6대 민감 정보 정밀 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`audit_model_armor_template`, `check_korea_infotypes`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | `diagnose.py` (`get_mock_data`, `--dry-run`) |
+| **BR-04** (온소일 하이브리드 가드레일 처방 및 표준 리포트 생성) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리 안내) | **NFR-04** (리포트 절대 경로 저장 보장) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | `README.md`, `diagnose.py` |
 
 ---
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 ### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
-- **연관 BR**: `BR-02`
+- **연관 BR**: `BR-01`
 - **구현 상세**: CLI 인자(`--config`, `--dry-run`, `--json`, `--location`, `--project`, `--template`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 대상 리소스를 자동 확정한다.
 
 ### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
-- **연관 BR**: `BR-01`
+- **연관 BR**: `BR-02`
 - **구현 상세**: 서울 리전(`asia-northeast3`) Model Armor 템플릿의 미지원 필터(프롬프트 인젝션, 악성 URL, RAI) 활성화 여부와 한국형 6대 민감 정보(InfoTypes) 포함 상태를 점검하여 `HEALTHY`, `WARN`, `CRITICAL` 등급을 산출한다.
 
 ### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드

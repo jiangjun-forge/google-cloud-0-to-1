@@ -19,15 +19,17 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
+## 2. 핵심 비즈니스 요구 사항 (Business Requirements, 1 BR = 1 Atomic Concern)
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** | **현장 장애 및 리스크 사전 탐지** | FCM 대량 푸시 쿼터 고갈 방어 및 429 쓰로틀링 복원력 진단 관련 운영 리스크 및 설정 누락을 사전에 식별하여야 한다. | 필수 (P0) |
-| **BR-02** | **표준화된 자동 진단 체계 구축** | 수동 콘솔 점검에 따른 인적 오류와 장애 복구 지연 시간을 단축하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금 발생 전 가상 실행(--dry-run)으로 안전하게 정책을 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **실무자 조치 가이드 및 자원 정리(Teardown) 안내** | 비개발 직군과 운영 실무자가 즉시 참조할 수 있는 콘솔 조치 경로와 테스트 리소스 정리 절차를 제공한다. | 권장 (P1) |
-| **BR-05** | **자원 거버넌스 라벨링 표준 준수** | FCM 발송 백엔드(Cloud Run, GKE 등) 및 Cloud Monitoring 알림 정책 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=fcm-push-quota-guard`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여 FinOps 비용 추적성을 보장하여야 한다. | 필수 (P0) |
+| **BR-01** | **계층형 환경 설정 및 발송 파라미터 확정** | CLI 인자, `.env`, `gcloud config` 활성 설정 순으로 프로젝트 ID, 피크 분당 발송량(`--peak-msg-per-min`) 및 할당량(`--quota-limit-per-min`)을 확정하여야 한다. | 필수 (P0) |
+| **BR-02** | **FCM 다운스트림 쿼터 소진율 및 4대 복원력 진단** | 분당 다운스트림 할당량 대비 피크 발송량 소진율과 속도 제한, Full Jitter 지수 백오프, 토픽 팬아웃 4대 복원력 항목을 평가해 위험 등급을 산출하여야 한다. | 필수 (P0) |
+| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 FCM 또는 Cloud Monitoring API 호출 전 `--dry-run` 플래그로 진단 로직을 1초 내에 검증할 수 있어야 한다. | 필수 (P0) |
+| **BR-04** | **할당량 증설 가이드 및 복원력 코드 처방 제공** | Google Cloud 할당량 콘솔 Bare URL과 토큰 버킷 속도 제한기, Full Jitter 지수 백오프 표준 코드 템플릿을 제시하여야 한다. | 필수 (P0) |
+| **BR-05** | **마크다운 진단 리포트(`report.md`) 자동 생성** | 운영 및 모바일 백엔드 팀이 즉시 공유할 수 있도록 표준 마크다운 리포트(`report.md`)를 스크립트 경로에 자동 생성 및 덮어써야 한다. | 권장 (P1) |
+| **BR-06** | **자동화 파이프라인 연계용 JSON 구조화 출력** | `--json` 플래그 실행 시 진단 상태 및 4대 복원력 항목을 유효한 JSON 형식으로 표준 출력하여야 한다. | 권장 (P1) |
+| **BR-07** | **사내 거버넌스 4대 표준 리소스 라벨링 준수** | FCM 발송 백엔드 및 Cloud Monitoring 알림 정책 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=fcm-push-quota-guard`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여야 한다. | 필수 (P0) |
 
 ---
 

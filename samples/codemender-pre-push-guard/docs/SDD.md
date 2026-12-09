@@ -94,12 +94,14 @@ sequenceDiagram
 
 ---
 
-## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
 | 요구 사항 ID | 구분 | 상세 기준 |
 | :---: | :--- | :--- |
-| **NFR-01** | 무의존 실행성 | Python 3 표준 라이브러리만으로 동작하며 외부 PyPI 패키지 설치를 요구하지 않는다. |
-| **NFR-02** | 비파괴 및 비식별화 | `--dry-run` 모드에서는 `sample-project-id` 가명을 사용하고 외부 API를 호출하지 않으며 민감 정보를 노출하지 않는다. |
+| **NFR-01** | 표준 라이브러리 단독 무의존 실행 | 외부 PyPI 패키지 설치 없이 Python 3 표준 라이브러리만으로 동작한다. |
+| **NFR-02** | 기본 진단 모드 로컬 Git 훅 비파괴 경계 | `--install-hook`을 명시하지 않은 기본 실행 및 가상 실행에서는 `.git/hooks/pre-push`를 생성하거나 변조하지 않는다. |
+| **NFR-03** | 외부 호출 없는 결정론적 가상 실행 | `--dry-run` 모드에서 외부 CodeMender 또는 Agent Platform API를 호출하지 않고 1초 이내에 진단을 완주한다. |
+| **NFR-04** | 실환경 프로젝트 ID 및 PII 비식별화 | 가상 실행 출력 및 `report.md`에 실환경 프로젝트 ID와 실명 PII를 노출하지 않고 가명(`sample-project-id`)을 적용한다. |
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: 연계 CI/CD 또는 클라우드 인프라 리소스를 프로비저닝할 때에는 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=codemender-pre-push-guard,env=sample,created-by=customer-engineer`).
@@ -111,19 +113,40 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (CodeMender CLI 및 인가 상태 진단) | **FR-01** (`cm --version` 및 `cm health` 점검) | **NFR-01** (무의존 실행성) | `diagnose.py` (`run_diagnostics`) |
-| **BR-02** (Git `pre-push` 심각도 차단 게이트) | **FR-02** (`.git/hooks/pre-push` 훅 자동 설치) | **NFR-01** (무의존 실행성) | `diagnose.py` (`install_git_pre_push_hook`) |
-| **BR-03** (경량 변경분 검수 스크립트 생성) | **FR-03** (`--diff --quick` 경량 검수 명령 합성) | **NFR-02** (비파괴/비식별화) | `diagnose.py` (`build_pre_push_hook_script`) |
-| **BR-04** (진단 리포트 및 4대 표준 라벨 기록) | **FR-04** (`report.md` 자동 생성 및 덮어쓰기) | **NFR-02** (비파괴/비식별화) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-01** (CodeMender 환경 상태 및 인가 검증) | **FR-01** (`cm --version` 및 `cm health` 환경 인가 진단) | **NFR-01**, **NFR-03** | `diagnose.py` (`run_diagnostics`) |
+| **BR-02** (Git `pre-push` 심각도 차단 게이트 설치) | **FR-02** (`.git/hooks/pre-push` 훅 자동 설치 및 실행 권한 부여) | **NFR-02** | `diagnose.py` (`install_git_pre_push_hook`) |
+| **BR-03** (경량 스캔 명령 안전 합성) | **FR-03** (`--diff --quick` 경량 검수 명령 쉘 안전 합성) | **NFR-01** | `diagnose.py` (`build_pre_push_hook_script`) |
+| **BR-04** (마크다운 진단 리포트 자동 생성) | **FR-04** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **NFR-03**, **NFR-04** | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-05** (4대 표준 리소스 라벨링 준수) | **FR-05** (연계 CI/CD 가이드 내 4대 표준 라벨 주입) | **NFR-04** | `diagnose.py`, `README.md`, `report.md` |
 
 ---
 
-## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
-- **FR-01 (`run_diagnostics`)**: `cm --version` 및 `cm health --plain -y` 실행으로 CodeMender CLI 설치 여부, `aiplatform.googleapis.com` 도달성, 프로젝트 인가 상태를 점검한다.
-- **FR-02 (`install_git_pre_push_hook`)**: `--install-hook` 지정 시 `.git/hooks/pre-push`에 `--fail-on=CRITICAL,HIGH` 차단 게이트 스크립트를 설치하고 실행 권한(`chmod +x`)을 부여한다.
-- **FR-03 (`build_pre_push_hook_script`)**: `cm find <path> --diff --quick -y --plain --fail-on=<fail_on> --model=<model>` 경량 검수 명령을 생성한다.
-- **FR-04 (`generate_markdown_report`)**: 진단 결과, 수동 검수 명령어 및 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 `report.md`로 저장한다.
+### FR-01: `cm --version` 및 `cm health` 환경 인가 진단
+- **연관 BR**: `BR-01`
+- **구현 모듈**: `run_diagnostics`
+- **구현 상세**: `cm --version` 및 `cm health --plain -y` 실행으로 CodeMender CLI 설치 여부, Google ADC 인증, `aiplatform.googleapis.com` 도달성 및 프로젝트 인가 상태를 점검한다.
+
+### FR-02: `.git/hooks/pre-push` 훅 자동 설치 및 실행 권한 부여
+- **연관 BR**: `BR-02`
+- **구현 모듈**: `install_git_pre_push_hook`
+- **구현 상세**: `--install-hook` 지정 시 현재 Git 저장소의 `.git/hooks/pre-push`에 심각도 차단 게이트 스크립트를 설치하고 실행 권한(`chmod +x`)을 부여한다.
+
+### FR-03: `--diff --quick` 경량 검수 명령 쉘 안전 합성
+- **연관 BR**: `BR-03`
+- **구현 모듈**: `build_pre_push_hook_script`
+- **구현 상세**: 쉘 인젝션(CWE-78)을 방지하기 위해 인자를 안전 이스케이프하여 `cm find <path> --diff --quick -y --plain --fail-on=<fail_on> --model=<model>` 경량 검수 명령을 생성한다.
+
+### FR-04: `report.md` 표준 마크다운 리포트 자동 덮어쓰기
+- **연관 BR**: `BR-04`
+- **구현 모듈**: `generate_markdown_report`
+- **구현 상세**: 4대 진단 항목 결과 및 수동 검수 명령어를 담은 `report.md`를 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다.
+
+### FR-05: 연계 CI/CD 가이드 내 4대 표준 라벨 주입
+- **연관 BR**: `BR-05`
+- **구현 모듈**: `STANDARD_LABELS`
+- **구현 상세**: 리포트 및 연계 CI/CD 가이드 명령어에 `managed-by=google-cloud-0-to-1`, `scenario=codemender-pre-push-guard`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨을 필수로 주입한다.
 
 ---
 

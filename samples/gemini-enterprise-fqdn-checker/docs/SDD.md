@@ -129,12 +129,12 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| NFR ID | 항목 | 기술 규격 및 검증 기준 |
+| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | 최소 IAM 권한 준수 | 로컬 진단은 GCP 권한이 불필요하며, 후속 방화벽 생성 시에만 `roles/compute.securityAdmin` 최소 권한을 요구한다. |
-| **NFR-02** | 비대화형 환경 호환성 | `sys.stdin.isatty()` 검증과 `--json` 출력으로 CI/CD 파이프라인 및 주기적 헬스 체크에 무중단 연동된다. |
-| **NFR-03** | 민감 정보 비식별화 | 실제 사내 프로젝트 ID나 내부 IP를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | 4대 표준 리소스 라벨링 | 방화벽 정책 및 관련 클라우드 인프라 리소스 생성 시 4대 표준 라벨을 필수로 주입한다. |
+| **NFR-01** | **무권한(Zero IAM) 로컬 실행 및 최소 권한 분리** | 로컬 FQDN 진단은 GCP IAM 권한 없이 읽기 전용으로 동작하며, 후속 방화벽 규칙 적용 시에만 `roles/compute.securityAdmin` 최소 권한을 요구한다. |
+| **NFR-02** | **비대화형 환경 호환성 및 타임아웃 방어** | `sys.stdin.isatty()` 검증과 기본 2.0초 소켓 타임아웃 제한으로 폐쇄망 패킷 드롭 및 CI/CD 환경에서 멈춤(Hang) 없이 동작한다. |
+| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 실제 사내 프로젝트 ID나 내부 IP를 하드코딩하지 않고 `sample-project-id` 가명만 사용하며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
+| **NFR-04** | **기본 리전 규약 준수** | 후속 VPC 방화벽 및 네트워크 리소스 구성 시 대한민국 서울 리전(`asia-northeast3`) 기본 리전 표준을 준수한다. |
 
 ### 4대 표준 라벨링 및 기본 리전 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-fqdn-checker`, `env=sample`, `created-by=customer-engineer`
@@ -146,35 +146,40 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 카테고리 필터) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
-| **BR-02** (Exact FQDN 443 연결성 정밀 진단) | **FR-02** (병렬 DNS 해석 및 TCP 443 TLS 프로브) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (가상 실행 스모크 테스트 지원) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
-| **BR-04** (방화벽 오픈 명세 및 조치 가이드) | **FR-04** (직관적 콘솔 조치 가이드 및 방화벽 명세) | **NFR-04** (4대 표준 리소스 라벨링) | `diagnose.py`, `report.md` |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (4대 필수 표준 라벨링 주입) | **NFR-04** (4대 표준 리소스 라벨링) | `diagnose.py` |
+| **BR-01** (계층형 설정 및 카테고리, 타임아웃 필터) | **FR-01** (계층형 설정 및 카테고리, 타임아웃 파싱) | **NFR-02** (비대화형 호환성 및 타임아웃 방어) | `diagnose.py` |
+| **BR-02** (Exact FQDN 병렬 DNS 및 TCP 443 진단) | **FR-02** (병렬 DNS 해석 및 TCP 443 TLS 프로브) | **NFR-01** (무권한 로컬 실행 및 권한 분리) | `diagnose.py` |
+| **BR-03** (가상 실행 기반 무통신 사전 검증) | **FR-03** (`--dry-run` 모의 차단 시뮬레이션 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
+| **BR-04** (자동화 파이프라인용 JSON 출력) | **FR-04** (`--json` 구조화 표준 출력) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-05** (방화벽 허용 명세 및 `report.md` 생성) | **FR-05** (SWG/NGFW 허용 명세 및 `report.md` 저장) | **NFR-03** (민감 정보 비식별화) | `diagnose.py`, `report.md` |
+| **BR-06** (방화벽 정책 4대 표준 라벨링 준수) | **FR-06** (방화벽 CLI 4대 표준 라벨 주입) | **NFR-04** (기본 리전 규약 준수) | `diagnose.py` |
 
 ---
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-### FR-01: 계층형 환경 설정 및 카테고리 필터
+### FR-01: 계층형 환경 설정 및 카테고리, 타임아웃 파싱
 - **연관 BR**: `BR-01`
-- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 순으로 옵션을 확정한다.
+- **구현 상세**: CLI 인자(`--category`, `--timeout`, `-p`/`--project`) > `.env`(`PROBE_TIMEOUT_SECONDS`) > `gcloud config` 활성 설정 순으로 필터와 타임아웃(기본 2.0초)을 확정한다.
 
-### FR-02: Exact FQDN 병렬 DNS 및 TLS/443 진단
+### FR-02: Exact FQDN 병렬 DNS 해석 및 TCP 443 TLS 프로브
 - **연관 BR**: `BR-02`
-- **구현 상세**: Core API, Auth & Session, Static Assets, User Content 범주의 필수 FQDN에 대해 병렬 DNS 해석(`getaddrinfo`)과 TCP 443 TLS 핸드셰이크를 계측하여 정상(`PASS`), 차단(`FAIL`)을 판정한다.
+- **구현 상세**: Core API, Auth & Session, Static Assets, User Content 4대 범주의 정확한 FQDN에 대해 병렬 DNS 해석(`getaddrinfo`)과 TCP 443 TLS 핸드셰이크를 계측하여 `PASS`, `FAIL` 및 RTT를 판정한다.
 
-### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-03: 가상 실행(`--dry-run`) 모의 차단 시뮬레이션 모드
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 소켓 통신을 우회하고 내장된 모의 차단 시나리오로 전체 진단 리포트를 1초 내에 출력한다.
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 소켓 통신을 우회하고 내장된 모의 방화벽 차단 시나리오로 1초 내에 전체 진단을 검증한다.
 
-### FR-04: 방화벽 허용 명세 및 조치 가이드 출력
+### FR-04: 자동화 파이프라인용 JSON 구조화 출력
 - **연관 BR**: `BR-04`
-- **구현 상세**: 차단된 FQDN 목록, SWG 프록시 화이트리스트 및 Cloud Next Generation Firewall `gcloud` 허용 명령어를 터미널과 `report.md`에 출력한다.
+- **구현 상세**: `--json` 플래그 지정 시 카테고리별 FQDN 연결성 결과 배열 및 RTT 통계를 유효한 UTF-8 JSON 문자열로 표준 출력한다.
 
-### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
+### FR-05: SWG/NGFW 방화벽 허용 명세 및 `report.md` 생성
 - **연관 BR**: `BR-05`
-- **구현 상세**: 방화벽 정책 및 관련 클라우드 리소스 생성 명령에 4대 표준 라벨을 반영한다.
+- **구현 상세**: 차단된 FQDN 목록, SWG 프록시 화이트리스트 및 Cloud Next Generation Firewall `gcloud` 허용 명령어를 터미널과 `report.md`에 저장한다.
+
+### FR-06: 방화벽 CLI 4대 표준 라벨 주입
+- **연관 BR**: `BR-06`
+- **구현 상세**: 방화벽 정책 및 관련 네트워크 리소스 생성 명령에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-fqdn-checker`, `env=sample`, `created-by=customer-engineer`)을 필수로 반영한다.
 
 ---
 

@@ -12,7 +12,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # Gemini Enterprise 실시간 데이터 커넥터 리졸버 비즈니스 요구 사항 명세서 (BRD)
 
-본 문서는 정적 카탈로그에 의존하지 않고, 사용자가 대화형 또는 CLI(`--connector "OneDrive"`)로 원하는 외부 시스템 명칭을 입력하면 **실시간 Google Cloud 공식 커넥터 튜토리얼 및 API 스펙을 검색·파싱**한 뒤, 대상 GCP 프로젝트의 Gemini Enterprise app에 실제 Data Store 및 Data Connector를 대화형으로 연동해 주는 실시간 커넥터 리졸버의 비즈니스 요구 사항 명세서(BRD)다.
+본 문서는 정적 카탈로그에 의존하지 않고, 사용자가 대화형 또는 CLI(`--connector "OneDrive"`)로 원하는 외부 시스템 명칭을 입력하면 **실시간 Google Cloud 공식 커넥터 튜토리얼 및 API 스펙을 검색 및 파싱**한 뒤, 대상 GCP 프로젝트의 Gemini Enterprise app에 실제 Data Store 및 Data Connector를 대화형으로 연동해 주는 실시간 커넥터 리졸버의 비즈니스 요구 사항 명세서(BRD)다.
 
 ---
 
@@ -28,7 +28,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 핵심 비즈니스 요구 사항 목록 (Business Requirements)
+## 2. 핵심 비즈니스 요구 사항 목록 (1 BR = 1 Atomic Concern)
 
 | 요구 사항 ID | 구분 | 핵심 비즈니스 목표 및 요구 명세 |
 | :--- | :--- | :--- |

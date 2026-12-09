@@ -133,22 +133,22 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`scan_file`, `check_resilience_patterns`) |
-| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`simulate_dry_run`, `--dry-run`) |
-| **BR-04** (실무자 조치 가이드 및 리포트 안내) | **FR-04** (직관적 콘솔 조치 가이드 및 리포트 자동 생성) | **NFR-04** (리포트 절대 경로 저장 보장) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (보안 규약 준수) | `README.md`, `diagnose.py` |
+| **BR-01** (계층형 환경 설정 및 스캔 경로 확정) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-02** (Gemini API 4대 복원력 패턴 정적 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`scan_file`, `check_resilience_patterns`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | `diagnose.py` (`simulate_dry_run`, `--dry-run`) |
+| **BR-04** (Tenacity 표준 처방 코드 및 리포트 생성) | **FR-04** (직관적 콘솔 조치 가이드 및 리포트 자동 생성) | **NFR-04** (리포트 절대 경로 저장 보장) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | `README.md`, `diagnose.py` |
 
 ---
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 ### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
-- **연관 BR**: `BR-02`
+- **연관 BR**: `BR-01`
 - **구현 상세**: CLI 인자(`--config`, `--dry-run`, `--path`, `--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 스캔 대상 경로와 프로젝트를 자동 확정한다.
 
 ### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
-- **연관 BR**: `BR-01`
+- **연관 BR**: `BR-02`
 - **구현 상세**: 소스 코드 내 Gemini API 호출 파일에서 지수 백오프, 지터(Full Jitter), 최대 재시도 횟수 제한, 폴백 모델 체인 4대 패턴 구비 여부를 정적 검증하여 등급을 산출한다.
 
 ### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드

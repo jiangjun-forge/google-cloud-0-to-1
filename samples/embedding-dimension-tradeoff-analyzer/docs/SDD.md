@@ -115,18 +115,17 @@ sequenceDiagram
 
 ---
 
-## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
 | 요구 사항 ID | 구분 | 상세 기준 |
 | :---: | :--- | :--- |
-| **NFR-01** | 최소 IAM 권한 준수 | 진단에 필요한 최소 권한(`roles/aiplatform.user`, `roles/bigquery.jobUser`)만 요구하며 불필요한 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | 비대화형 환경 호환성 | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | 민감 정보 비식별화 | 소스 코드 및 문서에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며 모든 외부 링크는 Bare URL 표준을 준수한다. |
-| **NFR-04** | 자원 거버넌스 및 라벨링 규약 | Vector Search 인덱스 및 BigQuery 데이터셋 생성 시 4대 표준 라벨을 누락 없이 적용한다. |
+| **NFR-01** | 최소 IAM 권한 및 비용 상한 표본 제한 | `roles/aiplatform.user`, `roles/bigquery.jobUser` 최소 권한만 요구하며 기본 평가 표본을 1,000건으로 제한해 임베딩 API 비용 누수와 인프라 변경을 차단한다. |
+| **NFR-02** | 비대화형 환경 무정지 호환성 | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
+| **NFR-03** | 민감 정보 및 실환경 프로젝트 비식별화 | 소스 코드 및 출력 리포트에 실제 프로젝트 ID나 개인 식별 정보(PII)를 노출하지 않고 `sample-project-id` 가명을 적용한다. |
+| **NFR-04** | 서울 리전 및 통합 MRL 모델 기본값 준수 | 임베딩 기본 모델은 `gemini-embedding-001`, 기본 인프라 리전은 서울 리전(`asia-northeast3`)을 적용한다. |
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Vector Search 인덱스 및 BigQuery 데이터셋 생성 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=embedding-dimension-tradeoff-analyzer,env=sample,created-by=customer-engineer`).
-- **기본 모델 및 리전 정책**: 임베딩 기본 모델은 `gemini-embedding-001`, 기본 인프라 리전은 서울 리전(`asia-northeast3`)을 적용한다.
 
 ---
 
@@ -134,30 +133,45 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (차원별 Recall/MRR 및 인덱스 RAM 절감 분석) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`evaluate_dimension_quality`, `calculate_memory_savings`) |
-| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_eval_results`, `--dry-run`) |
-| **BR-04**, **BR-05** (조치 가이드 및 라벨링) | **FR-04** (티어링 처방, SDK 코드 및 콘솔 조치 가이드) | **NFR-04** (자원 거버넌스 준수) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 모델/차원/표본 확정) | **NFR-02**, **NFR-04** | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-02** (MRL 다차원 검색 정확도 비교 평가) | **FR-02** (기준 차원 대비 Top-1/Top-3 Recall 및 MRR 평가) | **NFR-01**, **NFR-04** | `diagnose.py` (`evaluate_dimension_quality`) |
+| **BR-03** (전사 벡터 규모 기반 RAM 절감 추산) | **FR-03** (Float32 기준 인덱스 RAM 절감량 및 절감률 산출) | **NFR-01** | `diagnose.py` (`calculate_memory_savings`) |
+| **BR-04** (가상 실행 기반 무중단 사전 검증) | **FR-04** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **NFR-03** | `diagnose.py` (`get_mock_eval_results`) |
+| **BR-05** (3대 최적 티어링 및 SDK 코드 제시) | **FR-05** (Tier 1/2/3 권고 및 `output_dimensionality` SDK 처방) | **NFR-04** | `diagnose.py` (`build_tier_recommendations`) |
+| **BR-06** (마크다운 리포트 및 콘솔 경로 생성) | **FR-06** (`report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력) | **NFR-03** | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (Vector Search 및 BigQuery 가이드 내 4대 표준 라벨 주입) | **NFR-03** | `diagnose.py`, `README.md`, `report.md` |
 
 ---
 
-## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
-### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
-- **연관 BR**: `BR-02`
-- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 리전, 임베딩 모델(`gemini-embedding-001` 기본), 차원 목록을 확정한다.
-
-### FR-02: MRL 다차원 정확도 및 용량 트레이드오프 분석
+### FR-01: 계층형 환경 설정 탐색 및 모델/차원/표본 확정
 - **연관 BR**: `BR-01`
-- **구현 상세**: 기준 최대 차원(`3072d`) 대비 각 축소 차원의 Top-1/Top-3 Recall, MRR, 평균 검색 레이턴시 및 Float32 기준 인덱스 RAM 절감률을 산출한다.
+- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 리전, 임베딩 모델(`gemini-embedding-001` 기본), 차원 목록, 표본 상한(`--sample-count`) 및 기준 벡터 수(`--projected-vectors`)를 확정한다.
 
-### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-02: 기준 차원 대비 Top-1/Top-3 Recall 및 MRR 평가
+- **연관 BR**: `BR-02`
+- **구현 상세**: 기준 최대 차원(`3072d`) 대비 각 축소 차원의 코사인 유사도 랭킹 기반 Top-1/Top-3 Recall, MRR 및 검색 레이턴시 변화를 정량 평가한다.
+
+### FR-03: Float32 기준 인덱스 RAM 절감량 및 절감률 산출
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장 시뮬레이션 데이터를 기반으로 전체 벤치마크 리포트를 1초 내에 출력한다.
+- **구현 상세**: 전사 기준 벡터 수(`--projected-vectors`, 기본 100만 건)를 바탕으로 각 축소 차원별 Float32 인덱스 RAM 소요량과 기준 차원 대비 절감률을 계산한다.
 
-### FR-04: 티어링 처방, SDK 코드 및 4대 라벨 안내
-- **연관 BR**: `BR-04`, `BR-05`
-- **구현 상세**: Tier 1/2/3 권장 차원, `google-genai` SDK `output_dimensionality` 적용 코드, Vector Search 콘솔 Bare URL 및 4대 표준 라벨을 `report.md`에 출력한다.
+### FR-04: `--dry-run` 외부 무호출 스모크 테스트 모드
+- **연관 BR**: `BR-04`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 Vertex AI API 호출을 우회하고 내장 시뮬레이션 표본 데이터로 1초 이내에 전체 벤치마크를 완주한다.
+
+### FR-05: Tier 1/2/3 권고 및 `output_dimensionality` SDK 처방
+- **연관 BR**: `BR-05`
+- **구현 상세**: 정확도 손실률과 용량 절감률 기준으로 Tier 1(초절감), Tier 2(균형), Tier 3(고정밀) 권장 차원과 `google-genai` SDK `output_dimensionality` 적용 코드를 출력한다.
+
+### FR-06: `report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력
+- **연관 BR**: `BR-06`
+- **구현 상세**: 차원별 트레이드오프 비교표, 티어링 권고, SDK 코드 및 Vertex AI Vector Search 콘솔 Bare URL을 담은 `report.md`를 스크립트 디렉터리 절대 경로에 자동 생성 및 덮어쓴다.
+
+### FR-07: Vector Search 및 BigQuery 가이드 내 4대 표준 라벨 주입
+- **연관 BR**: `BR-07`
+- **구현 상세**: Vector Search 인덱스 및 BigQuery 데이터셋 생성 가이드에 `managed-by=google-cloud-0-to-1`, `scenario=embedding-dimension-tradeoff-analyzer`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨을 누락 없이 주입한다.
 
 ---
 

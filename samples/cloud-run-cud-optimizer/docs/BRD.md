@@ -19,15 +19,17 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
+## 2. 핵심 비즈니스 요구 사항 (Business Requirements, 1 BR = 1 Atomic Concern)
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** | **현장 장애 및 리스크 사전 탐지** | Cloud Run Compute CUD 약정 할인 최적화 및 권장 엔진 과소 약정 분석 관련 운영 리스크와 설정 누락을 사전에 식별하여야 한다. | 필수 (P0) |
-| **BR-02** | **표준화된 자동 진단 체계 구축** | 수동 콘솔 점검에 따른 인적 오류를 배제하고 분석 시간을 단축하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금이나 변경 발생 전 가상 실행(--dry-run)으로 안전하게 정책을 검증할 수 있어야 한다. | 필수 (P0) |
-| **BR-04** | **실무자 조치 가이드 및 자원 정리(Teardown) 안내** | 비개발 직군과 운영 실무자가 즉시 참조할 수 있는 콘솔 조치 경로와 테스트 리소스 정리 절차를 제공하여야 한다. | 권장 (P1) |
-| **BR-05** | **자원 거버넌스 라벨링 표준 준수** | Cloud Run 서비스 및 연관 인프라 리소스 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=cloud-run-cud-optimizer`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여 FinOps 비용 추적성을 보장하여야 한다. | 필수 (P0) |
+| **BR-01** | **계층형 환경 설정 및 분석 파라미터 자동 확정** | CLI 인자, `.env`, `gcloud config` 활성 설정 순으로 프로젝트, 결제 계정, 분석 기간(`--lookback-days`) 및 안전 마진(`--safety-margin`)을 확정하여야 한다. | 필수 (P0) |
+| **BR-02** | **Cloud Run 사전 인프라 최적화 상태 진단** | 약정 구매 전 불필요한 고정비 약정을 방지하기 위해 Cloud Run의 CPU 상시 할당, 유휴 `min-instances`, 동시성(`concurrency`) 설정 낭비를 사전 식별하여야 한다. | 필수 (P0) |
+| **BR-03** | **최저 바닥선(Trough) 기반 최적 Flexible CUD 약정액 산출** | 90일 시계열 최저 바닥선(Trough)과 안전 마진 계수(기본 `0.85`)를 기반으로 콘솔 추천액 대비 실질 권장 약정액과 1년/3년 순 절감액을 산출하여야 한다. | 필수 (P0) |
+| **BR-04** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 결제 API 조회나 변경 발생 전 `--dry-run` 플래그로 시계열 약정 산출 로직을 1초 내에 검증할 수 있어야 한다. | 필수 (P0) |
+| **BR-05** | **마크다운 진단 리포트(`report.md`) 및 결제 콘솔 가이드 생성** | 운영 및 FinOps 담당자가 즉시 검토할 수 있도록 비교 분석 표와 결제 콘솔 Bare URL을 포함한 `report.md`를 자동 생성하여야 한다. | 권장 (P1) |
+| **BR-06** | **자동화 FinOps 파이프라인 연계용 JSON 출력** | `--json` 플래그 실행 시 시간당 지출, 권장 약정액 및 절감액 필드를 유효한 JSON 구조로 표준 출력하여야 한다. | 권장 (P1) |
+| **BR-07** | **사내 거버넌스 4대 표준 리소스 라벨링 준수** | Cloud Run 서비스 배포 및 최적화 가이드에서 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=cloud-run-cud-optimizer`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여야 한다. | 필수 (P0) |
 
 ---
 

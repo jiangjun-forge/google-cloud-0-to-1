@@ -117,10 +117,10 @@ sequenceDiagram
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/bigquery.dataEditor`, `roles/bigquery.jobUser`, 선택 시 `roles/logging.viewer` 및 Reports API 읽기 권한)만을 요구한다. |
+| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/bigquery.dataEditor`, `roles/bigquery.jobUser`, 선택 시 `roles/logging.viewer` 및 Reports API 읽기 권한)만을 요구하며 실제 라이선스 회수를 자동 집행하지 않는다. |
 | **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 실명 이메일을 하드코딩하지 않으며(`sample-project-id`, `example.com` 가명 사용), 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **표준 리소스 라벨링 및 기본 리전 규약** | BigQuery 데이터세트 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-analytics-exporter`, `env=sample`, `created-by=customer-engineer`)을 적용하고 기본 배포 리전으로 `asia-northeast3`를 준수한다. |
+| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 기본 리포트 내에 실제 프로젝트 ID나 실명 이메일을 하드코딩하지 않고 `sample-project-id`, `example.com` 가명만 사용하며, 모든 외부 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
+| **NFR-04** | **기본 리전 규약 준수** | BigQuery 분석 데이터세트 기본 배포 리전으로 대한민국 서울 리전(`asia-northeast3`)을 준수한다. |
 
 ---
 
@@ -128,30 +128,45 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
-| **BR-02** (사용자별 활동 지표 및 유휴 라이선스 정밀 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (가상 실행 스모크 테스트 지원) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
-| **BR-04**, **BR-05** (BigQuery DDL, 회수 가이드 및 라벨링) | **FR-04** (콘솔 조치 가이드 및 4대 표준 라벨링) | **NFR-04** (표준 리소스 라벨링) | `diagnose.py`, `report.md` |
+| **BR-01** (계층형 설정 및 분석 파라미터 자동 탐지) | **FR-01** (계층형 설정 및 임계치, 단가, BigQuery 파싱) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-02** (활동 등급 분류 및 유휴 라이선스 산출) | **FR-02** (4단계 활동 등급 및 월간 절감액 집계) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-03** (BigQuery 파티셔닝/클러스터링 DDL 합성) | **FR-03** (`DATE` 파티션 및 부서 클러스터링 DDL 생성) | **NFR-04** (기본 리전 규약 준수) | `diagnose.py` |
+| **BR-04** (가상 실행 기반 무과금 사전 검증) | **FR-04** (`--dry-run` 시뮬레이션 스모크 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
+| **BR-05** (자동화 파이프라인용 JSON 출력) | **FR-05** (`--json` 구조화 표준 출력) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-06** (회수 콘솔 가이드 및 `report.md` 생성) | **FR-06** (Workspace 콘솔 Bare URL 및 `report.md` 생성) | **NFR-03** (민감 정보 비식별화) | `diagnose.py`, `report.md` |
+| **BR-07** (BigQuery 데이터세트 4대 표준 라벨링 준수) | **FR-07** (`bq mk` 및 리소스 4대 표준 라벨 주입) | **NFR-04** (기본 리전 규약 준수) | `diagnose.py` |
 
 ---
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+### FR-01: 계층형 환경 설정 및 분석 파라미터 파싱
 - **연관 BR**: `BR-01`
-- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 대상 리소스를 자동 확정한다.
+- **구현 상세**: CLI 인자(`--project`, `--dataset`, `--table`, `--threshold-days`, `--seat-cost`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 분석 대상 프로젝트, 임계 일수(기본 30일) 및 좌석 단가(기본 USD 30.0)를 확정한다.
 
-### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+### FR-02: 사용자별 4단계 활동 등급 분류 및 유휴 라이선스 회수 집계
 - **연관 BR**: `BR-02`
-- **구현 상세**: 사용자별 활성 일수, 프롬프트 횟수, 토큰 소비량을 집계하여 활동 등급(`High`, `Moderate`, `Low`, `Dormant`)을 분류하고 미사용 유휴 라이선스 회수 대상과 월간 절감액을 산출한다.
+- **구현 상세**: 사용자별 활성 일수, 프롬프트 횟수, 토큰 소비량을 집계하여 4단계 활동 등급(`High`, `Moderate`, `Low`, `Dormant`)으로 분류하고 임계 일수 초과 미사용 계정 명단과 월간 절감액을 산출한다.
 
-### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-03: BigQuery 파티셔닝 및 클러스터링 적재 DDL 생성
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 부서별 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+- **구현 상세**: 지정된 데이터세트와 테이블명을 반영해 `DATE(snapshot_timestamp)` 파티셔닝과 `department, activity_tier` 클러스터링이 적용된 BigQuery 적재 DDL을 자동 생성한다.
 
-### FR-04: 직관적 콘솔 조치 가이드 및 리소스 정리 안내
-- **연관 BR**: `BR-04`, `BR-05`
-- **구현 상세**: 파티셔닝/클러스터링이 적용된 BigQuery DDL, 4대 표준 라벨이 포함된 `bq mk` 명령어 및 Google Workspace 관리 콘솔 URL(Bare URL 표준)을 출력한다.
+### FR-04: 가상 실행(`--dry-run`) 시뮬레이션 스모크 모드
+- **연관 BR**: `BR-04`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 부서별 시뮬레이션 데이터를 기반으로 1초 내에 채택률 매트릭스와 회수 대상을 산출한다.
+
+### FR-05: 자동화 파이프라인용 JSON 구조화 출력
+- **연관 BR**: `BR-05`
+- **구현 상세**: `--json` 플래그 지정 시 부서별 채택률, `Dormant` 회수 대상 배열 및 월간 절감액 필드를 유효한 UTF-8 JSON 문자열로 표준 출력한다.
+
+### FR-06: 라이선스 회수 콘솔 가이드 및 `report.md` 생성
+- **연관 BR**: `BR-06`
+- **구현 상세**: Google Workspace 관리 콘솔 URL(Bare URL 표준), 라이선스 회수 명령어 가이드 및 전사 FinOps 채택률 분석 표를 터미널과 `report.md`에 저장한다.
+
+### FR-07: BigQuery 데이터세트 4대 표준 라벨 주입
+- **연관 BR**: `BR-07`
+- **구현 상세**: BigQuery 데이터세트 생성(`bq mk`) 및 리소스 안내 명령어에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-analytics-exporter`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입한다.
 
 ---
 

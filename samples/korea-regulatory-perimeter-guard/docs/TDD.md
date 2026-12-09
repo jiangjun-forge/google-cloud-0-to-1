@@ -35,37 +35,115 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
 | :--- | :--- | :--- |
-| **FR-01**, **FR-02** (VPC-SC 및 웹 검색 Grounding 격리) | **TC-02**, **TC-04** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **FR-03**, **FR-04** (5년 Bucket Lock 및 서울 CMEK) | **TC-02**, **TC-04** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **FR-05**, **FR-06**, **FR-07** (Audit Logs, Model Armor, SDP) | **TC-02**, **TC-04** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **FR-08**, **FR-09** (SA 키 차단 및 TLS 1.2+ SSL 정책) | **TC-02**, **TC-03**, **TC-04** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
-| **FR-10** (4대 필수 표준 라벨링 적용) | **TC-05** | `diagnose.py`, `README.md` |
-| **NFR-01**, **NFR-03** (비파괴성 및 경량 성능) | **TC-04** | `diagnose.py` (`run_gcloud_json`) |
-| **NFR-02**, **NFR-04**, **NFR-05** (가상 실행, 비식별화, 절대 경로 저장) | **TC-01**, **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
+| **FR-01** (VPC-SC 보안 경계 내 Vertex AI 보호) | **TC-01** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-02** (VPC-SC 내부 실시간 웹 검색 격리) | **TC-02** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-03** (Cloud Storage 5년 Bucket Lock 및 보존) | **TC-03** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-04** (자체 관리 암호화 키 CMEK 전면 적용) | **TC-04** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-05** (데이터 접근 감사 로그 `DATA_READ`/`DATA_WRITE`) | **TC-05** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-06** (Model Armor 실시간 프롬프트 인젝션 방어) | **TC-06** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-07** (SDP 개인 신용 정보 가명 처리 템플릿) | **TC-07** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-08** (서비스 계정 키 발급 차단 및 WIF 강제) | **TC-08** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-09** (전송 구간 고강도 암호화 TLS 1.2+ 강제) | **TC-09** | `diagnose.py` (`diagnose_live`, `get_mock_findings`) |
+| **FR-10** (사내 거버넌스 4대 필수 라벨링 적용) | **TC-10** | `diagnose.py`, `README.md` |
+| **NFR-01** (비파괴성 및 안전성 확보) | **TC-NFR-01** | `diagnose.py` (`run_gcloud_json`) |
+| **NFR-02** (모의 실행 `--dry-run` 및 복원력) | **TC-NFR-02** | `diagnose.py`, `report.md` |
+| **NFR-03** (실행 성능) | **TC-NFR-03** | `diagnose.py` |
+| **NFR-04** (민감 정보 비식별화) | **TC-NFR-04** | `diagnose.py`, `report.md` |
+| **NFR-05** (리포트 절대 경로 저장 보장) | **TC-NFR-05** | `diagnose.py`, `report.md` |
 
 ---
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-### TC-01: CLI 인터페이스 및 도움말 계약
-- **실행 명령 및 사전 조건**: `python diagnose.py --help`
-- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 7개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--audit-bucket`, `--fail-on-violation`, `--kms-key`, `-l`/`--location`)가 누락 없이 출력된다.
+### TC-01: VPC-SC 보안 경계 내 Vertex AI 보호 감사 검증
+- **검증 대상**: `FR-01`
+- **사전 조건**: `roles/accesscontextmanager.reader` 보유 환경(또는 `--dry-run` 모의 실행 환경).
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> -l asia-northeast3` (모의: `python diagnose.py --dry-run`)
+- **기대 결과 (Pass 기준)**: 서비스 경계의 `restrictedServices` 내 `aiplatform.googleapis.com` 포함 여부에 따라 `[PASS]`/`[FAIL]`이 판정되고 복구 CLI가 출력된다.
 
-### TC-02: 가상 실행 9대 규제 진단 및 절대 경로 저장
-- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 9대 규제 `[PASS]`/`[WARN]`/`[FAIL]` 표와 복구 CLI가 포함된 `report.md`를 생성한다.
+### TC-02: 웹 검색 Grounding 격리 및 DMZ 분리 권고 검증
+- **검증 대상**: `FR-02`
+- **사전 조건**: Python 3.11+ 공용 가상 환경.
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: VPC-SC 내부 외부 검색 호출 시 Egress 차단 위험을 감지하고 DMZ 비동기 분리 아키텍처를 `[WARN]`으로 권고한다.
 
-### TC-03: CI/CD 위반 차단 게이트 종료 코드 검증
-- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run --fail-on-violation`
-- **기대 결과 (Pass 기준)**: 모의 결과 내 `[FAIL]` 항목 감지에 따라 종료 코드 `1`을 반환한다.
+### TC-03: Cloud Storage 5년 불변 보존(Bucket Lock) 감사 검증
+- **검증 대상**: `FR-03`
+- **사전 조건**: 감사 버킷 조회 권한 보유 환경(또는 모의 실행 환경).
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> --audit-bucket <BUCKET>` (모의: `python diagnose.py --dry-run`)
+- **기대 결과 (Pass 기준)**: `retention_period >= 157680000` 및 `is_locked == true` 충족 여부에 따라 `[PASS]`/`[WARN]`/`[FAIL]`을 판정한다.
 
-### TC-04: 실환경 9대 금융 규제 비파괴 감사
-- **실행 명령 및 사전 조건**: `python diagnose.py -p <ID> -l asia-northeast3 --audit-bucket <BUCKET>` (사전 조건: 읽기 전용 IAM 역할)
-- **기대 결과 (Pass 기준)**: 리소스를 변조하지 않고 9대 항목을 실측 감사하며, 개별 API 권한 부족 시 중단 없이 폴백 판정을 완료한다.
+### TC-04: Cloud KMS CMEK 바인딩 감사 검증
+- **검증 대상**: `FR-04`
+- **사전 조건**: 대상 버킷 및 KMS 키 경로 지정 환경(또는 모의 실행 환경).
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> --audit-bucket <BUCKET> --kms-key <KEY_PATH>` (모의: `python diagnose.py --dry-run`)
+- **기대 결과 (Pass 기준)**: `default_kms_key_name`과 활성 서울 리전 CMEK 키 일치 여부에 따라 `[PASS]`/`[FAIL]`을 판정한다.
 
-### TC-05: 4대 표준 라벨링 준수 검증
-- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+### TC-05: 데이터 접근 감사 로그(`DATA_READ`/`DATA_WRITE`) 점검 검증
+- **검증 대상**: `FR-05`
+- **사전 조건**: `roles/logging.viewer` 보유 환경(또는 모의 실행 환경).
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> -l asia-northeast3` (모의: `python diagnose.py --dry-run`)
+- **기대 결과 (Pass 기준)**: 프로젝트 IAM `auditConfigs` 내 `DATA_READ`와 `DATA_WRITE` 동시 활성화 여부를 `[PASS]`/`[FAIL]`로 판정한다.
+
+### TC-06: Model Armor 실시간 프롬프트 인젝션 방어 감사 검증
+- **검증 대상**: `FR-06`
+- **사전 조건**: Model Armor 조회 권한 보유 환경(또는 모의 실행 환경).
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> -l asia-northeast3` (모의: `python diagnose.py --dry-run`)
+- **기대 결과 (Pass 기준)**: 대상 리전 활성 Model Armor 템플릿 존재 여부를 `[PASS]`/`[FAIL]`로 판정한다.
+
+### TC-07: Sensitive Data Protection(SDP) 가명 처리 템플릿 감사 검증
+- **검증 대상**: `FR-07`
+- **사전 조건**: `roles/dlp.inspectTemplatesReader` 보유 환경(또는 모의 실행 환경).
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> -l asia-northeast3` (모의: `python diagnose.py --dry-run`)
+- **기대 결과 (Pass 기준)**: 대상 리전 SDP 검사 템플릿 존재 및 한국 개인 신용 정보 규칙 등록 여부를 `[PASS]`/`[WARN]`으로 판정한다.
+
+### TC-08: 서비스 계정 키 발급 차단(`iam.disableServiceAccountKeyCreation`) 감사 검증
+- **검증 대상**: `FR-08`
+- **사전 조건**: `roles/orgpolicy.policyViewer` 보유 환경(또는 모의 실행 환경).
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> -l asia-northeast3` (모의: `python diagnose.py --dry-run`)
+- **기대 결과 (Pass 기준)**: 조직 정책 `enforce: true` 설정 여부와 CI/CD 게이트(`--fail-on-violation` 시 위반 감지 종료 코드 `1`) 동작을 확인한다.
+
+### TC-09: 전송 구간 TLS 1.2+ 고강도 SSL 정책 감사 검증
+- **검증 대상**: `FR-09`
+- **사전 조건**: `roles/compute.viewer` 보유 환경(또는 모의 실행 환경).
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> -l asia-northeast3` (모의: `python diagnose.py --dry-run`)
+- **기대 결과 (Pass 기준)**: `minTlsVersion`이 `TLS_1_2` 또는 `TLS_1_3`인 커스텀 SSL 정책 식별 여부를 `[PASS]`/`[WARN]`으로 판정한다.
+
+### TC-10: 사내 거버넌스 4대 필수 라벨링 적용 검증
+- **검증 대상**: `FR-10`
+- **사전 조건**: 진단 실행 후 생성된 `report.md` 및 `README.md` 존재.
+- **실행 명령**: `report.md`, `README.md`, `diagnose.py` 내 인프라 라벨링 가이드 검토
 - **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=korea-regulatory-perimeter-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
+
+### TC-NFR-01: 비파괴성, 최소 IAM 권한 및 Fail-Safe 예외 격리 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: 읽기 전용 IAM 권한만 보유하거나 일부 API가 비활성화된 테스트 환경.
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> -l asia-northeast3 --audit-bucket <BUCKET>`
+- **기대 결과 (Pass 기준)**: 클라우드 리소스를 변경하지 않고 9대 항목을 실측 감사하며, 개별 API 권한 부족 시 `run_gcloud_json` 폴백으로 중단 없이 완료된다.
+
+### TC-NFR-02: 모의 실행(`--dry-run`), CLI 계약 및 비대화형 호환성 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: GCP 인증 없는 비대화형 쉘 환경(`isatty() == False`).
+- **실행 명령**: `python diagnose.py --help` 및 `python diagnose.py --dry-run < /dev/null` 및 `python diagnose.py --dry-run --fail-on-violation`
+- **기대 결과 (Pass 기준)**: `--help`에서 7개 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--audit-bucket`, `--fail-on-violation`, `--kms-key`, `-l`/`--location`)가 출력되고, `--dry-run`은 입력 대기 없이 종료 코드 0, `--fail-on-violation`은 위반 감지 시 종료 코드 `1`을 반환한다.
+
+### TC-NFR-03: 9대 금융 규제 경량 실행 성능 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: Python 3.11+ 공용 가상 환경.
+- **실행 명령**: `python diagnose.py --dry-run` 실행 시간 측정
+- **기대 결과 (Pass 기준)**: 9대 규제 판정 및 `report.md` 생성이 지연 없이 1초 이내 종료 코드 0으로 완료된다.
+
+### TC-NFR-04: 민감 정보 비식별화 및 Bare URL 보안 규약 검증
+- **검증 대상**: `NFR-04`
+- **사전 조건**: `--dry-run` 실행 후 생성된 `report.md` 존재.
+- **실행 명령**: `report.md` 및 `diagnose.py` 정적 패턴 검사
+- **기대 결과 (Pass 기준)**: 실제 사내 사명, 프로젝트 ID, 내부 도메인 및 PII 잔존 0건이며 가명(`sample-project-id`, `example-fsi-corp`)과 Bare URL `( https://... )` 표준만 사용된다.
+
+### TC-NFR-05: 리포트 절대 경로 저장 보장 검증
+- **검증 대상**: `NFR-05`
+- **사전 조건**: 스크립트 디렉터리 외부 작업 디렉터리(예: `/tmp`)에서 실행하는 환경.
+- **실행 명령**: `cd /tmp && python <SAMPLE_DIR>/diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 실행 `cwd`(`/tmp`)와 무관하게 `<SAMPLE_DIR>/report.md` 절대 경로에 리포트가 정확히 저장된다.
 
 ---
 
@@ -103,6 +181,6 @@ python diagnose.py -p my-fsi-project --fail-on-violation
 - **테스트 환경**: Python 3.11+ 공용 가상 환경, `gcloud` CLI 인증 상태 (`--dry-run` 시 불필요).
 - **모의 데이터**: `--dry-run` 실행 시 결정론적 모의 규제 데이터와 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
 - **합격 기준 (Exit Criteria)**:
-  - `TC-01`~`TC-03`, `TC-05` 전 항목 100% 통과 (`TC-03`은 기대 종료 코드 `1`).
+  - `TC-01`~`TC-10`, `TC-NFR-01`~`TC-NFR-05` 전 항목 100% 통과 (`--fail-on-violation` 위반 감지 시 기대 종료 코드 `1`).
   - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 PII 잔존 0건.
-  - 실환경 검증 환경 가용 시 `TC-04` 비파괴 9대 규제 감사 정상 동작 확인.
+  - 실환경 검증 환경 가용 시 `TC-01`~`TC-09`, `TC-NFR-01` 비파괴 9대 규제 감사 정상 동작 확인.

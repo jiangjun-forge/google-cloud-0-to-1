@@ -40,28 +40,24 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 3. 상세 비즈니스 요구 사항 명세 (Business Requirements)
+## 3. 상세 비즈니스 요구 사항 명세 (Business Requirements, 1 BR = 1 Atomic Concern)
 
 | 요구 사항 ID | 기능 영역 | 상세 요구 사항 및 비즈니스 목적 |
 | :--- | :--- | :--- |
-| **BR-01** | 스몰셋 데이터셋 자동 구성 | `--setup-demo` 실행 시 `cymbal_gold` 데이터셋 내에 `pos_transactions_gold`, `gold_inventory_reconciliation_ledger`, `pos_anomaly_alerts`, `historical_transactional_data` 4개 테이블과 실데이터를 자동 생성하여야 한다. |
-| **BR-02** | 시맨틱 골드 뷰 생성 | 순매출(`subtotal_amount - discount + tax_amount`)과 결품 커버 시간(`SAFE_DIVIDE((shelf_qty + backroom_qty), (total_units_sold_intraday / 12.0))`)이 내장된 시맨틱 뷰(`v_cymbal_retail_semantic`)를 자동 생성하여야 한다. |
-| **BR-03** | GDA dataAgents 자동 프로비저닝 | `--deploy-agent` 실행 시 구글 완전 관리형 테넌트 GDA REST API(`geminidataanalytics.googleapis.com/v1beta`)를 호출하여 유휴 비용 없이 데이터 에이전트를 자동 생성하여야 한다. |
-| **BR-04** | A2A Agent Card 표준 규격 도출 | GDA dataAgent 생성 후 A2UI, starter_prompts, full_history_when_stateless 확장이 포함된 A2A Agent Card JSON(`a2a_agent_card.json`)을 자동 생성 및 보존하여야 한다. |
-| **BR-05** | Gemini Enterprise app 직결 연동 | `--register-ge-app` 실행 시 Discovery Engine REST API를 통해 Gemini Enterprise App 사내 갤러리에 `a2aAgentDefinition`으로 직결 등록하여야 한다. |
-| **BR-06** | 콘솔 UI 수동 등록 보조 가이드 | `--agent-config` 실행 시 BigQuery Studio > Agents (Agent Catalog)에 붙여넣을 수 있는 System Instructions와 Verified Queries를 출력하여야 한다. |
-| **BR-07** | 올인원 일괄 자동 배포 | `--all` 실행 시 Step 1(데이터셋) + Step 2(GDA 에이전트) + Step 3(GE App 연동)을 한 번에 순차 실행하여야 한다. |
-| **BR-08** | 골든 프롬프트 3선 검증 | 지점별 순매출, 결품 위험 품목, 이상 거래 탐지 등 비즈니스 시나리오를 검증할 수 있는 대표 프롬프트를 제공하여야 한다. |
-| **BR-09** | 원클릭 리소스 정리 | `--teardown` 실행 시 실습에 사용된 `cymbal_gold` 데이터셋과 GDA Data Agent를 일괄 삭제하여 과금을 방지하여야 한다. |
-| **BR-10** | 자원 거버넌스 라벨링 | 생성되는 모든 데이터셋, 테이블, 뷰, GDA 리소스에 4대 필수 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=bigquery-data-agent-starter`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여야 한다. |
+| **BR-01** | 계층형 환경 설정 탐색 | CLI 인자, `.env`, `gcloud config` 활성 설정 및 프로젝트 번호 자동 조회를 통해 워크숍 실행 환경을 확정하여야 한다. |
+| **BR-02** | 스몰셋 원천 테이블 자동 구성 | `--setup-demo` 실행 시 `cymbal_gold` 데이터셋 내에 `pos_transactions_gold`, `gold_inventory_reconciliation_ledger`, `pos_anomaly_alerts`, `historical_transactional_data` 4개 원천 테이블과 실데이터를 자동 생성하여야 한다. |
+| **BR-03** | 시맨틱 골드 뷰 생성 | 순매출(`subtotal_amount - discount + tax_amount`)과 결품 커버 시간(`SAFE_DIVIDE((shelf_qty + backroom_qty), (total_units_sold_intraday / 12.0))`)이 내장된 시맨틱 뷰(`v_cymbal_retail_semantic`)를 자동 생성하여야 한다. |
+| **BR-04** | GDA `dataAgents` 자동 프로비저닝 | `--deploy-agent` 실행 시 구글 완전 관리형 테넌트 GDA REST API(`geminidataanalytics.googleapis.com/v1beta`)를 호출하여 유휴 비용 없이 데이터 에이전트를 자동 생성하여야 한다. |
+| **BR-05** | A2A Agent Card 표준 규격 도출 | GDA dataAgent 생성 후 A2UI, `starter_prompts`, `full_history_when_stateless` 확장이 포함된 A2A Agent Card JSON(`a2a_agent_card.json`)을 자동 생성 및 보존하여야 한다. |
+| **BR-06** | Gemini Enterprise app 직결 연동 | `--register-ge-app` 실행 시 Discovery Engine REST API를 통해 Gemini Enterprise app 사내 갤러리에 `a2aAgentDefinition`으로 직결 등록하여야 한다. |
+| **BR-07** | 콘솔 UI 수동 등록 보조 가이드 | `--agent-config` 실행 시 BigQuery Studio > Agents (Agent Catalog)에 붙여넣을 수 있는 System Instructions와 Verified Queries를 출력하여야 한다. |
+| **BR-08** | 올인원 일괄 자동 배포 | `--all` 실행 시 Step 1(데이터셋) + Step 2(GDA 에이전트) + Step 3(GE App 연동)을 한 번에 순차 실행하여야 한다. |
+| **BR-09** | 워크숍 타임라인 및 골든 프롬프트 3선 제공 | 45분 실습 타임라인과 지점별 순매출, 결품 위험 품목, 이상 거래 탐지 비즈니스 시나리오 검증용 대표 프롬프트 3선을 제공하여야 한다. |
+| **BR-10** | 원클릭 리소스 정리 | `--teardown` 실행 시 실습에 사용된 `cymbal_gold` 데이터셋과 GDA Data Agent를 일괄 삭제하여 과금을 방지하여야 한다. |
+| **BR-11** | 자원 거버넌스 라벨링 | 생성되는 모든 데이터셋, 테이블, 뷰, GDA 리소스에 4대 필수 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=bigquery-data-agent-starter`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여야 한다. |
 
 ---
 
-## 4. 비기능 요구 사항 (Non-Functional Requirements)
+## 4. 비기능 요구 사항 참조
 
-| 요구 사항 ID | 분류 | 상세 요구 사항 |
-| :--- | :--- | :--- |
-| **NFR-01** | 완전 독립성 (Zero Dependency) | 타 모듈이나 외부 라이브러리 의존 없이 자체 완결적으로 동작한다. |
-| **NFR-02** | 비파괴성 및 안전성 | `--dry-run` 모드는 실제 GCP 리소스 변경 없이 모든 DDL/DML, GDA 페이로드, A2A Agent Card를 사전 출력하여야 한다. |
-| **NFR-03** | 식별 정보 비식별화 | 모든 코드와 샘플 데이터는 특정 기업명을 배제하고 표준 가명(`cymbal_gold`)만을 사용한다. |
-| **NFR-04** | FinOps 자원 추적성 | 워크숍 실습 인프라가 사내 비용 관리 시스템에서 자동 식별될 수 있도록 표준 메타데이터 태깅을 강제한다. |
+비기능 요구 사항 및 아키텍처 설계 기준은 [SDD](SDD.md)에 정의한다.

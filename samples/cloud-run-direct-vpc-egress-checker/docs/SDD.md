@@ -118,18 +118,17 @@ sequenceDiagram
 
 ---
 
-## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
 | 요구 사항 ID | 구분 | 상세 기준 |
 | :---: | :--- | :--- |
-| **NFR-01** | 최소 IAM 권한 준수 | 진단에 필요한 최소 읽기 권한(`roles/compute.networkViewer`, `roles/run.viewer`)만 요구하며 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | 비대화형 환경 호환성 | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | 민감 정보 비식별화 | 소스 코드 및 문서에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며 모든 외부 링크는 Bare URL 표준을 준수한다. |
-| **NFR-04** | 자원 거버넌스 및 라벨링 규약 | Cloud Run 서비스 및 VPC 네트워크 리소스 생성 시 4대 표준 라벨을 누락 없이 적용한다. |
+| **NFR-01** | 읽기 전용 최소 IAM 권한 준수 | `roles/compute.networkViewer`, `roles/run.viewer` 조회 권한만 요구하며 서비스 배포 설정이나 서브넷 구성을 변경하지 않는다. |
+| **NFR-02** | 비대화형 환경 무정지 호환성 | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
+| **NFR-03** | 민감 정보 및 실환경 프로젝트 비식별화 | 소스 코드 및 출력 리포트에 실제 프로젝트 ID나 개인 식별 정보(PII)를 노출하지 않고 `sample-project-id` 가명을 적용한다. |
+| **NFR-04** | 서울 리전 기본 Cloud Run 점검 배치 | Cloud Run 서비스 및 서브넷 점검 기본 리전은 대한민국 서울 리전(`asia-northeast3`)을 적용한다. |
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Cloud Run 서비스 전환 및 테스트 리소스 배포 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=cloud-run-direct-vpc-egress-checker,env=sample,created-by=customer-engineer`).
-- **기본 배포 리전 정책**: Cloud Run 및 서브넷 점검 기본 리전은 서울 리전(`asia-northeast3`)을 적용한다.
 
 ---
 
@@ -137,35 +136,50 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (서브넷 IP, PGA, NAT 정합성 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`check_subnet_ip_exhaustion`, `check_nat_routing`) |
-| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_scenario`, `--dry-run`) |
-| **BR-04** (실무자 조치 가이드 및 리포트 안내) | **FR-04** (Direct VPC 전환 및 콘솔 조치 가이드) | **NFR-03** (보안 규약 준수) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (자원 거버넌스 라벨링 표준 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-04** (자원 거버넌스 준수) | `README.md`, `diagnose.py` |
+| **BR-01** (계층형 환경 설정 및 대상 서비스 확정) | **FR-01** (계층형 환경 설정 탐색 및 점검 서비스 자동 확정) | **NFR-02**, **NFR-04** | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-02** (Cloud Run 이그레스 구성 유형 분류) | **FR-02** (레거시 VPC Connector 대 Direct VPC Egress 분류) | **NFR-01**, **NFR-04** | `diagnose.py` (`classify_egress_mode`) |
+| **BR-03** (서브넷 CIDR 가용 IP 고갈 위험 진단) | **FR-03** (서브넷 CIDR 가용 IP 대비 `maxScale` 고갈 위험 평가) | **NFR-01** | `diagnose.py` (`check_subnet_ip_exhaustion`) |
+| **BR-04** (PGA 및 Cloud NAT 라우팅 정합성 점검) | **FR-04** (`privateIpGoogleAccess` 및 `all-traffic` NAT 매핑 점검) | **NFR-01** | `diagnose.py` (`check_nat_routing`) |
+| **BR-05** (가상 실행 기반 무중단 사전 검증) | **FR-05** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **NFR-03** | `diagnose.py` (`get_mock_scenario`) |
+| **BR-06** (Direct VPC 전환 및 네트워크 복구 CLI) | **FR-06** (`--clear-vpc-connector`, PGA 및 NAT 복구 명령 생성) | **NFR-01** | `diagnose.py` (`build_remediation_commands`) |
+| **BR-07** (마크다운 진단 리포트 및 콘솔 경로 생성) | **FR-07** (`report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력) | **NFR-03** | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (서비스 전환 및 테스트 가이드 내 4대 표준 라벨 주입) | **NFR-03** | `diagnose.py`, `README.md`, `report.md` |
 
 ---
 
-## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
-### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
-- **연관 BR**: `BR-02`
-- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 리전, 대상 서비스를 확정한다.
-
-### FR-02: 이그레스, 서브넷 IP, PGA, Cloud NAT 교차 진단
+### FR-01: 계층형 환경 설정 탐색 및 점검 서비스 자동 확정
 - **연관 BR**: `BR-01`
-- **구현 상세**: Cloud Run 서비스별 이그레스 유형(`CONNECTOR` 대 `DIRECT_VPC`), 서브넷 CIDR 가용 IP 대비 `maxScale` 비율, `privateIpGoogleAccess` 활성화, `all-traffic` 라우팅 시 Cloud NAT 매핑 여부를 점검해 `OK`/`WARNING`/`CRITICAL` 등급을 판정한다.
+- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 대상 프로젝트, 리전(`--region`) 및 단일/전수 점검 대상 Cloud Run 서비스(`--service`)를 확정한다.
 
-### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-02: 레거시 VPC Connector 대 Direct VPC Egress 분류
+- **연관 BR**: `BR-02`
+- **구현 상세**: Cloud Run 서비스 명세에서 이그레스 구성 유형(`CONNECTOR` 대 `DIRECT_VPC`)을 식별하고 레거시 커넥터 사용 서비스를 전환 대상으로 표시한다.
+
+### FR-03: 서브넷 CIDR 가용 IP 대비 `maxScale` 고갈 위험 평가
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장 4개 서비스 시뮬레이션 데이터로 전체 진단 리포트를 1초 내에 출력한다.
+- **구현 상세**: Direct VPC Egress가 연결된 서브넷의 CIDR 가용 IP 수와 서비스 `maxScale`을 대조해 가용 IP 고갈 위험도를 `OK`/`WARNING`/`CRITICAL` 등급으로 판정한다.
 
-### FR-04: Direct VPC 전환 및 콘솔 조치 가이드 생성
+### FR-04: `privateIpGoogleAccess` 및 `all-traffic` NAT 매핑 점검
 - **연관 BR**: `BR-04`
-- **구현 상세**: `--clear-vpc-connector` 전환 명령, `--enable-private-ip-google-access` 명령, Cloud NAT 생성 명령 및 콘솔 Bare URL을 `report.md`에 출력한다.
+- **구현 상세**: 연결 서브넷의 `privateIpGoogleAccess` 활성화 상태와 `all-traffic` 라우팅 서비스의 Cloud NAT 게이트웨이 매핑 정합성을 검증한다.
 
-### FR-05: 사내 거버넌스 4대 필수 라벨링 적용
+### FR-05: `--dry-run` 외부 무호출 스모크 테스트 모드
 - **연관 BR**: `BR-05`
-- **구현 상세**: Cloud Run 서비스 업데이트 및 테스트 인프라 처방 명령에 4대 표준 라벨을 누락 없이 주입한다.
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장 4개 Cloud Run 서비스 시뮬레이션 데이터로 1초 이내에 진단을 완주한다.
+
+### FR-06: `--clear-vpc-connector`, PGA 및 NAT 복구 명령 생성
+- **연관 BR**: `BR-06`
+- **구현 상세**: 결함 서비스별 `--clear-vpc-connector` 전환 명령, `--enable-private-ip-google-access` 활성화 명령 및 Cloud NAT 생성 명령을 생성한다.
+
+### FR-07: `report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력
+- **연관 BR**: `BR-07`
+- **구현 상세**: 서비스별 진단 등급 표, 복구 명령어 및 Cloud Run/VPC 콘솔 Bare URL을 담은 `report.md`를 스크립트 디렉터리 절대 경로에 자동 생성 및 덮어쓴다.
+
+### FR-08: 서비스 전환 및 테스트 가이드 내 4대 표준 라벨 주입
+- **연관 BR**: `BR-08`
+- **구현 상세**: Cloud Run 서비스 업데이트 및 네트워크 인프라 처방 명령에 `managed-by=google-cloud-0-to-1`, `scenario=cloud-run-direct-vpc-egress-checker`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨을 누락 없이 주입한다.
 
 ---
 

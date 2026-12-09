@@ -19,15 +19,17 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
+## 2. 핵심 비즈니스 요구 사항 (Business Requirements, 1 BR = 1 Atomic Concern)
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** | **현장 장애 및 리스크 사전 탐지** | 서울 워크로드 대체 Compute Engine GPU 및 인프라 리전 레이턴시/가용성 프로브 (`gce-region-latency-probe`) 관련 운영 리스크 및 설정 누락을 사전에 식별하여야 한다. | 필수 (P0) |
-| **BR-02** | **표준화된 자동 진단 체계 구축** | 수동 콘솔 점검에 따른 인적 오류와 장애 복구 지연 시간을 단축하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금 발생 전 가상 실행(--dry-run)으로 안전하게 정책을 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **실무자 조치 가이드 및 자원 정리(Teardown) 안내** | 비개발 직군과 운영 실무자가 즉시 참조할 수 있는 콘솔 조치 경로와 테스트 리소스 정리 절차를 제공한다. | 권장 (P1) |
-| **BR-05** | **표준 리소스 라벨링 적용 의무화** | 사내 거버넌스, FinOps 비용 배분 및 자원 추적성을 위해 리소스 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여야 한다. | 필수 (P0) |
+| **BR-01** | **계층형 환경 설정 및 프로브 파라미터 확정** | CLI 인자, `.env`, `gcloud config` 활성 설정 순으로 프로젝트, 허용 최대 RTT 임계치(`--threshold-ms`) 및 목표 GPU 기종(`--gpu-type`)을 확정하여야 한다. | 필수 (P0) |
+| **BR-02** | **APAC 인접 리전 병렬 TCP RTT 계측 및 SLA 판정** | 도쿄, 오사카, 대만, 싱가포르 및 비교군(`us-central1`) 엔드포인트에 병렬 TCP 3-Way Handshake RTT를 측정하고 SLA 충족 여부를 판정하여야 한다. | 필수 (P0) |
+| **BR-03** | **목표 GPU 가용성 교차 필터링 및 대체 리전 순위화** | 리전별 GPU 가용성 카탈로그(`H100`, `A100`, `L4`, `G4`)와 실측 RTT를 결합해 최적 대체 배포 리전을 순위화하여야 한다. | 필수 (P0) |
+| **BR-04** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 네트워크 프로빙 없이 `--dry-run` 플래그로 벤치마크 시뮬레이션과 순위화 로직을 1초 내에 검증할 수 있어야 한다. | 필수 (P0) |
+| **BR-05** | **대체 리전 배포 가이드 및 `report.md` 자동 생성** | 운영 실무자가 즉시 실행할 수 있는 대체 리전 배포 명령어, 자원 정리 안내 및 표준 마크다운 리포트(`report.md`)를 자동 생성하여야 한다. | 권장 (P1) |
+| **BR-06** | **자동화 파이프라인 연계용 JSON 구조화 출력** | `--json` 플래그 실행 시 리전별 RTT, SLA 판정 및 지원 GPU 목록을 유효한 JSON 형식으로 표준 출력하여야 한다. | 권장 (P1) |
+| **BR-07** | **사내 거버넌스 4대 표준 리소스 라벨링 준수** | 대체 리전 Compute Engine 배포 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gce-region-latency-probe`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입하여야 한다. | 필수 (P0) |
 
 ---
 

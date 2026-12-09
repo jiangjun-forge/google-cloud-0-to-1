@@ -127,14 +127,14 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| NFR ID | 항목 | 기술 규격 및 검증 기준 |
+| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | 순수 Python 단일 실행 | 외부 쉘 스크립트 없이 `python diagnose.py` 단일 명령으로 에이전트 생성과 진단을 완결한다. |
-| **NFR-02** | 표준 소프트웨어 스택 준수 | `google-genai`, `google-adk`, `Agent Engine` 기반의 순수 Python 원클릭 배포 체계를 따른다. |
-| **NFR-03** | 결정론적 가상 실행 및 비식별화 | `--dry-run` 모드에서 가명(`sample-project-id`, `sample-ge-app-id`)을 강제하며 실제 사내 식별 정보를 노출하지 않는다. |
-| **NFR-04** | 4대 표준 리소스 라벨링 | 생성되는 Agent Engine 런타임, 서비스 계정, 에이전트 매니페스트에 4대 표준 라벨을 필수로 주입한다. |
-| **NFR-05** | 단독 배포 장애 격리 및 멱등성 | 개별 에이전트 배포 실패가 타 에이전트에 전파되지 않으며, 기등록 에이전트는 `updateMask` 패치로 멱등성을 유지한다. |
-| **NFR-06** | 폐쇄망 소켓 타임아웃 및 폴백 | 원격 조회 시 2.0초 타임아웃을 강제하고 실패 시 로컬 파일 또는 내장 시드로 즉시 폴백한다. |
+| **NFR-01** | **순수 Python 단일 실행 및 비대화형 호환** | 외부 쉘 스크립트 없이 `python diagnose.py` 단일 명령으로 동작하며 비대화형 환경에서도 입력 대기 없이 종료한다. |
+| **NFR-02** | **표준 소프트웨어 스택 준수** | `google-genai`, `google-adk`, `Agent Engine` 기반의 순수 Python 원클릭 배포 체계를 따른다. |
+| **NFR-03** | **결정론적 가상 실행 및 비식별화** | `--dry-run` 모드에서 가명(`sample-project-id`, `sample-ge-app-id`)을 강제하며 실제 사내 식별 정보를 노출하지 않는다. |
+| **NFR-04** | **단독 배포 장애 격리 및 멱등성** | 개별 에이전트 배포 실패가 타 에이전트에 전파되지 않으며, 기등록 에이전트는 `updateMask` 패치로 멱등성을 유지한다. |
+| **NFR-05** | **폐쇄망 소켓 타임아웃 방어** | 원격 조회 시 2.0초 타임아웃을 강제하고 실패 시 로컬 파일 또는 내장 시드로 즉시 폴백한다. |
+| **NFR-06** | **기본 모델 및 리전 규약 준수** | 실행 코드 기본 모델 ID `gemini-4-hydrogen`, Gemini API 호출 리전 `global`, Agent Engine 배포 리전 `us-central1`, 일반 인프라 리전 `asia-northeast3` 표준을 준수한다. |
 
 ### 4대 표준 라벨링 및 기본 모델/리전 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-factory-custom`, `env=sample`, `created-by=customer-engineer`
@@ -146,28 +146,70 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (하이코드 에이전트 자동 구축 및 코드 생성) | **FR-01** (에이전트 코어 코드 생성기) | **NFR-01** (순수 Python 단일 실행) | `diagnose.py` |
-| **BR-02** (엔터프라이즈 데이터 및 도구 템플릿) | **FR-02** (BigQuery 및 시스템 도구 조립) | **NFR-02** (표준 소프트웨어 스택 준수) | `diagnose.py` |
-| **BR-03** (Agent Engine 런타임 배포 자동화) | **FR-03** (`deploy.py` 및 의존성 도출) | **NFR-01**, **NFR-02** | `diagnose.py` |
-| **BR-04**, **BR-05** (GitHub 직결 배포 및 GE App 연동) | **FR-04** (저장소 파이프라인 및 ADK 바인딩 매니페스트) | **NFR-02**, **NFR-03** | `diagnose.py` |
-| **BR-06**, **BR-07** (보안 격리 및 4대 표준 라벨링) | **FR-05** (IAM 권한 진단, 4대 라벨 및 `report.md`) | **NFR-03**, **NFR-04** | `diagnose.py`, `report.md` |
-| **BR-08**, **BR-09** (무인 온보딩 및 Zero-Catalog 합성) | **FR-06**, **FR-07** (ChatOps 4대 도구 및 추천 칩) | **NFR-05** (단독 배포 및 장애 격리) | `diagnose.py` |
-| **BR-10**, **BR-11**, **BR-12** (배치 격리, 폐쇄망, 중복 검증) | **FR-08**, **FR-09**, **FR-10** (레시피, 4계층 로더, 중복 인터셉터) | **NFR-05**, **NFR-06** | `diagnose.py` |
+| **BR-01** (하이코드 에이전트 자동 구축 및 코드 생성) | **FR-01** (에이전트 코어 코드 `agent.py` 생성기) | **NFR-01** (순수 Python 단일 실행) | `diagnose.py` |
+| **BR-02** (엔터프라이즈 데이터 및 도구 템플릿) | **FR-02** (BigQuery 및 시스템 도구 `tools.py` 조립) | **NFR-02** (표준 소프트웨어 스택 준수) | `diagnose.py` |
+| **BR-03** (Agent Engine 런타임 배포 자동화) | **FR-03** (`deploy.py` 및 의존성 명세 도출) | **NFR-02** (표준 소프트웨어 스택 준수) | `diagnose.py` |
+| **BR-04** (GitHub 저장소 직결 무인 배포) | **FR-04** (`--repo` 저장소 검증 및 원클릭 빌드) | **NFR-04** (단독 배포 장애 격리) | `diagnose.py` |
+| **BR-05** (Gemini Enterprise app 사내 갤러리 연동) | **FR-05** (`adkAgentDefinition` 바인딩 및 연결 진단) | **NFR-06** (기본 모델 및 리전 규약) | `diagnose.py` |
+| **BR-06** (실행 권한 진단 및 환경 분리) | **FR-06** (최소 권한 IAM 진단 및 `report.md` 생성) | **NFR-03** (결정론적 가상 실행 및 비식별화) | `diagnose.py`, `report.md` |
+| **BR-07** (표준 리소스 라벨링 적용 의무화) | **FR-07** (에이전트 런타임 및 매니페스트 4대 라벨 주입) | **NFR-06** (기본 모델 및 리전 규약) | `diagnose.py`, `report.md` |
+| **BR-08** (2단계 무인 온보딩 및 ChatOps 4대 도구) | **FR-08** (ChatOps 4대 실행 도구 및 추천 질문 칩) | **NFR-01** (순수 Python 단일 실행) | `diagnose.py` |
+| **BR-09** (Zero-Catalog 저장소, OpenAPI 직결 합성) | **FR-09** (선언적 레시피 및 케밥 케이스 스캐폴딩) | **NFR-02** (표준 소프트웨어 스택 준수) | `diagnose.py` |
+| **BR-10** (배치 식별자 및 `PRIVATE` 초안 격리 배포) | **FR-10** (`batch-id` 라벨 및 `PRIVATE` 초안 격리) | **NFR-04** (단독 배포 장애 격리) | `diagnose.py` |
+| **BR-11** (폐쇄망 및 오프라인 회복 탄력성) | **FR-11** (4계층 캐스케이드 로더 및 2.0초 타임아웃 폴백) | **NFR-05** (폐쇄망 소켓 타임아웃 방어) | `diagnose.py` |
+| **BR-12** (사전 중복 검증 인터셉터 및 멱등성) | **FR-12** (사전 슬러그 중복 검증 및 `updateMask` 패치) | **NFR-04** (단독 배포 장애 격리 및 멱등성) | `diagnose.py` |
 
 ---
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-- **FR-01 (하이코드 에이전트 코어 코드 생성)**: Google ADK 및 `google-genai` SDK 기반으로 다단계 추론과 도구 호출이 내장된 `agent.py`를 생성한다.
-- **FR-02 (엔터프라이즈 데이터 및 도구 명세 생성)**: BigQuery SQL, 사내 REST API, Workspace 연동 도구의 `tools.py`를 ADC 기반 인증으로 생성한다.
-- **FR-03 (Agent Engine 런타임 배포 스펙 도출)**: 패키징 및 Agent Engine 프로비저닝용 `deploy.py`, `requirements.txt`를 도출한다.
-- **FR-04 (ADK 에이전트 바인딩 매니페스트 및 연동 진단)**: `adkAgentDefinition` JSON 페이로드를 생성하고 서비스 계정 권한 및 도메인 제한 공유(DRS) 정책 준수를 진단한다.
-- **FR-05 (IAM 권한 진단 및 마크다운 리포트 생성)**: `roles/aiplatform.user`, `roles/discoveryengine.editor` 권한을 점검하고 4대 표준 라벨이 반영된 `report.md`를 생성한다.
-- **FR-06 (Agent Engine 프로비저닝 및 ChatOps 4대 실행 도구)**: `show_custom_catalog_tool`, `deploy_enterprise_agent_tool`, `check_deployment_status_tool`, `list_deployed_agents_tool` 4대 도구를 장착한다.
-- **FR-07 (추천 질문 칩 및 MAX_SUGGESTIONS_COUNT 대응)**: 핵심 칩 3개 우선 노출과 번호 기반 자연어 호출 인터랙션을 표준화한다.
-- **FR-08 (선언적 레시피 및 케밥 케이스 표준)**: `catalog.yaml` 분리 구조 및 소문자 케밥 케이스 식별자 표준을 적용한다.
-- **FR-09 (4계층 캐스케이드 로더 및 2.0초 타임아웃 방어)**: CLI, 환경 변수, 로컬 파일, 내장 시드 폴백과 2.0초 소켓 타임아웃을 강제한다.
-- **FR-10 (사전 슬러그 및 명칭 중복 검증 인터셉터)**: 기등록 활성 에이전트 발견 시 중복 빌드를 중단하고 안내를 반환한다.
+### FR-01: 하이코드 에이전트 코어 코드(`agent.py`) 생성
+- **연관 BR**: `BR-01`
+- **구현 상세**: Google ADK 및 `google-genai` SDK 기반으로 다단계 추론과 도구 호출이 내장된 표준 Python `agent.py` 코드를 자동 생성한다.
+
+### FR-02: 엔터프라이즈 데이터 및 도구(`tools.py`) 명세 생성
+- **연관 BR**: `BR-02`
+- **구현 상세**: BigQuery SQL 질의, 사내 REST API 호출, MCP 도구 연동을 위한 `tools.py` 함수를 ADC 기반 인증 구조로 자동 조립한다.
+
+### FR-03: Agent Engine 런타임 배포 스펙(`deploy.py`) 도출
+- **연관 BR**: `BR-03`
+- **구현 상세**: Cloud Storage 스테이징 패키징 및 Agent Engine 프로비저닝에 필요한 `deploy.py`와 `requirements.txt`를 도출한다.
+
+### FR-04: GitHub 저장소 URL(`--repo`) 직결 무인 배포
+- **연관 BR**: `BR-04`
+- **구현 상세**: 개발자가 제공한 GitHub 저장소 URL의 구조를 검증하고 Agent Engine 비동기 LRO 빌드부터 사내 갤러리 등록까지 원클릭으로 완결한다.
+
+### FR-05: Gemini Enterprise app 사내 갤러리(`adkAgentDefinition`) 바인딩 및 진단
+- **연관 BR**: `BR-05`
+- **구현 상세**: `adkAgentDefinition` JSON 페이로드를 생성하여 `/r/agents` 사내 갤러리에 등록하고 서비스 계정 권한 및 도메인 제한 공유(DRS) 정책 정합성을 사전 검증한다.
+
+### FR-06: 최소 권한 IAM 진단 및 `report.md` 생성
+- **연관 BR**: `BR-06`
+- **구현 상세**: `roles/aiplatform.user` 및 `roles/discoveryengine.editor` 최소 권한 경계를 점검하고 배포 명세와 진단 결과를 `report.md`로 자동 저장한다.
+
+### FR-07: 에이전트 런타임 및 매니페스트 4대 표준 라벨 주입
+- **연관 BR**: `BR-07`
+- **구현 상세**: 생성되는 Agent Engine 런타임, 서비스 계정, 매니페스트에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-factory-custom`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입한다.
+
+### FR-08: ChatOps 4대 실행 도구 및 추천 질문 칩 구성
+- **연관 BR**: `BR-08`
+- **구현 상세**: `show_custom_catalog_tool`, `deploy_enterprise_agent_tool`, `check_deployment_status_tool`, `list_deployed_agents_tool` 4대 도구를 장착하고 `MAX_SUGGESTIONS_COUNT`에 맞춘 핵심 추천 칩 3개를 노출한다.
+
+### FR-09: Zero-Catalog 선언적 레시피 및 소문자 케밥 케이스 스캐폴딩
+- **연관 BR**: `BR-09`
+- **구현 상세**: 임의의 저장소 URL, OpenAPI 스펙 또는 자연어 요구 사항으로부터 소문자 케밥 케이스 식별자 규격의 하이코드 ADK 에이전트를 즉시 스캐폴딩한다.
+
+### FR-10: 배치 식별자(`batch-id`) 및 `PRIVATE` 초안 격리 등록
+- **연관 BR**: `BR-10`
+- **구현 상세**: 다중 커스텀 에이전트 배포 시 `PRIVATE` 초안 상태와 고유 `batch-id` 라벨을 부여해 어드민 배치 거버넌스(일괄 승격 및 회수)와 연동한다.
+
+### FR-11: 4계층 캐스케이드 로더 및 2.0초 타임아웃 폴백
+- **연관 BR**: `BR-11`
+- **구현 상세**: CLI, 환경 변수, 로컬 `catalog.yaml`, 내장 시드 4계층 폴백과 2.0초 소켓 타임아웃을 강제하여 폐쇄망 및 오프라인 장애 시에도 중단 없이 동작한다.
+
+### FR-12: 사전 슬러그 중복 검증 인터셉터 및 멱등성 패치
+- **연관 BR**: `BR-12`
+- **구현 상세**: 등록 전 사내 포털의 기등록 활성 에이전트를 선조회해 슬러그 충돌 시 중복 빌드를 차단하거나 `updateMask`로 멱등하게 패치한다.
 
 ---
 

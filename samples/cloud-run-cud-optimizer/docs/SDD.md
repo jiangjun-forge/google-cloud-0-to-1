@@ -114,18 +114,17 @@ sequenceDiagram
 
 ---
 
-## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
 | 요구 사항 ID | 구분 | 상세 기준 |
 | :---: | :--- | :--- |
-| **NFR-01** | 최소 IAM 권한 준수 | 진단에 필요한 최소 읽기 권한(`roles/billing.viewer`, `roles/monitoring.viewer`, `roles/run.viewer`)만 요구하며 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | 비대화형 환경 호환성 | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | 민감 정보 비식별화 | 소스 코드 및 문서에 실제 결제 계정 ID나 프로젝트 ID를 하드코딩하지 않으며 가명(`sample-project-id`, `012345-6789AB-CDEF01`)과 Bare URL 표준을 준수한다. |
-| **NFR-04** | 자원 거버넌스 및 라벨링 규약 | Cloud Run 및 연관 리소스 생성 시 4대 표준 라벨을 누락 없이 적용하여 비용 배분 및 추적성을 보장한다. |
+| **NFR-01** | 읽기 전용 최소 IAM 권한 준수 | `roles/billing.viewer`, `roles/monitoring.viewer`, `roles/run.viewer` 조회 권한만 요구하며 실제 CUD 구매나 Cloud Run 구성을 변경하지 않는다. |
+| **NFR-02** | 비대화형 환경 무정지 호환성 | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
+| **NFR-03** | 민감 정보 및 결제 계정 비식별화 | 소스 코드 및 출력 리포트에 실제 결제 계정 ID나 프로젝트 ID를 노출하지 않고 가명(`sample-project-id`, `012345-6789AB-CDEF01`)을 적용한다. |
+| **NFR-04** | 서울 리전 기본 Cloud Run 점검 배치 | Cloud Run 서비스 점검 기본 리전은 대한민국 서울 리전(`asia-northeast3`)을 적용한다. |
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Cloud Run 서비스 배포 및 최적화 작업 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=cloud-run-cud-optimizer,env=sample,created-by=customer-engineer`).
-- **기본 배포 리전 정책**: Cloud Run 서비스 점검 및 배포 기본 리전은 서울 리전(`asia-northeast3`)을 적용한다.
 
 ---
 
@@ -133,35 +132,45 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (Cloud Run 사용량 및 사전 최적화 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`analyze_cloud_run_usage`, `check_pre_optimization`) |
-| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_metrics`, `--dry-run`) |
-| **BR-04** (실무자 조치 가이드 및 리포트 안내) | **FR-04** (콘솔 조치 가이드 및 CUD 구매 절차 안내) | **NFR-03** (보안 규약 준수) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (자원 거버넌스 라벨링 표준 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-04** (자원 거버넌스 준수) | `README.md`, `diagnose.py` |
+| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 분석 파라미터 확정) | **NFR-02**, **NFR-04** | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-02** (Cloud Run 사전 인프라 최적화 진단) | **FR-02** (CPU 상시 할당, `min-instances`, 동시성 사전 최적화 점검) | **NFR-01**, **NFR-04** | `diagnose.py` (`check_pre_optimization`) |
+| **BR-03** (최저 바닥선 기반 최적 CUD 약정액 산출) | **FR-03** (시계열 Trough 및 안전 마진 기반 최적 CUD 약정액 산출) | **NFR-01** | `diagnose.py` (`analyze_cloud_run_usage`) |
+| **BR-04** (가상 실행 기반 무중단 사전 검증) | **FR-04** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **NFR-03** | `diagnose.py` (`get_mock_metrics`) |
+| **BR-05** (마크다운 리포트 및 결제 콘솔 가이드) | **FR-05** (`report.md` 자동 덮어쓰기 및 결제 콘솔 Bare URL 출력) | **NFR-03** | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 JSON 표준 출력) | **NFR-02** | `diagnose.py` (`emit_json_output`) |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (Cloud Run 최적화 가이드 내 4대 표준 라벨 주입) | **NFR-03** | `diagnose.py`, `README.md`, `report.md` |
 
 ---
 
-## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
-### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
-- **연관 BR**: `BR-02`
-- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 결제 계정 및 분석 파라미터를 확정한다.
-
-### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+### FR-01: 계층형 환경 설정 탐색 및 분석 파라미터 확정
 - **연관 BR**: `BR-01`
-- **구현 상세**: Cloud Run 서비스 구성(CPU 상시 할당, `min-instances`, 동시성) 사전 최적화 상태를 점검하고, 90일 시계열 최저 바닥선(Trough) 기반 최적 Compute Flexible CUD 약정액을 산출한다.
+- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 결제 계정, 분석 기간(`--lookback-days`) 및 안전 마진(`--safety-margin`)을 확정한다.
 
-### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-02: CPU 상시 할당, `min-instances`, 동시성 사전 최적화 점검
+- **연관 BR**: `BR-02`
+- **구현 상세**: 약정 구매 전 불필요한 고정비 약정을 차단하기 위해 Cloud Run 서비스의 CPU 상시 할당(Always allocated), 유휴 `min-instances`, 낮은 동시성 설정을 사전 감사한다.
+
+### FR-03: 시계열 Trough 및 안전 마진 기반 최적 CUD 약정액 산출
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+- **구현 상세**: 90일 시계열 지출 최저 바닥선(Trough)에 안전 마진 계수(기본 `0.85`)를 곱해 콘솔 추천액 대비 최적 Compute Flexible CUD 시간당 약정액과 1년/3년 순 절감액을 계산한다.
 
-### FR-04: 직관적 콘솔 조치 가이드 및 리소스 정리 안내
+### FR-04: `--dry-run` 외부 무호출 스모크 테스트 모드
 - **연관 BR**: `BR-04`
-- **구현 상세**: 콘솔 추천액과 실질 최적 약정액 비교 표, 1년/3년 순 절감액, 결제 콘솔 Bare URL을 `report.md`에 출력한다.
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장 90일 Cloud Run 시뮬레이션 지출 데이터로 1초 이내에 진단을 완주한다.
 
-### FR-05: 사내 거버넌스 4대 필수 라벨링 적용
+### FR-05: `report.md` 자동 덮어쓰기 및 결제 콘솔 Bare URL 출력
 - **연관 BR**: `BR-05`
-- **구현 상세**: 연관 Cloud Run 리소스 배포 가이드에 4대 표준 라벨을 누락 없이 주입한다.
+- **구현 상세**: 콘솔 추천액 대 최적 약정액 비교 표, 1년/3년 절감액 및 Cloud Billing 콘솔 Bare URL을 담은 `report.md`를 스크립트 디렉터리 절대 경로에 자동 생성 및 덮어쓴다.
+
+### FR-06: `--json` 구조화 JSON 표준 출력
+- **연관 BR**: `BR-06`
+- **구현 상세**: `--json` 플래그 지정 시 시간당 지출, 권장 약정액, 콘솔 추천액 및 예상 절감액 필드를 포함한 유효한 JSON을 표준 출력한다.
+
+### FR-07: Cloud Run 최적화 가이드 내 4대 표준 라벨 주입
+- **연관 BR**: `BR-07`
+- **구현 상세**: Cloud Run 서비스 배포 및 최적화 명령 가이드에 `managed-by=google-cloud-0-to-1`, `scenario=cloud-run-cud-optimizer`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨을 누락 없이 주입한다.
 
 ---
 

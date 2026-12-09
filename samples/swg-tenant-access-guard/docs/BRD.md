@@ -23,15 +23,16 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** | **현장 장애 및 리스크 사전 탐지** | 사내 관문 SWG 헤더 주입 및 Context-Aware Access 단말기 인가 진단 (swg-tenant-access-guard) 관련 운영 리스크 및 설정 누락을 사전에 식별해야 한다. | 필수 (P0) |
-| **BR-02** | **표준화된 자동 진단 체계 구축** | 수동 콘솔 점검에 따른 인적 오류와 장애 복구 지연 시간을 단축해야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금 발생 전 가상 실행(--dry-run)으로 안전하게 정책을 검증해야 한다. | 필수 (P0) |
-| **BR-04** | **실무자 조치 가이드 및 자원 정리 안내** | 비개발 직군과 운영 실무자가 즉시 참조할 수 있는 콘솔 조치 경로와 테스트 리소스 정리 절차를 제공해야 한다. | 권장 (P1) |
-| **BR-05** | **사내 거버넌스 4대 필수 라벨링 준수** | Access Context Manager 정책 및 인가 연계 리소스 프로비저닝 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 보장하여야 한다. | 필수 (P0) |
+| **BR-01** | **계층형 환경 설정 및 조직/프록시 정보 자동 탐지** | CLI 인자, `.env`, `gcloud config` 순으로 대상 Google Cloud 조직 ID, 허용 사내 도메인, 인가 관리자 보안 그룹 이메일 및 사내 SWG 프록시 URL을 자동 확정하여야 한다. | 필수 (P0) |
+| **BR-02** | **SWG 2대 헤더 및 Context-Aware Access 단말기 정책 진단** | 사내 SWG 프록시의 `X-GoogApps-Allowed-Domains` 및 `X-Goog-Allowed-Resources` 헤더 주입 상태와 Access Context Manager 단말기 접근 레벨 및 보안 그룹 바인딩을 점검하여 `PASS`, `WARNING`, `FAIL`을 판정하여야 한다. | 필수 (P0) |
+| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 SWG 프록시 연결 및 GCP API 호출 없이 `--dry-run` 모드로 4대 통제 점검과 base64url 헤더 계산 로직을 안전하게 검증하여야 한다. | 필수 (P0) |
+| **BR-04** | **base64url 헤더 권장값, ACM 복구 명령 및 콘솔 가이드 제공** | 보안 및 네트워크 관리자가 즉시 반영할 수 있는 `X-Goog-Allowed-Resources` base64url 인코딩 문자열, Squid/Envoy 설정 스니펫, Access Context Manager 복구 명령 및 콘솔 URL을 제시하여야 한다. | 필수 (P0) |
+| **BR-05** | **표준 마크다운 리포트(`report.md`) 자동 생성 및 덮어쓰기** | 금융보안원 보안대책 이행서 소명용 진단 결과와 설정 가이드를 표준 마크다운 리포트(`report.md`)로 자동 기록 및 갱신하여야 한다. | 필수 (P0) |
+| **BR-06** | **사내 거버넌스 4대 필수 라벨링 준수** | Access Context Manager 정책 및 인가 연계 리소스 프로비저닝 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다. | 필수 (P0) |
 
 ---
 
-## 3. 대상 독자 및 이해관계자 (Target Audience)
-- **인프라 및 플랫폼 아키텍트 (`#Architect`)**: 멀티 프로젝트 아키텍처 표준 수립 및 설정 정합성 검증
-- **클라우드 개발 및 운영 실무자 (`#Developer`)**: 배포 파이프라인 및 운영 리소스 상태 신속 점검
-- **보안 및 비용 거버넌스 담당자 (`#FinOps`, `#SecOps`)**: 최소 권한 원칙(`roles/accesscontextmanager.policyAdmin, roles/accesscontextmanager.policyReader, roles/resourcemanager.organizationViewer`) 준수 및 리소스 과금 누수 예방
+## 3. 대상 독자 및 이해 관계자 (Target Audience)
+- **인프라 및 플랫폼 아키텍트**: 사내 관문 SWG 테넌트 제한 및 단말기 인가(CAA) 보안 경계 표준 수립
+- **클라우드 개발 및 운영 실무자**: 개인 계정 차단 및 외부 조직 우회 차단 헤더 주입 상태 신속 점검
+- **보안 및 비용 거버넌스 담당자**: 최소 읽기 권한(`roles/accesscontextmanager.policyReader`, `roles/resourcemanager.organizationViewer`) 기반 비파괴 규제 감사 수행

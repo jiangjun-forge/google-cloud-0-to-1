@@ -132,7 +132,7 @@ sequenceDiagram
 | **NFR-01** | **비파괴성 및 안전성 확보** | 모든 GCP 호출을 읽기 전용(`describe`, `list`, `get`)으로 제한하여 운영 리소스 변경 없이 안전성을 확보한다. |
 | **NFR-02** | **모의 실행 (`--dry-run`) 및 복원력** | 외부 네트워크 의존성 없이 `python diagnose.py --dry-run`으로 9대 항목을 즉시 시뮬레이션하며, 비대화형 환경에서 입력 대기(Hang)를 방지한다. |
 | **NFR-03** | **실행 성능** | 전체 9개 항목의 실측 검사를 지연 없이 완료할 수 있도록 경량 `gcloud` CLI JSON 호출로 최적화한다. |
-| **NFR-04** | **민감 정보 비식별화** | 실제 고객 사명, 프로젝트 ID, 내부 도메인 등의 하드코딩을 배제하고 가명(`sample-project-id`, `example-fsi-corp`) 및 Bare URL `( https://... )` 원칙을 준수한다. |
+| **NFR-04** | **민감 정보 비식별화** | 실제 사내 사명, 프로젝트 ID, 내부 도메인 등의 하드코딩을 배제하고 가명(`sample-project-id`, `example-fsi-corp`) 및 Bare URL `( https://... )` 원칙을 준수한다. |
 | **NFR-05** | **리포트 절대 경로 저장 보장** | 로컬 진단 스크립트 실행 시 산출물 저장 경로는 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 작업 디렉터리와 무관하게 안정적인 저장을 보장한다. |
 
 ### 사내 거버넌스 및 리소스 표준
@@ -165,42 +165,52 @@ sequenceDiagram
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 ### FR-01: VPC-SC 보안 경계
+- **연관 BR**: `BR-01`
 - **실행 명령어**: `gcloud access-context-manager perimeters list --format=json`
 - **판정 알고리즘**: 프로젝트가 포함된 서비스 경계의 `restrictedServices`에 `aiplatform.googleapis.com`이 포함되어 있으면 `PASS`, 아니면 `FAIL`.
 
 ### FR-02: 웹 검색 Grounding 격리
+- **연관 BR**: `BR-02`
 - **실행 명령어**: 아키텍처 정적 분석
 - **판정 알고리즘**: VPC-SC 내부에서 외부 검색 도구 호출 시 Egress 차단 위험을 경고하고 DMZ 프로젝트 분리 구조를 `WARN`으로 권고.
 
 ### FR-03: Cloud Storage 5년 보존
+- **연관 BR**: `BR-03`
 - **실행 명령어**: `gcloud storage buckets describe gs://<BUCKET> --format=json`
 - **판정 알고리즘**: `retention_policy.retention_period >= 157680000` (5년) 및 `is_locked == true`이면 `PASS`, 잠금 미설정 시 `WARN`, 미달 시 `FAIL`.
 
-### FR-04: 고객 관리 암호화 키
+### FR-04: 자체 관리 암호화 키(CMEK)
+- **연관 BR**: `BR-04`
 - **실행 명령어**: `gcloud storage buckets describe gs://<BUCKET> --format=json`
 - **판정 알고리즘**: `encryption.default_kms_key_name`이 활성 Cloud KMS 키와 일치하면 `PASS`, Google 기본 키면 `FAIL`.
 
 ### FR-05: 데이터 접근 감사 로그
+- **연관 BR**: `BR-05`
 - **실행 명령어**: `gcloud projects get-iam-policy <PROJECT> --format=json`
 - **판정 알고리즘**: `auditConfigs` 내 `allServices` 또는 `aiplatform.googleapis.com`에 `DATA_READ`와 `DATA_WRITE`가 모두 포함되면 `PASS`, 아니면 `FAIL`.
 
 ### FR-06: Model Armor 가드레일
+- **연관 BR**: `BR-06`
 - **실행 명령어**: `gcloud beta model-armor templates list --location=<LOC> --format=json`
 - **판정 알고리즘**: 대상 리전에 활성화된 Model Armor 템플릿이 1개 이상 존재하면 `PASS`, 없으면 `FAIL`.
 
 ### FR-07: SDP 가명 처리 템플릿
+- **연관 BR**: `BR-07`
 - **실행 명령어**: `gcloud dlp inspect-templates list --location=<LOC> --format=json`
 - **판정 알고리즘**: 대상 리전에 Sensitive Data Protection 검사 템플릿이 존재하면 `PASS`, 없으면 `WARN`.
 
 ### FR-08: 서비스 계정 키 발급 차단
+- **연관 BR**: `BR-08`
 - **실행 명령어**: `gcloud resource-manager org-policies describe constraints/iam.disableServiceAccountKeyCreation --project=<PROJECT> --format=json`
 - **판정 알고리즘**: 정책 규칙의 `spec.rules`에 `enforce: true`가 설정되어 있으면 `PASS`, 아니면 `FAIL`.
 
 ### FR-09: 전송 구간 TLS 1.2+ 암호화
+- **연관 BR**: `BR-09`
 - **실행 명령어**: `gcloud compute ssl-policies list --project=<PROJECT> --format=json`
 - **판정 알고리즘**: `minTlsVersion`이 `TLS_1_2` 또는 `TLS_1_3`인 커스텀 SSL 정책이 식별되면 `PASS`, 없으면 `WARN`.
 
 ### FR-10: 사내 거버넌스 4대 필수 라벨링
+- **연관 BR**: `BR-10`
 - **실행 명령어**: 리소스 생성 및 점검 시 4대 표준 라벨 주입 검증
 - **판정 알고리즘**: 혁신 금융 서비스 통제 리소스 구성 시 `managed-by=google-cloud-0-to-1`, `scenario=korea-regulatory-perimeter-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
 

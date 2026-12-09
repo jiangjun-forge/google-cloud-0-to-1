@@ -124,12 +124,12 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| NFR ID | 항목 | 기술 규격 및 검증 기준 |
+| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | 최소 IAM 권한 준수 | 진단에 필요한 최소 읽기 권한(`roles/discoveryengine.viewer`, `roles/iam.workforcePoolViewer`)만을 요구한다. |
-| **NFR-02** | 비대화형 환경 호환성 | `sys.stdin.isatty()` 검증으로 백그라운드 태스크나 CI/CD 실행 시 입력 대기 없이 안전하게 동작한다. |
-| **NFR-03** | 민감 정보 비식별화 | 실제 프로젝트 ID나 PII를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | 4대 표준 리소스 라벨링 | Workforce Identity 풀 공급업체 및 관련 클라우드 리소스 생성 시 4대 표준 라벨을 필수로 주입한다. |
+| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 읽기 권한(`roles/discoveryengine.viewer`, `roles/iam.workforcePoolViewer`)만을 요구하며 정책이나 스킬을 자동 변경하지 않는다. |
+| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증으로 백그라운드 태스크나 CI/CD 실행 시 입력 대기(Hang) 없이 안전하게 동작한다. |
+| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 실제 프로젝트 ID, IdP 테넌트 정보 및 PII를 하드코딩하지 않고 `sample-project-id` 가명만 사용하며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
+| **NFR-04** | **기본 제어 평면 리전 규약 준수** | Workforce Identity Pools 및 Gemini Enterprise 엔진 제어 평면 리전 `global` 표준을 일관되게 준수한다. |
 
 ### 4대 표준 라벨링 및 기본 리전 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-governance-guard`, `env=sample`, `created-by=customer-engineer`
@@ -141,35 +141,40 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
-| **BR-02** (마켓플레이스 및 WIF SSO 정밀 진단) | **FR-02** (3대 거버넌스 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (가상 실행 스모크 테스트 지원) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
-| **BR-04** (거버넌스 차단 명세 및 조치 가이드) | **FR-04** (직관적 콘솔 조치 가이드 및 복구 처방) | **NFR-04** (4대 표준 리소스 라벨링) | `diagnose.py`, `report.md` |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (4대 필수 표준 라벨링 주입) | **NFR-04** (4대 표준 리소스 라벨링) | `diagnose.py` |
+| **BR-01** (계층형 설정 및 GE App, WIF Pool 탐지) | **FR-01** (계층형 설정 및 GE App, WIF Pool 파싱) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-02** (마켓플레이스, 스킬, WIF SSO 3대 진단) | **FR-02** (3대 거버넌스 상태 정밀 감사) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-03** (가상 실행 기반 무과금 사전 검증) | **FR-03** (`--dry-run` 시뮬레이션 스모크 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
+| **BR-04** (자동화 파이프라인용 JSON 출력) | **FR-04** (`--json` 구조화 표준 출력) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-05** (복구 명령어, 콘솔 가이드 및 `report.md`) | **FR-05** (`update-oidc` 처방, 콘솔 URL 및 `report.md`) | **NFR-03** (민감 정보 비식별화) | `diagnose.py`, `report.md` |
+| **BR-06** (Workforce Identity 풀 4대 라벨링 준수) | **FR-06** (WIF 풀 및 거버넌스 4대 표준 라벨 주입) | **NFR-04** (기본 제어 평면 리전 규약) | `diagnose.py` |
 
 ---
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+### FR-01: 계층형 환경 설정 및 GE App, Workforce Pool 파싱
 - **연관 BR**: `BR-01`
-- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 대상 리소스를 확정한다.
+- **구현 상세**: CLI 인자(`--project`, `--ge-app-id`) > `.env`(`GE_APP_ID`, `WORKFORCE_POOL_ID`) > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 대상 리소스를 확정한다.
 
-### FR-02: 3대 거버넌스 상태 정밀 진단
+### FR-02: 3대 거버넌스 상태 정밀 감사
 - **연관 BR**: `BR-02`
-- **구현 상세**: Discovery Engine의 `allowMarketplaceAgents` 설정, 등록 스킬의 외부 웹훅 여부, Cloud IAM Workforce Pools의 OIDC/SAML 클레임 매핑을 교차 감사하여 `PASS`, `WARN`, `CRITICAL` 등급을 산출한다.
+- **구현 상세**: Discovery Engine의 `allowMarketplaceAgents` 설정, 등록 스킬의 외부 웹훅 여부, Cloud IAM Workforce Pools의 OIDC/SAML 필수 클레임(`google.subject`, `attribute.user_email`, `attribute.display_name`) 매핑을 교차 감사하여 `PASS`, `WARN`, `CRITICAL` 등급을 산출한다.
 
-### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-03: 가상 실행(`--dry-run`) 시뮬레이션 스모크 모드
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 API 호출을 우회하고 내장 모의 거버넌스 및 WIF 데이터로 전체 진단 리포트를 1초 내에 출력한다.
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 API 호출을 우회하고 내장 모의 거버넌스 및 WIF 데이터로 1초 내에 전체 진단을 검증한다.
 
-### FR-04: 직관적 콘솔 조치 가이드 및 복구 처방
+### FR-04: 자동화 파이프라인용 JSON 구조화 출력
 - **연관 BR**: `BR-04`
-- **구현 상세**: 마켓플레이스 차단 절차, 미승인 스킬 Suspend 안내, Entra ID WIF 속성 매핑 보완 `gcloud` 명령어를 터미널과 `report.md`에 출력한다.
+- **구현 상세**: `--json` 플래그 지정 시 3대 거버넌스 감사 항목별 판정 등급과 결함 사유를 유효한 UTF-8 JSON 문자열로 표준 출력한다.
 
-### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
+### FR-05: 복구 처방 명령어, 콘솔 가이드 및 `report.md` 생성
 - **연관 BR**: `BR-05`
-- **구현 상세**: Workforce Identity 풀 공급업체 및 관련 리소스 구성 시 4대 표준 라벨을 반영한다.
+- **구현 상세**: 마켓플레이스 차단 절차, 미승인 스킬 일시 중지 안내, Entra ID WIF 속성 매핑 보완 `gcloud iam workforce-pools providers update-oidc` 명령어 및 콘솔 Bare URL을 터미널과 `report.md`에 저장한다.
+
+### FR-06: Workforce Identity 풀 4대 표준 라벨 주입
+- **연관 BR**: `BR-06`
+- **구현 상세**: Workforce Identity 풀 공급업체 및 관련 거버넌스 리소스 구성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-governance-guard`, `env=sample`, `created-by=customer-engineer`)을 필수로 반영한다.
 
 ---
 

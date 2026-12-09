@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Gemini Enterprise 에이전트 마켓플레이스 차단 및 사내 거버넌스 진단기 (`gemini-enterprise-governance-guard`)
 
-본 문서는 `gemini-enterprise-governance-guard`의 기능 요구 사항(`FR-01`~`FR-05`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `gemini-enterprise-governance-guard`의 기능 요구 사항(`FR-01`~`FR-06`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 1:1 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -32,51 +32,80 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
 | :--- | :--- | :--- |
-| **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **TC-01**, **TC-03** | `--help` 및 `--ge-app-id` 커스텀 지정 확인 |
-| **FR-02** (3대 거버넌스 상태 정밀 진단) | **TC-02** | 마켓플레이스, 외부 스킬, WIF SSO `CRITICAL` 판정 확인 |
-| **FR-03** (가상 실행 스모크 테스트 모드) | **TC-02**, **TC-04** | 1초 내 종료 코드 `0`, `report.md` 및 `--json` 출력 확인 |
-| **FR-04**, **FR-05** (복구 처방 및 4대 표준 라벨) | **TC-05** | `update-oidc` 복구 CLI, 콘솔 URL 및 4대 라벨 포함 확인 |
-| **NFR-01**~**NFR-04** (최소 IAM, 비대화형, 비식별화, 라벨) | **TC-02**, **TC-05**, **TC-06** | 비파괴 실행, 비대화형 파이프 호환, 가명화 확인 |
+| **FR-01** (계층형 설정 및 GE App, WIF Pool 파싱) | **TC-01** | `--help` 및 `--ge-app-id prod-ge-app` 반영 확인 |
+| **FR-02** (3대 거버넌스 상태 정밀 감사) | **TC-02** | 마켓플레이스, 외부 스킬, WIF 클레임 `CRITICAL` 판정 확인 |
+| **FR-03** (`--dry-run` 시뮬레이션 스모크 모드) | **TC-03** | 외부 API 호출 없이 1초 내 종료 코드 `0` 반환 확인 |
+| **FR-04** (`--json` 구조화 표준 출력) | **TC-04** | `--dry-run --json` 유효한 JSON 파싱 및 3대 항목 확인 |
+| **FR-05** (`update-oidc` 처방, 콘솔 URL 및 `report.md`) | **TC-05** | `report.md` 생성, `update-oidc` 명령 및 콘솔 URL 확인 |
+| **FR-06** (WIF 풀 및 거버넌스 4대 표준 라벨 주입) | **TC-06** | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 클라우드 정책, 스킬 미변경 확인 |
+| **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | 빈 표준 입력 파이프에서 입력 대기 없이 종료 확인 |
+| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | 가명(`sample-project-id`) 유지 및 IdP 테넌트, PII 0건 확인 |
+| **NFR-04** (기본 제어 평면 리전 규약 준수) | **TC-NFR-04** | Workforce Pools 및 GE 엔진 `global` 제어 평면 확인 |
 
 ---
 
-## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
-### TC-01: CLI 도움말 및 옵션 출력 검증
+### TC-01: 계층형 환경 설정 및 커스텀 GE App ID 지정 검증
 - **검증 대상**: `FR-01`
 - **사전 조건**: Python 3 실행 환경
-- **실행 명령**: `python diagnose.py --help`
-- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 5개 CLI 옵션 및 기본값 정상 출력
+- **실행 명령**: `python diagnose.py --help && python diagnose.py --dry-run --ge-app-id prod-ge-app`
+- **기대 결과 (Pass 기준)**: 5개 CLI 옵션 정상 출력 및 지정 `GE_APP_ID`(`prod-ge-app`)가 진단 결과에 반영
 
-### TC-02: 가상 실행 스모크 테스트 및 3대 거버넌스 판정 검증
-- **검증 대상**: `FR-02`, `FR-03`, `NFR-03`
+### TC-02: 3대 거버넌스 상태 정밀 감사 판정 검증
+- **검증 대상**: `FR-02`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 1초 내 종료 코드 `0` 반환, 3대 거버넌스 `CRITICAL` 판정 출력 및 `report.md` 생성
+- **기대 결과 (Pass 기준)**: 마켓플레이스 차단, 미승인 외부 웹훅 스킬, Entra ID WIF 클레임 누락 3대 항목 판정 표 출력
 
-### TC-03: 커스텀 Gemini Enterprise 앱 ID 지정 옵션 검증
-- **검증 대상**: `FR-01`, `FR-02`
+### TC-03: 가상 실행(`--dry-run`) 시뮬레이션 속도 검증
+- **검증 대상**: `FR-03`
 - **사전 조건**: GCP 인증 불필요
-- **실행 명령**: `python diagnose.py --dry-run --ge-app-id prod-ge-app`
-- **기대 결과 (Pass 기준)**: 지정 `GE_APP_ID`(`prod-ge-app`)가 진단 결과와 리포트에 정상 반영
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 1초 내 종료 코드 `0` 반환
 
-### TC-04: JSON 구조화 출력 검증
-- **검증 대상**: `FR-03`, `NFR-02`
+### TC-04: 자동화 파이프라인용 JSON 구조화 출력 검증
+- **검증 대상**: `FR-04`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run --json`
-- **기대 결과 (Pass 기준)**: 표준 출력이 유효한 JSON으로 파싱되며 3대 거버넌스 항목 포함
+- **기대 결과 (Pass 기준)**: 표준 출력이 유효한 JSON으로 파싱되며 3대 거버넌스 항목 및 상태 필드 포함
 
-### TC-05: 복구 명령어, 4대 표준 라벨링 및 비식별화 감사 검증
-- **검증 대상**: `FR-04`, `FR-05`, `NFR-03`, `NFR-04`
-- **사전 조건**: **TC-02** 선행 완료
+### TC-05: 복구 처방 명령어, 콘솔 가이드 및 `report.md` 생성 검증
+- **검증 대상**: `FR-05`
+- **사전 조건**: 샘플 디렉터리 쓰기 권한
 - **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
-- **기대 결과 (Pass 기준)**: `update-oidc` 명령, 4대 표준 라벨 포함 및 실환경 프로젝트 ID, PII 0건 확인
+- **기대 결과 (Pass 기준)**: `report.md` 생성 및 `gcloud iam workforce-pools providers update-oidc` 복구 명령, 콘솔 Bare URL 포함 확인
 
-### TC-06: 비대화형 파이프 입력 방어 및 읽기 전용 안전성 검증
-- **검증 대상**: `NFR-01`, `NFR-02`
+### TC-06: Workforce Identity 풀 4대 표준 라벨 주입 검증
+- **검증 대상**: `FR-06`
+- **사전 조건**: **TC-05** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 라벨 검사
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-governance-guard`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨 포함 확인
+
+### TC-NFR-01: 최소 IAM 권한 및 비파괴 안전성 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: 읽기 전용 실행 환경
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 실제 마켓플레이스 정책이나 스킬 상태를 변경하지 않고 읽기 진단 및 처방 출력만 수행
+
+### TC-NFR-02: 비대화형 파이프 입력 방어 검증
+- **검증 대상**: `NFR-02`
 - **사전 조건**: 비대화형 표준 입력
 - **실행 명령**: `echo "" | python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 정책 미변경 확인
+- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환
+
+### TC-NFR-03: 민감 정보 비식별화 및 Bare URL 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: **TC-05** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 보안 스캔
+- **기대 결과 (Pass 기준)**: `sample-project-id` 가명 유지, 실제 IdP 테넌트 정보 및 PII 0건 확인
+
+### TC-NFR-04: 기본 제어 평면 리전(`global`) 규약 검증
+- **검증 대상**: `NFR-04`
+- **사전 조건**: **TC-05** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 리포트 리전 참조 검사
+- **기대 결과 (Pass 기준)**: Workforce Identity Pools 및 Gemini Enterprise 제어 평면 `global` 리전 표준 적용 확인
 
 ---
 
@@ -108,6 +137,6 @@ python diagnose.py --ge-app-id prod-ge-app --json
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 모의 마켓플레이스, 스킬, WIF 클레임 누락 시뮬레이션 데이터를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. **TC-01**~**TC-06**, **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID, IdP 테넌트 정보, PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.

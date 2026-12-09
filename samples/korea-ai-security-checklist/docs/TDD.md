@@ -34,39 +34,73 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
 | :--- | :--- | :--- |
-| **FR-01** (20대 핵심 보안 체크리스트 카탈로그 내장) | **TC-02**, **TC-03** | `diagnose.py`, `docs/CHECKLIST.md` |
+| **FR-01** (20대 핵심 보안 체크리스트 카탈로그 내장) | **TC-01** | `diagnose.py`, `docs/CHECKLIST.md` |
 | **FR-02** (공식 정책 및 인증 소명 자동 결합) | **TC-02** | `diagnose.py`, `report.md` |
-| **FR-03** (실시간 GCP 리소스 보안 감사) | **TC-04** | `diagnose.py` |
-| **FR-04** (CISO 제출용 완제품 소명서 `report.md` 생성) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
-| **FR-05** (4대 필수 표준 라벨링 적용) | **TC-05** | `diagnose.py`, `README.md` |
-| **NFR-01** (최소 IAM 권한 준수) | **TC-04** | `diagnose.py` |
-| **NFR-02** (가상 실행 모드 `--dry-run`) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
-| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-02** | `diagnose.py`, `report.md` |
-| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-02** | `diagnose.py`, `report.md` |
+| **FR-03** (실시간 GCP 리소스 보안 감사) | **TC-03** | `diagnose.py` |
+| **FR-04** (CISO 제출용 완제품 소명서 `report.md` 생성) | **TC-04** | `diagnose.py`, `report.md` |
+| **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **TC-05** | `diagnose.py`, `README.md` |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | `diagnose.py` |
+| **NFR-02** (가상 실행 모드 `--dry-run`) | **TC-NFR-02** | `diagnose.py`, `report.md` |
+| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | `diagnose.py`, `report.md` |
+| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-NFR-04** | `diagnose.py`, `report.md` |
 
 ---
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-### TC-01: CLI 인터페이스 및 도움말 계약
-- **실행 명령 및 사전 조건**: `python diagnose.py --help`
-- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--json`, `-r`/`--region`, `-t`/`--target-service`)가 누락 없이 출력된다.
+### TC-01: 20대 핵심 보안 체크리스트 카탈로그 및 서비스 범위 필터 검증
+- **검증 대상**: `FR-01`
+- **사전 조건**: Python 3.11+ 공용 가상 환경, `docs/CHECKLIST.md` 및 `diagnose.py` 존재.
+- **실행 명령**: `python diagnose.py --help` 및 `python diagnose.py --dry-run -t gemini-api --json`
+- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `--json`, `-r`/`--region`, `-t`/`--target-service`)가 출력되며 `SEC-01`~`SEC-20` 카탈로그 및 `-t` 필터 범위가 유효한 JSON으로 반영된다.
 
-### TC-02: 가상 실행 20대 보안 소명서 및 절대 경로 저장
-- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 1초 이내 종료 코드 0 반환, `SEC-01`~`SEC-20` 판정(`PASS`/`PARTIAL`/`WARN`)과 CDPA/ISO 42001 Bare URL이 포함된 `report.md`를 생성한다.
+### TC-02: 구글 공식 보안 약관 및 국제 인증 소명 자동 결합 검증
+- **검증 대상**: `FR-02`
+- **사전 조건**: Python 3.11+ 공용 가상 환경.
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: CDPA No-Training, No Human Review, ISO/IEC 42001 및 ISO 27001/17/18 공식 소명 문구와 Bare URL이 누락 없이 매핑 출력된다.
 
-### TC-03: 대상 서비스 필터 및 JSON 출력 검증
-- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run -t gemini-api --json`
-- **기대 결과 (Pass 기준)**: 표준 출력으로 유효한 JSON 페이로드가 반환되며 `gemini-api` 필터 범위가 정확히 적용된다.
+### TC-03: 실시간 GCP 리소스 보안 통제 감사 검증
+- **검증 대상**: `FR-03`
+- **사전 조건**: `roles/resourcemanager.organizationViewer`, `roles/logging.viewer`, `roles/cloudkms.viewer` 보유 환경(또는 모의 실행 환경).
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> -r asia-northeast3 -t all` (모의: `python diagnose.py --dry-run`)
+- **기대 결과 (Pass 기준)**: 조직 정책, 서울 리전 격리, Cloud KMS CMEK 및 Cloud Audit Logs 실측 상태를 `PASS`/`PARTIAL`/`WARN`으로 판정한다.
 
-### TC-04: 실환경 조직 정책/KMS/Audit Logs 읽기 전용 감사
-- **실행 명령 및 사전 조건**: `python diagnose.py -p <ID> -r asia-northeast3 -t all` (사전 조건: `organizationViewer`, `logging.viewer`, `cloudkms.viewer`)
-- **기대 결과 (Pass 기준)**: 리소스를 변조하지 않고 읽기 전용으로 실측 보안 통제 상태를 평가한다.
+### TC-04: CISO 제출용 완제품 소명서(`report.md`) 자동 생성 검증
+- **검증 대상**: `FR-04`
+- **사전 조건**: 쓰기 가능한 로컬 작업 디렉터리.
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `SEC-01`~`SEC-20` 전체 판정 조견표와 소명 근거가 포함된 `report.md`가 표준 마크다운 서식으로 자동 생성 및 갱신된다.
 
-### TC-05: 4대 표준 라벨링 준수 검증
-- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+### TC-05: 사내 거버넌스 4대 필수 라벨링 적용 검증
+- **검증 대상**: `FR-05`
+- **사전 조건**: `TC-04` 실행 후 생성된 `report.md` 및 `README.md` 존재.
+- **실행 명령**: `report.md`, `README.md`, `diagnose.py` 내 보안 리소스 라벨링 가이드 검토
 - **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=korea-ai-security-checklist`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
+
+### TC-NFR-01: 최소 IAM 권한 준수 및 읽기 전용 감사 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: `organizationViewer`, `logging.viewer`, `cloudkms.viewer` 읽기 권한만 보유한 테스트 계정.
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> -r asia-northeast3 -t all`
+- **기대 결과 (Pass 기준)**: 리소스 생성, 수정, 삭제 없이 읽기 전용 감사만으로 정상 완료된다.
+
+### TC-NFR-02: 결정론적 가상 실행(`--dry-run`) 및 비대화형 호환성 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: GCP 인증 없는 로컬 환경 및 비대화형 쉘(`isatty() == False`).
+- **실행 명령**: `python diagnose.py --dry-run < /dev/null`
+- **기대 결과 (Pass 기준)**: 외부 API 호출과 입력 대기 없이 1초 이내 종료 코드 0을 반환하며 20대 전 항목 모의 소명서를 출력한다.
+
+### TC-NFR-03: 민감 정보 비식별화 및 Bare URL 보안 규약 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: `--dry-run` 실행 후 생성된 `report.md` 존재.
+- **실행 명령**: `report.md` 및 `diagnose.py` 정적 패턴 검사
+- **기대 결과 (Pass 기준)**: 실제 사내 프로젝트 ID, 기업명, PII 잔존 0건이며 가명 `sample-project-id`와 Bare URL `( https://... )` 표준만 사용된다.
+
+### TC-NFR-04: 리포트 절대 경로 저장 보장 검증
+- **검증 대상**: `NFR-04`
+- **사전 조건**: 스크립트 디렉터리 외부 작업 디렉터리(예: `/tmp`)에서 실행하는 환경.
+- **실행 명령**: `cd /tmp && python <SAMPLE_DIR>/diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 실행 `cwd`(`/tmp`)와 무관하게 `<SAMPLE_DIR>/report.md` 절대 경로에 소명서가 정확히 저장된다.
 
 ---
 
@@ -103,6 +137,6 @@ python diagnose.py -p my-prod-project -t gemini-api --json
 - **테스트 환경**: Python 3.11+ 공용 가상 환경, `requirements.txt` 의존성 설치 상태.
 - **모의 데이터**: `--dry-run` 실행 시 내장 20대 체크리스트 모의 데이터와 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
 - **합격 기준 (Exit Criteria)**:
-  - `TC-01`~`TC-03`, `TC-05` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - `TC-01`~`TC-05`, `TC-NFR-01`~`TC-NFR-04` 전 항목 100% 통과 및 종료 코드 0 반환.
   - `--json` 출력 파싱 오류 0건, `report.md` 내 실환경 프로젝트 ID 및 PII 잔존 0건.
-  - 실환경 검증 환경 가용 시 `TC-04` 읽기 전용 감사 정상 동작 확인.
+  - 실환경 검증 환경 가용 시 `TC-03`, `TC-NFR-01` 읽기 전용 감사 정상 동작 확인.

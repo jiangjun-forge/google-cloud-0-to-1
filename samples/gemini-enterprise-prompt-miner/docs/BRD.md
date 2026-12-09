@@ -36,22 +36,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 핵심 비즈니스 요구 사항 목록 (Business Requirements)
+## 2. 핵심 비즈니스 요구 사항 목록 (1 BR = 1 Atomic Concern)
 
 ### BR-01: 사내 프롬프트 로그 수집 및 멀티 턴 세션 묶음 정제
 * 시스템은 BigQuery 감사 데이터셋(`cloudaudit_googleapis_com_data_access`)에서 `session_id`를 기반으로 사용자 질의를 순서대로 취합하여 단일 대화 워크플로우 단위로 병합할 수 있어야 한다.
 
 ### BR-02: 인라인 PII 마스킹 및 임직원 식별 정보 비식별화
-* 시스템은 주민등록번호, 계좌번호, 휴대전화번호, 이메일, IP 등 6대 핵심 PII를 인라인 정규식 엔진으로 즉시 마스킹하고, 사용자 계정을 가명 식별자(`emp-xxxx`)로 변환해야 한다.
+* 시스템은 주민등록번호, 계좌번호, 휴대전화번호, 이메일, 신용카드, IP 등 6대 핵심 PII를 인라인 정규식 엔진으로 즉시 마스킹하고, 사용자 계정을 가명 식별자(`emp-xxxx`)로 변환해야 한다.
 
 ### BR-03: BigQuery 단일 내장 임베딩 파이프라인
-* 시스템은 외부 복합 SDK 없이, 데이터가 저장된 BigQuery 내장 `ML.GENERATE_EMBEDDING` SQL 함수만을 단일 표준으로 활용하여 고차원 임베딩을 생성해야 한다.
+* 시스템은 외부 복합 SDK 없이, 데이터가 저장된 BigQuery 내장 `ML.GENERATE_EMBEDDING` SQL 함수만을 단일 표준으로 활용하여 512차원 고차원 임베딩을 생성해야 한다.
 
 ### BR-04: 자율 적응형(Auto-K) 고해상도 마이크로 업무 군집화
 * 시스템은 5개 대분류 강제 고정을 완전히 배제하고, 입력 질의 모수와 임베딩 분화도에 따라 최적 군집 수 K(10~30+)를 자율 결정하여 실질적 마이크로 업무를 도출해야 한다.
 
-### BR-05: 3R 기반 에이전트/스킬 전환 파이프라인 대시보드 도출
-* 시스템은 각 군집별 최적의 자산 유형(API 연동 도구 vs 지식 검색 에이전트 vs 자율 복구 에이전트)을 정밀 매핑하고, 전체 전환 건수 및 체계적인 자산화 파이프라인 대시보드를 제공해야 한다.
+### BR-05: 3R 기반 에이전트/스킬 전환 파이프라인 대시보드 및 `report.md` 도출
+* 시스템은 각 군집별 최적의 자산 유형(API 연동 도구, 지식 검색 에이전트, 자율 복구 에이전트)을 정밀 매핑하고, 전환 파이프라인 대시보드와 마크다운 리포트(`report.md`)를 자동 생성해야 한다.
+
+### BR-06: BigQuery 데이터셋 4대 표준 리소스 라벨링 준수
+* 시스템은 연계 BigQuery 데이터셋 및 리소스 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-prompt-miner`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입하여야 한다.
 
 ---
 

@@ -34,35 +34,73 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
 | :--- | :--- | :--- |
-| **FR-01** (동시성 기반 LRO 폴링 트래픽 모델링) | **TC-02**, **TC-03** | `diagnose.py` (`simulate_lro_polling_load`) |
-| **FR-02** (진단 리포트 및 RCA 출력) | **TC-02**, **TC-03** | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
-| **FR-03** (SDK 커스텀 Polling 코드 스니펫 생성) | **TC-02** | `diagnose.py` (`render_rca_and_prescription`) |
-| **FR-04** (마크다운 리포트 `report.md` 자동 생성) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
-| **FR-05** (4대 필수 표준 라벨링 적용) | **TC-04** | `diagnose.py`, `README.md` |
-| **NFR-01** (크로스 플랫폼 순수 Python 실행) | **TC-01**, **TC-02** | `diagnose.py` |
-| **NFR-02** (가상 실행 모드 `--dry-run`) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
-| **NFR-03** (자동 탐지 우선) | **TC-03** | `diagnose.py` |
-| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-02** | `diagnose.py`, `report.md` |
+| **FR-01** (동시성 기반 LRO 폴링 트래픽 모델링) | **TC-01** | `diagnose.py` (`simulate_lro_polling_load`) |
+| **FR-02** (진단 리포트 및 RCA 출력) | **TC-02** | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
+| **FR-03** (SDK 커스텀 Polling 코드 스니펫 자동 생성) | **TC-03** | `diagnose.py` (`render_rca_and_prescription`) |
+| **FR-04** (비동기 큐 분리 가이드 및 마크다운 리포트 자동 생성) | **TC-04** | `diagnose.py`, `report.md` |
+| **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **TC-05** | `diagnose.py`, `README.md` |
+| **NFR-01** (크로스 플랫폼 순수 Python 직접 실행) | **TC-NFR-01** | `diagnose.py` |
+| **NFR-02** (가상 실행 모드 `--dry-run`) | **TC-NFR-02** | `diagnose.py`, `report.md` |
+| **NFR-03** (자동 탐지 우선) | **TC-NFR-03** | `diagnose.py` |
+| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-NFR-04** | `diagnose.py`, `report.md` |
 
 ---
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-### TC-01: CLI 인터페이스 및 도움말 계약
-- **실행 명령 및 사전 조건**: `python diagnose.py --help`
-- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-c`/`--concurrency`, `-l`/`--location`, `-s`/`--service`)와 기본값이 누락 없이 출력된다.
+### TC-01: 동시성 기반 LRO 폴링 트래픽 모델링 및 등급 판정 검증
+- **검증 대상**: `FR-01`
+- **사전 조건**: Python 3.11+ 공용 가상 환경, `requirements.txt` 의존성 설치 상태.
+- **실행 명령**: `python diagnose.py --dry-run -s document-ai -l us-central1 -c 20`
+- **기대 결과 (Pass 기준)**: 동시성 20 기준 기본 폴링(340 RPM), 최적화 폴링(50 RPM) 수치와 할당량 소진율에 따른 `CRITICAL_RISK`/`WARNING_RISK`/`SAFE` 등급이 정확히 산출된다.
 
-### TC-02: 가상 실행 LRO 폴링 모델링 및 절대 경로 저장
-- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 종료 코드 0 반환, `sample-project-id` 기준 주 요청 vs `operation_requests` RPM 대조표와 커스텀 폴링 코드가 포함된 `report.md`를 생성한다.
+### TC-02: 대시보드 지표 착시 규명 및 RCA 브리핑 출력 검증
+- **검증 대상**: `FR-02`
+- **사전 조건**: Python 3.11+ 공용 가상 환경.
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 주 작업 요청 쿼터와 `operation_requests` 쿼터 분리 대조표 및 429 오류 근본 원인 분석(RCA) 브리핑이 출력된다.
 
-### TC-03: 서비스 유형 및 동시성 임계치 분기 검증
-- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run -s document-ai -l us-central1 -c 20`
-- **기대 결과 (Pass 기준)**: `document-ai` 및 동시성 20 기준 기본 폴링(340 RPM)과 최적화 폴링(50 RPM) 수치 및 `CRITICAL_RISK` 판정이 정확히 반영된다.
+### TC-03: SDK 커스텀 지수 백오프 Polling 코드 스니펫 생성 검증
+- **검증 대상**: `FR-03`
+- **사전 조건**: Python 3.11+ 공용 가상 환경.
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `google.api_core.polling.DEFAULT_POLLING.with_delay(initial=15.0, maximum=30.0, multiplier=1.5)` 적용 코드 스니펫이 터미널 및 리포트에 출력된다.
 
-### TC-04: 4대 표준 라벨링 준수 검증
-- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+### TC-04: 비동기 큐 분리 가이드 및 `report.md` 자동 생성 검증
+- **검증 대상**: `FR-04`
+- **사전 조건**: 쓰기 가능한 로컬 작업 디렉터리.
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: Cloud Tasks/Pub/Sub 기반 `GetOperationRequest` 비동기 큐 분리 가이드와 진단 지표를 담은 `report.md`가 자동 생성 및 갱신된다.
+
+### TC-05: 사내 거버넌스 4대 필수 라벨링 적용 검증
+- **검증 대상**: `FR-05`
+- **사전 조건**: `TC-04` 실행 후 생성된 `report.md` 및 `README.md` 존재.
+- **실행 명령**: `report.md`, `README.md`, `diagnose.py` 내 연계 리소스 라벨링 가이드 검토
 - **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=lro-polling-quota-guard`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
+
+### TC-NFR-01: 크로스 플랫폼 순수 Python 단일 실행 및 CLI 계약 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: 외부 쉘 래퍼(`run.sh`)가 없는 Python 3.11+ 터미널 환경.
+- **실행 명령**: `python diagnose.py --help`
+- **기대 결과 (Pass 기준)**: 종료 코드 0을 반환하며 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-c`/`--concurrency`, `-l`/`--location`, `-s`/`--service`)와 기본값이 누락 없이 출력된다.
+
+### TC-NFR-02: 가상 실행 모드(`--dry-run`) 및 비식별화 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: GCP 인증 및 외부 API 호출이 없는 로컬 실행 환경.
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 종료 코드 0으로 즉시 완료되며 실제 사내 프로젝트 ID 및 PII 잔존 0건(`sample-project-id` 가명 사용)이다.
+
+### TC-NFR-03: 계층형 자동 탐지 우선(Auto-Discovery First) 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: CLI 인자가 일부 생략되고 `.env` 또는 `gcloud config`가 구성된 환경(또는 비대화형 쉘).
+- **실행 명령**: `python diagnose.py --dry-run < /dev/null`
+- **기대 결과 (Pass 기준)**: `CLI 인자 > .env > gcloud config > 기본값` 우선순위로 자동 탐지하며 비대화형 환경에서 입력 대기(Hang) 없이 동작한다.
+
+### TC-NFR-04: 리포트 절대 경로 저장 보장 검증
+- **검증 대상**: `NFR-04`
+- **사전 조건**: 스크립트 디렉터리 외부 작업 디렉터리(예: `/tmp`)에서 실행하는 환경.
+- **실행 명령**: `cd /tmp && python <SAMPLE_DIR>/diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 실행 `cwd`(`/tmp`)와 무관하게 `<SAMPLE_DIR>/report.md` 절대 경로에 리포트가 정확히 저장된다.
 
 ---
 
@@ -99,5 +137,5 @@ python diagnose.py -p my-prod-project -s translation -l asia-northeast3 -c 15
 - **테스트 환경**: Python 3.11+ 공용 가상 환경, `requirements.txt` 의존성 설치 상태.
 - **모의 데이터**: `--dry-run` 실행 시 내장 LRO 서비스별 할당량 모델과 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
 - **합격 기준 (Exit Criteria)**:
-  - `TC-01`~`TC-04` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - `TC-01`~`TC-05`, `TC-NFR-01`~`TC-NFR-04` 전 항목 100% 통과 및 종료 코드 0 반환.
   - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 PII 잔존 0건.

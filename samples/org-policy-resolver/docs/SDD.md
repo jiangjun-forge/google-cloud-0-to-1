@@ -132,12 +132,12 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-02** (표준화된 자동 진단 체계) | **FR-02** (핵심 지표 및 설정 상태 정밀 진단) | **NFR-02** (비대화형 호환성) | `diagnose.py` (`fetch_violations`, `report_violations`) |
+| **BR-01** (계층형 환경 설정 및 감사 조회 범위 확정) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-02** (활동 감사 로그 Code 9 역추적 및 제약 조건 추출) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`fetch_violations`, `report_violations`) |
 | **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_mock_violations`) |
-| **BR-04** (실무자 조치 가이드 및 리소스 정리) | **FR-04** (직관적 콘솔 조치 가이드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`report_violations`, `build_markdown_report`) |
-| **BR-02** (자동 진단 및 리포트 영구 보존) | **FR-05** (마크다운 리포트 자동 생성 및 덮어쓰기) | **NFR-04** (리포트 절대 경로 저장) | `diagnose.py` (`save_markdown_report`) |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (보안 및 거버넌스 규약) | `README.md`, `diagnose.py` |
+| **BR-04** (프로젝트 예외 복구 명령 및 콘솔 조치 가이드 제공) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리 안내) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | `diagnose.py` (`report_violations`, `build_markdown_report`) |
+| **BR-05** (표준 마크다운 리포트 자동 생성 및 덮어쓰기) | **FR-05** (마크다운 진단 리포트 자동 생성 및 덮어쓰기) | **NFR-04** (리포트 절대 경로 저장 보장) | `diagnose.py` (`save_markdown_report`), `report.md` |
+| **BR-06** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | `README.md`, `diagnose.py` |
 
 ---
 
@@ -160,11 +160,11 @@ sequenceDiagram
 - **구현 상세**: 진단 결과 하단에 Google Cloud 콘솔 조치 URL(Bare URL 표준)과 `gcloud resource-manager org-policies disable-enforce` 복구 명령어를 출력한다.
 
 ### FR-05: 마크다운 진단 리포트 (`report.md`) 자동 생성 및 덮어쓰기
-- **연관 BR**: `BR-02`
+- **연관 BR**: `BR-05`
 - **구현 상세**: 진단 실행 시 터미널 출력과 동일한 위반 내역 및 복구 명령어를 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다.
 
 ### FR-06: 사내 거버넌스 4대 필수 라벨링 적용
-- **연관 BR**: `BR-05`
+- **연관 BR**: `BR-06`
 - **구현 상세**: 조직 정책 예외 대상 리소스 프로비저닝 시 `managed-by=google-cloud-0-to-1`, `scenario=org-policy-resolver`, `env=sample`, `created-by=customer-engineer` 라벨을 필수로 주입한다.
 
 ---

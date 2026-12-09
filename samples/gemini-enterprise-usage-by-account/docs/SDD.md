@@ -117,7 +117,7 @@ sequenceDiagram
 | **NFR-01** | 순수 Python 단일 실행 | 외부 쉘 스크립트나 상주 VM 없이 `python diagnose.py` 직접 실행만으로 완결한다. |
 | **NFR-02** | 최소 IAM 권한 준수 | 분석에 필요한 최소 읽기 권한(`roles/bigquery.dataViewer`, `roles/bigquery.jobUser`)만을 요구한다. |
 | **NFR-03** | 사내 식별 정보 비식별화 | 코드 및 가상 실행 리포트에 실제 사내 프로젝트 ID나 개인 식별 정보가 노출되지 않도록 가명 처리한다. |
-| **NFR-04** | 4대 표준 리소스 라벨링 | BigQuery 로그 데이터셋 및 관련 클라우드 리소스 생성 시 4대 표준 라벨을 필수로 주입한다. |
+| **NFR-04** | 기본 리전 및 비대화형 호환성 | BigQuery 로그 데이터셋 기본 배포 리전은 `asia-northeast3`를 적용하며, `sys.stdin.isatty()` 검증으로 비대화형 CI/CD 환경에서 입력 대기 없이 동작한다. |
 
 ### 4대 표준 라벨링 및 기본 리전 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-usage-by-account`, `env=sample`, `created-by=customer-engineer`
@@ -127,33 +127,37 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (BR-*) | SDD 기능 요구 사항 (FR-*) | SDD 비기능 요구 사항 (NFR-*) | 구현 파일 및 모듈 |
+| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (공식 로깅 활성화) | **FR-01** (공식 로깅 콘솔 안내) | **NFR-01** (순수 Python 단일 실행) | `diagnose.py`, `README.md` |
-| **BR-02** (계정별 토큰 집계) | **FR-02** (BigQuery 표준 집계 SQL) | **NFR-02** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (가상 실행 검증) | **FR-03** (결정론적 가상 실행 모드) | **NFR-03** (사내 식별 정보 비식별화) | `diagnose.py` |
-| **BR-04** (최소 권한 및 무중단) | **FR-04** (IAM 권한 진단 및 리포트) | **NFR-01**, **NFR-03** | `diagnose.py`, `report.md` |
-| **BR-05** (표준 라벨링 적용) | **FR-05** (4대 필수 표준 라벨링 주입) | **NFR-04** (4대 표준 리소스 라벨링) | `diagnose.py`, `README.md` |
+| **BR-01** (공식 내장 로깅 활성화 안내) | **FR-01** (공식 내장 로깅 설정 안내) | **NFR-01** (순수 Python 단일 실행) | `diagnose.py`, `README.md` |
+| **BR-02** (계정별 토큰 소모량 집계) | **FR-02** (BigQuery 공식 집계 SQL 생성 및 실행) | **NFR-02** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-03** (가상 실행 스모크 테스트) | **FR-03** (결정론적 가상 실행 스모크 테스트) | **NFR-03** (사내 식별 정보 비식별화) | `diagnose.py` |
+| **BR-04** (표준 마크다운 리포트 자동 생성) | **FR-04** (표준 마크다운 리포트 자동 생성 및 덮어쓰기) | **NFR-03** (사내 식별 정보 비식별화) | `diagnose.py`, `report.md` |
+| **BR-05** (표준 리소스 라벨링 적용 의무화) | **FR-05** (사내 거버넌스 4대 필수 표준 라벨링 주입) | **NFR-04** (기본 리전 및 비대화형 호환성) | `diagnose.py`, `README.md` |
 
 ---
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 ### FR-01: Gemini Enterprise app 공식 내장 로깅 설정 안내
-- Gemini Enterprise app 관리 콘솔(`Settings > Audit & Compliance`)에서 BigQuery 직접 내보내기를 활성화하는 절차를 문서 및 리포트에 안내한다.
+- **연관 BR**: `BR-01`
+- **구현 상세**: Gemini Enterprise app 관리 콘솔(`Settings > Audit & Compliance`)에서 BigQuery 직접 내보내기를 활성화하는 절차를 문서 및 리포트에 안내한다.
 
 ### FR-02: BigQuery 공식 집계 SQL 생성 및 실행
-- 사용자 계정(`user_email`), 요청 수, 입력 토큰, 출력 토큰, 총 토큰, 평균 지연 시간을 일자별 파티션 필터(`_TABLE_SUFFIX`)를 적용하여 1분 내에 산출하는 최적화된 SQL을 제공한다.
+- **연관 BR**: `BR-02`
+- **구현 상세**: 사용자 계정(`user_email`), 요청 수, 입력 토큰, 출력 토큰, 총 토큰, 평균 지연 시간을 일자별 파티션 필터(`_TABLE_SUFFIX`)를 적용하여 1분 내에 산출하는 집계 SQL을 생성 및 실행한다.
 
 ### FR-03: 결정론적 가상 실행(`--dry-run`) 스모크 테스트
-- `--dry-run` 플래그 입력 시 실제 BigQuery 호출 없이 내장된 가상 데이터를 기반으로 전체 분석 테이블 및 SQL을 0.5초 이내에 출력한다.
-- 가상 실행 시 사내 프로젝트 ID를 가명(`sample-project-id`)으로 마스킹한다.
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--dry-run` 플래그 입력 시 실제 BigQuery 호출 없이 내장된 가상 데이터를 기반으로 전체 분석 테이블 및 SQL을 0.5초 이내에 출력하고, 사내 프로젝트 ID를 가명(`sample-project-id`)으로 마스킹한다.
 
 ### FR-04: 표준 마크다운 리포트 자동 생성 및 덮어쓰기
-- 진단 실행 결과를 바탕으로 사내 공유 및 복습용 `report.md`를 표준 규격으로 자동 생성 및 갱신한다.
+- **연관 BR**: `BR-04`
+- **구현 상세**: 진단 실행 결과를 바탕으로 사내 공유 및 복습용 `report.md`를 표준 규격으로 자동 생성 및 갱신한다.
 
 ### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
-- BigQuery 로그 데이터세트 및 클라우드 리소스 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-usage-by-account`, `env=sample`, `created-by=customer-engineer`)을 반영한다.
+- **연관 BR**: `BR-05`
+- **구현 상세**: BigQuery 로그 데이터셋 및 클라우드 리소스 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-usage-by-account`, `env=sample`, `created-by=customer-engineer`)을 반영한다.
 
 ---
 

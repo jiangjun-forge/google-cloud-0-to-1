@@ -103,10 +103,11 @@ sequenceDiagram
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | **순수 Python 단일 실행** | `python diagnose.py` 단일 명령으로 동작하며 비대화형 CI/CD 환경에서도 입력 대기 없이 종료한다. |
-| **NFR-02** | **4대 필수 라벨 및 PII 비노출** | 생성되는 모든 어드민 인프라 및 BigQuery 리소스에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-factory-admin`, `env=sample`, `created-by=customer-engineer`)을 강제하고 자격 증명 평문 노출을 차단한다. |
-| **NFR-03** | **결정론적 가상 실행 보장** | `--dry-run` 모드에서 `sample-project-id` 및 `sample-ge-app-id` 가명으로 전체 프로비저닝 명세와 배치 거버넌스 로직을 검증한다. |
-| **NFR-04** | **타임아웃 방어 및 기본 모델/리전 정책** | 2.0초~10.0초 소켓 타임아웃으로 에어갭 환경 회복 탄력성을 보장하며, Gemini 모델 기본값(`gemini-4-hydrogen`), Discovery Engine 및 Gemini 호출 리전 `global`, 일반 GCP 인프라 기본 리전 `asia-northeast3` 표준을 준수한다. |
+| **NFR-01** | **순수 Python 단일 실행 및 비대화형 호환** | `python diagnose.py` 단일 명령으로 동작하며 `not sys.stdin.isatty()` 비대화형 CI/CD 환경에서도 입력 대기 없이 종료한다. |
+| **NFR-02** | **EUC OAuth 최소 권한 경계 및 PII 비노출** | 어드민 제어는 EUC OAuth Pass-through 또는 관리자 그룹 인가 경계 내에서 수행하며, 자격 증명 평문과 개인 식별 정보(PII) 노출을 차단한다. |
+| **NFR-03** | **결정론적 가상 실행 보장** | `--dry-run` 모드에서 `sample-project-id` 및 `sample-ge-app-id` 가명으로 실제 배포나 삭제 없이 전체 거버넌스 로직을 검증한다. |
+| **NFR-04** | **외부 호출 소켓 타임아웃 방어** | 모든 외부 API 및 엔드포인트 조회에 2.0초~10.0초 소켓 타임아웃을 강제하여 프로세스 멈춤(Hang)을 방지한다. |
+| **NFR-05** | **기본 모델 및 리전 규약 준수** | Gemini 실행 모델 기본값(`gemini-4-hydrogen`), Discovery Engine 및 Gemini 호출 리전 `global`, 일반 GCP 인프라 기본 리전 `asia-northeast3` 표준을 준수한다. |
 
 ---
 
@@ -115,24 +116,49 @@ sequenceDiagram
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
 | **BR-01** (벌크 배치 일괄 검증, 승격 및 회수) | **FR-01** (`--batch-id`, `--demote-batch`, `--promote-batch`, `--cleanup-batch`) | **NFR-01** (순수 Python 단일 실행) | `diagnose.py` |
-| **BR-02** (에이전트, 스킬 및 커넥터 헬스체크) | **FR-02** (Discovery Engine 에이전트/커넥터 동기화 진단) | **NFR-02** (4대 필수 라벨 및 PII 비노출) | `diagnose.py` |
+| **BR-02** (에이전트, 스킬 및 커넥터 헬스체크) | **FR-02** (Discovery Engine 에이전트/커넥터 동기화 진단) | **NFR-02** (EUC OAuth 최소 권한 경계) | `diagnose.py` |
 | **BR-03** (활성 사용자 및 30/60일 미사용 ROI 감사) | **FR-03** (BigQuery 미사용 좀비 ROI 감사 SQL 생성기) | **NFR-03** (결정론적 가상 실행 보장) | `diagnose.py` |
-| **BR-04** (토큰 소비 톱 10 및 429 쓰로틀링 역추적) | **FR-04** (BigQuery 텔레메트리 및 429 에러 추적 SQL) | **NFR-01**, **NFR-03** | `diagnose.py` |
-| **BR-05** (배치 상태/공유 제어 및 정리) | **FR-05** (배치 상태/공유 변경 및 삭제 도구) | **NFR-02**, **NFR-03** | `diagnose.py` |
-| **BR-06**, **BR-07** (로그 싱크, 딥링크 및 라벨링) | **FR-06** (Cloud Logging 싱크 빌더, 딥링크 및 4대 라벨) | **NFR-01**, **NFR-02** | `diagnose.py` |
-| **BR-08** (에어갭 환경 회복 탄력성) | **FR-07** (2.0초 타임아웃 및 결정론적 폴백) | **NFR-04** (타임아웃 방어) | `diagnose.py`, `report.md` |
+| **BR-04** (토큰 소비 톱 10 및 429 쓰로틀링 역추적) | **FR-04** (BigQuery 텔레메트리 및 429 에러 추적 SQL) | **NFR-03** (결정론적 가상 실행 보장) | `diagnose.py` |
+| **BR-05** (배치 상태/공유 제어 및 정리) | **FR-05** (배치 상태, 공유 범위 변경 및 삭제 도구) | **NFR-02** (EUC OAuth 최소 권한 경계) | `diagnose.py` |
+| **BR-06** (원클릭 로그 싱크 및 콘솔 딥링크) | **FR-06** (Cloud Logging 싱크 빌더 및 콘솔 딥링크) | **NFR-05** (기본 모델 및 리전 규약) | `diagnose.py`, `report.md` |
+| **BR-07** (표준 리소스 라벨링 적용 의무화) | **FR-07** (어드민 인프라 및 BigQuery 4대 표준 라벨 주입) | **NFR-05** (기본 모델 및 리전 규약) | `diagnose.py`, `report.md` |
+| **BR-08** (에어갭 환경 회복 탄력성) | **FR-08** (2.0초 타임아웃 및 결정론적 폴백 `report.md`) | **NFR-04** (외부 호출 소켓 타임아웃 방어) | `diagnose.py`, `report.md` |
 
 ---
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-- **FR-01 (벌크 배치 일괄 검증, 선별 비공개 및 회수)**: `--batch-id`로 배치 소속 에이전트 및 스킬을 필터링 조회하고, 기본 `ALL_USERS` 노출 후 선별한 항목만 `--demote-batch`로 `PRIVATE` 전환, `--promote-batch`로 `ALL_USERS` 승격, 또는 `--cleanup-batch`로 일괄 회수한다. 권한 상승 방지를 위해 EUC OAuth Pass-through 또는 관리자 그룹 인가 경계 내에서 실행한다.
-- **FR-02 (에이전트, 스킬 및 커넥터 동기화/ACL 헬스체크)**: Discovery Engine에 등록된 에이전트 및 스킬 목록과 연결된 `DataStore`/`DataConnector`의 동기화 상태(성공, 지연, OAuth 토큰 만료/실패)를 일괄 점검한다.
-- **FR-03 (활성 사용자 및 30/60일 미사용 ROI 감사 SQL)**: 전사 감사 로그(`cloudaudit_googleapis_com_data_access`)에서 DAU/MAU 및 벌크 생성 후 30/60일 이상 호출 0건인 좀비 자산을 식별하는 BigQuery SQL을 생성한다.
-- **FR-04 (토큰 소비 톱 10 및 429 쓰로틀링 역추적 SQL)**: 부서별/계정별/에이전트별 호출 빈도와 토큰 소비량 상위 10개 및 429 `RESOURCE_EXHAUSTED` 에러 피크를 추적하는 BigQuery SQL 팩을 제공한다.
-- **FR-05 (에이전트 배치 상태/공유 범위 제어 및 삭제)**: 대상 에이전트를 키워드, 상태(`ENABLED`/`DISABLED`), 공유 범위(`ALL_USERS`/`PRIVATE`)로 일괄 제어한다.
-- **FR-06 (원클릭 로그 싱크, 4대 표준 라벨 및 콘솔 딥링크)**: Cloud Logging에서 BigQuery로 이어지는 로그 싱크 명령과 4대 표준 라벨, 콘솔 딥링크를 안내한다.
-- **FR-07 (에어갭 환경 회복 탄력성)**: 외부 엔드포인트 조회 시 2.0초 타임아웃을 강제하고, `--dry-run` 또는 오프라인 환경에서도 결정론적 폴백으로 `report.md`를 생성한다.
+### FR-01: 벌크 배치(`batch-id`) 일괄 검증, 선별 비공개, 승격 및 회수
+- **연관 BR**: `BR-01`
+- **구현 상세**: `--batch-id`로 배치 소속 에이전트 및 스킬을 필터링 조회하고, `--demote-batch`로 선별 비공개(`PRIVATE`) 전환, `--promote-batch`로 전사 공개(`ALL_USERS`) 승격, `--cleanup-batch`로 일괄 회수를 수행한다.
+
+### FR-02: 에이전트, 스킬 및 커넥터 동기화, ACL 헬스체크
+- **연관 BR**: `BR-02`
+- **구현 상세**: `--connector-health` 실행 시 Discovery Engine에 등록된 에이전트, 스킬 및 연결된 `DataStore`/`DataConnector`의 동기화 상태(성공, 지연, OAuth 토큰 만료 및 실패)를 일괄 점검하여 표로 반환한다.
+
+### FR-03: 활성 사용자 및 30/60일 미사용 좀비 ROI 감사 SQL 생성
+- **연관 BR**: `BR-03`
+- **구현 상세**: 전사 감사 로그(`cloudaudit_googleapis_com_data_access`)에서 부서별 DAU/MAU와 벌크 생성 후 30일/60일 이상 호출 0건인 좀비 에이전트 및 스킬을 식별하는 BigQuery SQL을 생성한다.
+
+### FR-04: 토큰 소비 톱 10 및 429 쓰로틀링 역추적 SQL 생성
+- **연관 BR**: `BR-04`
+- **구현 상세**: 부서별, 계정별, 에이전트별 호출 빈도와 토큰 소비량 상위 10개 및 429 `RESOURCE_EXHAUSTED` 할당량 초과 피크를 역추적하는 BigQuery SQL 팩을 제공한다.
+
+### FR-05: 에이전트 배치 상태, 공유 범위 제어 및 삭제 도구
+- **연관 BR**: `BR-05`
+- **구현 상세**: 테스트 및 방치 에이전트를 키워드, 배치 ID, 상태(`ENABLED`/`DISABLED`), 공유 범위(`ALL_USERS`/`PRIVATE`)로 필터링하고 일괄 비활성화, 공유 범위 변경 및 정리 삭제를 실행한다.
+
+### FR-06: 원클릭 Cloud Logging 싱크 및 콘솔 딥링크 안내
+- **연관 BR**: `BR-06`
+- **구현 상세**: Cloud Logging 감사 로그를 BigQuery로 라우팅하는 로그 싱크 구성 스크립트와 Google Cloud Console Gemini Enterprise Admin 딥링크(Bare URL)를 출력한다.
+
+### FR-07: 어드민 인프라 및 BigQuery 4대 표준 라벨 주입
+- **연관 BR**: `BR-07`
+- **구현 상세**: 생성되는 모든 어드민 인프라 및 BigQuery 리소스 명령어에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-factory-admin`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입한다.
+
+### FR-08: 에어갭 및 오프라인 환경 2.0초 타임아웃 폴백과 `report.md` 생성
+- **연관 BR**: `BR-08`
+- **구현 상세**: 외부 엔드포인트 조회 시 2.0초 타임아웃을 강제하고, `--dry-run` 또는 오프라인 환경에서도 결정론적 폴백을 적용해 중단 없이 `report.md`를 생성한다.
 
 ---
 

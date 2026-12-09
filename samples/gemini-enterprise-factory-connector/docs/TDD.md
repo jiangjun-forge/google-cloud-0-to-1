@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Gemini Enterprise 실시간 데이터 커넥터 리졸버 (`gemini-enterprise-factory-connector`)
 
-본 문서는 `gemini-enterprise-factory-connector`의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `gemini-enterprise-factory-connector`의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 검증하기 위한 테스트 전략, 1:1 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-08`, `TC-NFR-01`~`TC-NFR-05`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -32,51 +32,101 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
 | :--- | :--- | :--- |
-| **FR-01**, **FR-02** (실시간 커넥터 스키마 검색 및 파라미터 수집) | **TC-02**, **TC-03** | `--connector` 및 `--params-json` 파싱 시뮬레이션 확인 |
-| **FR-03**, **FR-07** (대상 GCP 실연동 및 다중 DataStore ID 충돌 방어) | **TC-03**, **TC-04** | `--apply` 안전 경계 및 고유 접미사 DataStore ID 확인 |
-| **FR-04**, **FR-05** (문서 레벨 ACL 및 증분 색인 스케줄) | **TC-02**, **TC-05** | `DataConnector` 페이로드 ACL 및 1시간 증분 동기화 확인 |
-| **FR-06**, **FR-08** (IAM 진단, 4대 라벨, 에어갭 폴백) | **TC-05**, **TC-06** | 4대 표준 라벨, 시크릿 마스킹 및 오프라인 폴백 확인 |
-| **NFR-01**~**NFR-05** (단일 실행, 시크릿 비노출, 가상 실행, 에어갭, 라벨) | **TC-01**, **TC-02**, **TC-05**, **TC-06** | 15개 옵션 출력, 가명화, 비대화형 무정지 확인 |
+| **FR-01** (`--connector` 기반 Google Search Grounding 검색) | **TC-01** | `--connector "OneDrive"` 공식 스키마 탐색 시뮬레이션 확인 |
+| **FR-02** (인증 스키마 파싱 및 대화형 입력 검증기) | **TC-02** | `--params-json` 인증 파라미터 파싱 및 누락 검증 확인 |
+| **FR-03** (Discovery Engine `DataStore`/`DataConnector` 생성 및 바인딩) | **TC-03** | `--apply` 안전 경계 및 프로비저닝 시퀀스 시뮬레이션 확인 |
+| **FR-04** (Document-level ACL 및 Identity Mapping 주입) | **TC-04** | `DataConnector` 페이로드 내 3단계 ACL 및 매핑 포함 확인 |
+| **FR-05** (정기 및 증분 동기화 스케줄 구성) | **TC-05** | 매니페스트 내 1시간 정기 증분 동기화 스케줄 확인 |
+| **FR-06** (IAM 진단, 4대 표준 라벨 및 `report.md` 생성) | **TC-06** | `report.md` 생성, API 진단 및 4대 표준 라벨 포함 확인 |
+| **FR-07** (고유 접미사 기반 다중 DataStore ID 생성) | **TC-07** | 고유 타임스탬프 접미사 `DataStore ID` 충돌 방어 확인 |
+| **FR-08** (2.0초 타임아웃 및 결정론적 폴백) | **TC-08** | 오프라인 폴백 가이드 반환 및 중단 없는 종료 확인 |
+| **NFR-01** (순수 Python 단일 실행 및 비대화형 호환) | **TC-NFR-01** | `--help` 15개 옵션 출력 및 빈 파이프 무정지 종료 확인 |
+| **NFR-02** (시크릿 및 PII 비노출) | **TC-NFR-02** | `<REDACTED_SECRET>` 마스킹 및 평문 시크릿, PII 0건 확인 |
+| **NFR-03** (결정론적 가상 실행 보장) | **TC-NFR-03** | `--dry-run` `sample-project-id` 가명화 및 미변경 확인 |
+| **NFR-04** (에어갭 소켓 타임아웃 방어) | **TC-NFR-04** | 2.0초~10.0초 타임아웃 내 프로세스 무정지 확인 |
+| **NFR-05** (기본 모델 및 리전 규약 준수) | **TC-NFR-05** | `gemini-4-hydrogen`, `global`, `asia-northeast3` 확인 |
 
 ---
 
-## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
-### TC-01: CLI 도움말 및 옵션 출력 검증
-- **검증 대상**: `NFR-01`
-- **사전 조건**: Python 3 실행 환경
-- **실행 명령**: `python diagnose.py --help`
-- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 15개 CLI 옵션 및 기본값 정상 출력
-
-### TC-02: 가상 실행 스모크 테스트 및 커넥터 매니페스트 생성 검증
-- **검증 대상**: `FR-01`, `FR-04`, `FR-05`, `NFR-03`
+### TC-01: Zero-Catalog 실시간 커넥터 튜토리얼 검색 검증
+- **검증 대상**: `FR-01`
 - **사전 조건**: GCP 인증 불필요
-- **실행 명령**: `python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, `sample-project-id` 기반 매니페스트, ACL, 증분 동기화 출력 및 `report.md` 생성
+- **실행 명령**: `python diagnose.py --dry-run --connector "OneDrive"`
+- **기대 결과 (Pass 기준)**: 정적 카탈로그 없이 지정 커넥터(`OneDrive`)의 인증 유형 및 필수 파라미터 스키마 출력
 
-### TC-03: 비대화형 JSON 파라미터 주입 및 고유 DataStore ID 생성 검증
-- **검증 대상**: `FR-01`, `FR-02`, `FR-07`
+### TC-02: 비대화형 JSON 인증 파라미터 파싱 및 검증
+- **검증 대상**: `FR-02`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run --connector "Jira" --params-json '{"instance_uri":"https://example.atlassian.net"}'`
-- **기대 결과 (Pass 기준)**: 커넥터 스키마 및 비대화형 JSON 파라미터 반영, 고유 접미사 DataStore ID 생성
+- **기대 결과 (Pass 기준)**: 비대화형 JSON 파라미터가 정상 파싱되어 커넥터 페이로드에 반영
 
-### TC-04: 가상 실행 모드 프로비저닝 시퀀스 시뮬레이션 검증
+### TC-03: 대상 GCP 프로젝트 실연동(`--apply`) 시퀀스 검증
 - **검증 대상**: `FR-03`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run --connector "OneDrive" --apply`
-- **기대 결과 (Pass 기준)**: 가상 실행에서 실제 API 쓰기 없이 `DataStore`/`DataConnector`/바인딩 시퀀스 검증
+- **기대 결과 (Pass 기준)**: 가상 실행 모드에서 실제 API 쓰기 없이 `DataStore` 생성, `DataConnector` 구성, 엔진 바인딩 3단계 시퀀스 검증
 
-### TC-05: 4대 표준 라벨링 및 시크릿, PII 비노출 감사 검증
-- **검증 대상**: `FR-06`, `NFR-02`, `NFR-05`
-- **사전 조건**: **TC-02** 선행 완료
+### TC-04: 문서 레벨 ACL 및 Cloud Identity 매핑 페이로드 검증
+- **검증 대상**: `FR-04`
+- **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
-- **기대 결과 (Pass 기준)**: 4대 표준 라벨 포함, 시크릿 평문, 실환경 프로젝트 ID, PII 0건 확인
+- **기대 결과 (Pass 기준)**: `PUBLIC`, `GROUP_RESTRICTED`, `USER_RESTRICTED` 3단계 접근 격리 및 Cloud Identity 매핑 설정 포함 확인
 
-### TC-06: 비대화형 파이프 입력 방어 및 읽기 전용 안전성 검증
-- **검증 대상**: `FR-08`, `NFR-04`
-- **사전 조건**: 비대화형 표준 입력
-- **실행 명령**: `echo "" | python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 자원 미변경 확인
+### TC-05: 정기 및 증분 색인 동기화 스케줄 구성 검증
+- **검증 대상**: `FR-05`
+- **사전 조건**: **TC-04** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: 커넥터 매니페스트 내 1시간 정기 증분 동기화 및 전체 재색인 주기 포함 확인
+
+### TC-06: IAM 권한 진단, 4대 표준 라벨 및 `report.md` 생성 검증
+- **검증 대상**: `FR-06`
+- **사전 조건**: 샘플 디렉터리 쓰기 권한
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: `report.md` 생성 및 `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-factory-connector`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨 포함 확인
+
+### TC-07: 다중 인스턴스 고유 접미사 DataStore ID 충돌 방어 검증
+- **검증 대상**: `FR-07`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --connector "Jira"`
+- **기대 결과 (Pass 기준)**: 생성된 `DataStore ID`에 고유 타임스탬프 접미사가 부여되어 기존 인스턴스 덮어쓰기 방지 확인
+
+### TC-08: 폐쇄망 및 외부 검색 장애 결정론적 폴백 검증
+- **검증 대상**: `FR-08`
+- **사전 조건**: 오프라인 또는 가상 실행 환경
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 검색 불가 시에도 내장 폴백 가이드와 매니페스트를 중단 없이 출력하고 종료 코드 `0` 반환
+
+### TC-NFR-01: 순수 Python 단일 실행 및 비대화형 파이프 방어 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: Python 3 실행 환경 및 비대화형 표준 입력
+- **실행 명령**: `python diagnose.py --help && echo "" | python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 15개 CLI 옵션 정상 출력 및 입력 대기(Hang) 없이 종료 코드 `0` 반환
+
+### TC-NFR-02: 시크릿 마스킹 및 PII 비노출 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: **TC-06** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 보안 스캔
+- **기대 결과 (Pass 기준)**: `<REDACTED_SECRET>` 마스킹 준수, 평문 OAuth/API 토큰 및 실환경 PII 0건 확인
+
+### TC-NFR-03: 결정론적 가상 실행 및 가명화 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `sample-project-id`, `sample-ge-app-id` 가명 유지 및 실제 클라우드 자원 미생성 확인
+
+### TC-NFR-04: 에어갭 소켓 타임아웃 방어 검증
+- **검증 대상**: `NFR-04`
+- **사전 조건**: 오프라인 또는 가상 실행 환경
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 2.0초~10.0초 타임아웃 정책 준수로 프로세스 멈춤 없이 신속 종료
+
+### TC-NFR-05: 기본 모델 및 리전 규약 준수 검증
+- **검증 대상**: `NFR-05`
+- **사전 조건**: `LOCATION` 환경 변수 미설정 상태
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `gemini-4-hydrogen` 모델, `global` Discovery Engine 리전, `asia-northeast3` 일반 인프라 리전 표준 확인
 
 ---
 
@@ -121,6 +171,6 @@ python diagnose.py --scaffold --chip gw-groupware-doc
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 가명 엔진(`sample-ge-app-id`), 모의 Confluence/Jira 커넥터 스키마를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. **TC-01**~**TC-08**, **TC-NFR-01**~**TC-NFR-05** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 평문 시크릿, 실환경 프로젝트 ID, PII 0건, 4대 표준 라벨 포함 확인.
   3. `--apply` 미지정 시 비파괴 안전 모드 및 오프라인 폴백 보장.

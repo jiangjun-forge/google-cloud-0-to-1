@@ -117,12 +117,12 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| NFR ID | 항목 | 기술 규격 및 검증 기준 |
+| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | 순수 Python 단일 실행 | 외부 쉘 래퍼나 상주 인프라 없이 `python diagnose.py` 단일 실행으로 분석을 완결한다. |
-| **NFR-02** | 인라인 PII 보호 및 가명화 | 6대 PII 정규식 마스킹 및 임직원 계정 `emp-xxxx` 솔트 해시 치환을 기본 활성화한다. |
-| **NFR-03** | 결정론적 가상 실행 및 폴백 | `--dry-run` 및 오프라인/미구성 환경에서도 중단 없이 `report.md`를 생성한다. |
-| **NFR-04** | 4대 표준 리소스 라벨링 | BigQuery 데이터셋 및 관련 리소스 생성 시 4대 표준 라벨을 필수로 주입한다. |
+| **NFR-01** | **순수 Python 단일 실행 및 최소 권한 준수** | 외부 쉘 래퍼나 상주 인프라 없이 `python diagnose.py` 단일 실행으로 동작하며, 읽기 전용 최소 권한(`roles/bigquery.dataViewer`, `roles/bigquery.jobUser`, `roles/aiplatform.user`)만 요구한다. |
+| **NFR-02** | **인라인 PII 보호 및 임직원 가명화** | 6대 PII 정규식 마스킹 및 임직원 계정 `emp-xxxx` 솔트 해시 치환을 기본 활성화하며 원문 PII를 출력하지 않는다. |
+| **NFR-03** | **결정론적 가상 실행 및 미구성 폴백** | `--dry-run` 및 오프라인, 원격 모델 미구성 환경에서도 `sample-project-id` 가명과 결정론적 폴백으로 중단 없이 `report.md`를 생성한다. |
+| **NFR-04** | **기본 임베딩 모델 및 리전 규약 준수** | BigQuery 원격 임베딩 모델 `gemini-embedding-001` 및 BigQuery 데이터셋 기본 배포 리전 `asia-northeast3` 표준을 준수한다. |
 
 ### 4대 표준 라벨링 및 기본 모델/리전 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-prompt-miner`, `env=sample`, `created-by=customer-engineer`
@@ -132,21 +132,22 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (BR-*) | SDD 기능 요구 사항 (FR-*) | SDD 비기능 요구 사항 (NFR-*) | 구현 파일 및 모듈 |
+| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (프롬프트 로그 수집 및 멀티 턴 세션 묶음) | **FR-01** (`cloudaudit_googleapis_com_data_access` 세션 병합 쿼리) | **NFR-01** (순수 Python 단일 실행) | `diagnose.py` |
-| **BR-02** (인라인 PII 마스킹 및 임직원 비식별화) | **FR-02** (6대 PII 정규식 살균 및 `emp-xxxx` 솔트 해시) | **NFR-02** (인라인 PII 보호 및 가명화) | `diagnose.py` |
-| **BR-03** (BigQuery 단일 내장 임베딩 파이프라인) | **FR-03** (`ML.GENERATE_EMBEDDING` + `gemini-embedding-001`) | **NFR-01**, **NFR-03** | `diagnose.py` |
-| **BR-04** (자율 적응형 Auto-K 마이크로 업무 군집화) | **FR-04** (Auto-K 결정식 및 K-Means++ 코사인 군집화) | **NFR-03** (결정론적 가상 실행 및 폴백) | `diagnose.py` |
-| **BR-05** (3R 기반 에이전트 및 도구 전환 대시보드) | **FR-05** (자산 유형 매핑 및 `report.md` 생성) | **NFR-04** (4대 표준 리소스 라벨링) | `diagnose.py`, `report.md` |
+| **BR-01** (프롬프트 로그 수집 및 멀티 턴 세션 묶음) | **FR-01** (`cloudaudit_googleapis_com_data_access` 세션 병합 쿼리) | **NFR-01** (순수 Python 단일 실행 및 최소 권한) | `diagnose.py` |
+| **BR-02** (인라인 PII 마스킹 및 임직원 비식별화) | **FR-02** (6대 PII 정규식 살균 및 `emp-xxxx` 솔트 해시) | **NFR-02** (인라인 PII 보호 및 임직원 가명화) | `diagnose.py` |
+| **BR-03** (BigQuery 단일 내장 임베딩 파이프라인) | **FR-03** (`ML.GENERATE_EMBEDDING` + `gemini-embedding-001`) | **NFR-04** (기본 임베딩 모델 및 리전 규약) | `diagnose.py` |
+| **BR-04** (자율 적응형 Auto-K 마이크로 업무 군집화) | **FR-04** (Auto-K 결정식 및 K-Means++ 코사인 군집화) | **NFR-03** (결정론적 가상 실행 및 미구성 폴백) | `diagnose.py` |
+| **BR-05** (3R 기반 에이전트/스킬 전환 대시보드) | **FR-05** (자산 유형 매핑 및 `report.md` 생성) | **NFR-03** (결정론적 가상 실행 및 미구성 폴백) | `diagnose.py`, `report.md` |
+| **BR-06** (BigQuery 데이터셋 4대 표준 라벨링) | **FR-06** (BigQuery 데이터셋 및 가이드 4대 표준 라벨 주입) | **NFR-04** (기본 임베딩 모델 및 리전 규약) | `diagnose.py`, `report.md` |
 
 ---
 
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 ### FR-01: BigQuery 감사 로그 수집 및 멀티 턴 세션 묶음 쿼리
-- 대상 테이블: `<PROJECT_ID>.<DATASET>.cloudaudit_googleapis_com_data_access`
-- `session_id` 기준으로 최근 `DAYS` 기간의 Discovery Engine 질의를 시간순 병합한다:
+- **연관 BR**: `BR-01`
+- **구현 상세**: 대상 테이블 `<PROJECT_ID>.<DATASET>.cloudaudit_googleapis_com_data_access`에서 `session_id` 기준으로 최근 `DAYS` 기간의 Discovery Engine 질의를 시간순 병합한다:
   ```sql
   SELECT
     JSON_EXTRACT_SCALAR(protopayload_auditlog.requestJson, '$.query') AS query,
@@ -165,19 +166,24 @@ sequenceDiagram
   ```
 
 ### FR-02: 인라인 PII 마스킹 및 임직원 비식별화
-- 주민등록번호, 계좌번호, 휴대전화번호, 이메일, 신용카드, IP 주소를 전처리 단계에서 정규식 살균한다.
-- 사용자 계정을 SHA-256 솔트 해시 기반 가명(`emp-xxxx`)으로 치환한다.
+- **연관 BR**: `BR-02`
+- **구현 상세**: 주민등록번호, 계좌번호, 휴대전화번호, 이메일, 신용카드, IP 주소를 전처리 단계에서 정규식 살균하고 사용자 계정을 SHA-256 솔트 해시 기반 가명(`emp-xxxx`)으로 치환한다.
 
 ### FR-03: BigQuery 단일 내장 임베딩 파이프라인
-- `ML.GENERATE_EMBEDDING` SQL 함수와 BigQuery 원격 모델(`gemini-embedding-001`)을 호출한다.
-- 태스크 타입 및 차원: `STRUCT('CLUSTERING' AS task_type, 512 AS output_dimensionality)`.
+- **연관 BR**: `BR-03`
+- **구현 상세**: `ML.GENERATE_EMBEDDING` SQL 함수와 BigQuery 원격 모델(`gemini-embedding-001`)을 `STRUCT('CLUSTERING' AS task_type, 512 AS output_dimensionality)` 규격으로 호출하며, 원격 모델 부재 시 결정론적 직교 벡터로 폴백한다.
 
 ### FR-04: 자율 적응형 Auto-K 및 K-Means++ 코사인 군집화
-- 입력 대화 세션 모수에 따라 상투적 5대 대분류를 탈피하여 10~30개 이상의 마이크로 업무 군집으로 동적 분할한다.
-- K-Means++ 초기화, 정규화 코사인 거리($1.0 - \text{cosine\_similarity}$), 최대 35회 반복 수렴 조건을 적용한다.
+- **연관 BR**: `BR-04`
+- **구현 상세**: 입력 대화 세션 모수에 따라 10~30개 이상의 마이크로 업무 군집으로 동적 분할(`--clusters auto` 또는 정수 지정)하며, K-Means++ 초기화와 정규화 코사인 거리($1.0 - \text{cosine\_similarity}$), 최대 35회 반복 수렴 조건을 적용한다.
 
 ### FR-05: 3R 기반 자산 유형 매핑 및 `report.md` 생성
-- 각 군집의 반복성, 규칙성, 검색 집약성을 평가하여 `API 연동 도구 (Tool)`, `지식 검색 에이전트 (RAG Agent)`, `자율 복구 에이전트 (Autonomous Agent)` 3대 자산 명세와 추천 시스템 지침 초안을 `report.md`로 생성한다.
+- **연관 BR**: `BR-05`
+- **구현 상세**: 각 군집의 반복성, 규칙성, 검색 집약성을 평가하여 `API 연동 도구 (Tool)`, `지식 검색 에이전트 (RAG Agent)`, `자율 복구 에이전트 (Autonomous Agent)` 3대 자산 명세와 추천 시스템 지침 초안을 `report.md`(또는 `--output` 지정 경로)로 생성한다.
+
+### FR-06: BigQuery 데이터셋 및 가이드 4대 표준 라벨 주입
+- **연관 BR**: `BR-06`
+- **구현 상세**: 연계 BigQuery 데이터셋 생성 및 리소스 안내 명령에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-prompt-miner`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입한다.
 
 ---
 

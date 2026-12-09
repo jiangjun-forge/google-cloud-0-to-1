@@ -100,14 +100,17 @@ sequenceDiagram
 
 ---
 
-## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/monitoring.viewer`, `roles/serviceusage.serviceUsageViewer`, 선택 시 `roles/serviceusage.quotaAdmin`)만을 요구하며 불필요한 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며(`sample-project-id` 가명 사용), 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **자원 거버넌스 및 표준 라벨링 준수** | 연계된 푸시 발송 백엔드(`Cloud Run`, `GKE`, `Compute Engine`) 및 모니터링 리소스 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=fcm-push-quota-guard`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 적용하고 일반 인프라 기본 리전으로 `asia-northeast3`를 준수한다. |
+| **NFR-01** | **읽기 전용 최소 IAM 권한 준수** | `roles/monitoring.viewer` 및 `roles/serviceusage.serviceUsageViewer` 조회 권한만 요구하며 프로젝트 할당량이나 리소스를 자동 변경하지 않는다. |
+| **NFR-02** | **비대화형 환경 무정지 호환성** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
+| **NFR-03** | **민감 정보 및 실환경 프로젝트 비식별화** | 소스 코드 및 출력 리포트에 실제 프로젝트 ID나 개인 식별 정보(PII)를 노출하지 않고 `sample-project-id` 가명을 적용한다. |
+| **NFR-04** | **서울 리전 기본 발송 백엔드 배치** | 연계 Cloud Run, GKE 및 모니터링 리소스의 기본 배포 리전은 대한민국 서울 리전(`asia-northeast3`)을 적용한다. |
+
+### 거버넌스 및 리소스 표준
+- **4대 필수 라벨 규약**: 연계 푸시 발송 백엔드(`Cloud Run`, `GKE`) 및 모니터링 리소스 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=fcm-push-quota-guard`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입한다.
 
 ---
 
@@ -115,30 +118,45 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`diagnose_fcm_quota`, `audit_resilience_patterns`) |
-| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_scenario`, `--dry-run`) |
-| **BR-04**, **BR-05** (조치 가이드 및 라벨링) | **FR-04** (콘솔 조치 가이드, 복원력 코드 및 4대 라벨링) | **NFR-03**, **NFR-04** | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 발송/할당량 파라미터 확정) | **NFR-02**, **NFR-04** | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-02** (FCM 다운스트림 쿼터 및 4대 복원력 진단) | **FR-02** (분당 쿼터 소진율 및 4대 복원력 패턴 등급 평가) | **NFR-01** | `diagnose.py` (`diagnose_fcm_quota`, `audit_resilience_patterns`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **NFR-03** | `diagnose.py` (`get_mock_scenario`) |
+| **BR-04** (할당량 증설 가이드 및 복원력 코드 처방) | **FR-04** (할당량 콘솔 Bare URL 및 토큰 버킷/Full Jitter 코드 생성) | **NFR-01** | `diagnose.py` (`build_resilience_prescriptions`) |
+| **BR-05** (마크다운 진단 리포트 자동 생성) | **FR-05** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **NFR-03** | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 JSON 표준 출력) | **NFR-02** | `diagnose.py` (`emit_json_output`) |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (발송 백엔드 및 모니터링 가이드 내 4대 표준 라벨 주입) | **NFR-03**, **NFR-04** | `diagnose.py`, `README.md`, `report.md` |
 
 ---
 
-## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
-### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
-- **연관 BR**: `BR-02`
-- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 파라미터를 자동 확정한다.
-
-### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+### FR-01: 계층형 환경 설정 탐색 및 발송/할당량 파라미터 확정
 - **연관 BR**: `BR-01`
-- **구현 상세**: FCM HTTP v1 API 분당 다운스트림 할당량 대비 피크 발송량 소진율과 토큰 버킷 속도 제한, Full Jitter 지수 백오프, 토픽 팬아웃 4대 복원력 항목을 평가하여 `PASS`, `WARNING`, `CRITICAL` 등급을 산출한다.
+- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 피크 분당 발송량(`--peak-msg-per-min`) 및 분당 할당량(`--quota-limit-per-min`)을 확정한다.
 
-### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-02: 분당 쿼터 소진율 및 4대 복원력 패턴 등급 평가
+- **연관 BR**: `BR-02`
+- **구현 상세**: FCM HTTP v1 API 분당 다운스트림 할당량 대비 피크 발송량 소진율과 속도 제한, Full Jitter 지수 백오프, 토픽 팬아웃 4대 복원력 항목을 평가해 `PASS`, `WARNING`, `CRITICAL` 등급을 산출한다.
+
+### FR-03: `--dry-run` 외부 무호출 스모크 테스트 모드
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 FCM 및 Cloud Monitoring API 호출을 우회하고 내장 시뮬레이션 데이터(피크 750,000건/분, 할당량 600,000건/분)로 1초 이내에 진단을 완주한다.
 
-### FR-04: 직관적 콘솔 조치 가이드 및 리소스 정리 안내
-- **연관 BR**: `BR-04`, `BR-05`
-- **구현 상세**: 진단 결과 하단에 Google Cloud Console 할당량 상향 URL(Bare URL 표준), 토큰 버킷/지수 백오프 코드 템플릿, 4대 표준 라벨이 포함된 CLI 명령어를 출력한다.
+### FR-04: 할당량 콘솔 Bare URL 및 토큰 버킷/Full Jitter 코드 생성
+- **연관 BR**: `BR-04`
+- **구현 상세**: Google Cloud 할당량 상향 콘솔 Bare URL과 토큰 버킷 속도 제한기, Full Jitter 지수 백오프 표준 코드 템플릿을 생성한다.
+
+### FR-05: `report.md` 표준 마크다운 리포트 자동 덮어쓰기
+- **연관 BR**: `BR-05`
+- **구현 상세**: 4대 복원력 항목 진단 표, 할당량 소진율, 증설 권고치 및 복원력 코드를 담은 `report.md`를 스크립트 디렉터리 절대 경로에 자동 생성 및 덮어쓴다.
+
+### FR-06: `--json` 구조화 JSON 표준 출력
+- **연관 BR**: `BR-06`
+- **구현 상세**: `--json` 플래그 지정 시 진단 상태, 소진율 및 4대 복원력 항목 필드를 유효한 JSON 형식으로 표준 출력한다.
+
+### FR-07: 발송 백엔드 및 모니터링 가이드 내 4대 표준 라벨 주입
+- **연관 BR**: `BR-07`
+- **구현 상세**: Cloud Run/GKE 발송 백엔드 및 Cloud Monitoring 알림 정책 가이드 명령어에 `managed-by=google-cloud-0-to-1`, `scenario=fcm-push-quota-guard`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨을 누락 없이 주입한다.
 
 ---
 

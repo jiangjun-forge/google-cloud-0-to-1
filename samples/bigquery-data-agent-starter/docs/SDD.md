@@ -125,18 +125,17 @@ sequenceDiagram
 
 ---
 
-## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
 | 요구 사항 ID | 구분 | 상세 기준 |
 | :---: | :--- | :--- |
-| **NFR-01** | 모의 실행 (`--dry-run`) | 외부 네트워크나 GCP 권한 없이 `python diagnose.py --dry-run` 명령만으로 45분 타임라인, SQL DDL/DML, GDA 페이로드, A2A 카드를 1초 내에 출력한다. |
-| **NFR-02** | 보안 및 PII 배제 | 모든 소스 코드, DDL, 샘플 데이터에 기업 고유 명칭이나 개인 식별 정보(PII)를 포함하지 않으며 표준 가명(`sample-project-id`, `cymbal_gold`)만 사용한다. |
-| **NFR-03** | 코드 독립성 | 타 샘플이나 외부 모듈을 참조하지 않고 단일 폴더 단독으로 자체 완결 실행된다. |
-| **NFR-04** | FinOps 자원 추적성 | 워크숍 실습 인프라가 사내 거버넌스 및 FinOps 시스템에서 자동 식별되도록 4대 표준 라벨 태깅을 강제한다. |
+| **NFR-01** | 외부 호출 없는 결정론적 가상 실행 | 외부 네트워크나 GCP 권한 없이 `python diagnose.py --dry-run` 명령만으로 45분 타임라인, SQL DDL/DML, GDA 페이로드, A2A 카드를 1초 내에 출력한다. |
+| **NFR-02** | 실환경 프로젝트 ID 및 PII 비식별화 | 모든 소스 코드, DDL, 샘플 데이터에 기업 고유 명칭이나 개인 식별 정보(PII)를 포함하지 않으며 표준 가명(`sample-project-id`, `cymbal_gold`)만 사용한다. |
+| **NFR-03** | 단일 폴더 자체 완결성 | 타 샘플이나 외부 모듈을 참조하지 않고 단일 폴더 단독으로 자체 완결 실행된다. |
+| **NFR-04** | 리전 배치 표준 준수 | BigQuery 데이터셋 및 스몰셋 인프라는 서울 리전(`asia-northeast3`)을 기본값으로 적용하고, GDA `dataAgents` 런타임 호출 리전은 `global`을 기본값으로 고정한다. |
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: BigQuery 데이터셋, 테이블, 뷰 및 GDA 리소스 생성 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=bigquery-data-agent-starter,env=sample,created-by=customer-engineer`).
-- **기본 리전 정책**: BigQuery 데이터셋 및 스몰셋 인프라는 서울 리전(`asia-northeast3`)을 기본값으로 적용하고, GDA `dataAgents` 런타임 호출 리전은 `global`을 기본값으로 고정한다.
 
 ---
 
@@ -144,55 +143,76 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (스몰셋 데이터셋 자동 구성) | **FR-01**, **FR-02** (설정 탐색 및 BigQuery DDL/DML 구축) | **NFR-01**, **NFR-03** | `diagnose.py` (`resolve_config`, `setup_smallset_demo`) |
-| **BR-02** (시맨틱 골드 뷰 생성) | **FR-02** (표준 비즈니스 수식 내장 뷰 생성) | **NFR-02** (PII 배제 가명) | `diagnose.py` (`setup_smallset_demo`) |
-| **BR-03** (GDA dataAgents 자동 프로비저닝) | **FR-03** (GDA dataAgents REST API 호출) | **NFR-03** (코드 독립성) | `diagnose.py` (`create_gda_data_agent`, `--deploy-agent`) |
-| **BR-04** (A2A Agent Card 표준 규격 도출) | **FR-04** (A2A 표준 메타데이터 매니페스트 합성) | **NFR-03** (코드 독립성) | `diagnose.py` (`build_a2a_agent_card`) |
-| **BR-05** (Gemini Enterprise app 직결 연동) | **FR-05** (Discovery Engine 사내 갤러리 등록) | **NFR-03** (코드 독립성) | `diagnose.py` (`register_agent_to_ge_app_api`, `--register-ge-app`) |
-| **BR-06** (콘솔 UI 수동 등록 보조 가이드) | **FR-06** (System Instructions 가이드 출력) | **NFR-01** (모의 실행 지원) | `diagnose.py` (`export_data_agent_config`) |
-| **BR-07**, **BR-08** (올인원 배포 및 골든 프롬프트) | **FR-07** (워크숍 타임라인 및 골든 프롬프트 3선 출력) | **NFR-01**, **NFR-02** | `diagnose.py` (`print_workshop_guide_and_prompts`, `--all`) |
-| **BR-09** (원클릭 리소스 정리) | **FR-08** (실습 자원 일괄 삭제) | **NFR-04** (FinOps 추적성) | `diagnose.py` (`teardown_demo_environment`, `--teardown`) |
-| **BR-10** (자원 거버넌스 라벨링) | **FR-09** (사내 4대 필수 라벨링 주입) | **NFR-04** (FinOps 추적성) | `diagnose.py` (`inject_mandatory_labels`), `README.md` |
+| **BR-01** (계층형 환경 설정 탐색) | **FR-01** (계층형 환경 설정 탐색 및 프로젝트 번호 자동 조회) | **NFR-03** | `diagnose.py` (`resolve_config`) |
+| **BR-02** (스몰셋 원천 테이블 자동 구성) | **FR-02** (`cymbal_gold` 4개 원천 테이블 DDL/DML 구축) | **NFR-02**, **NFR-04** | `diagnose.py` (`setup_smallset_demo`) |
+| **BR-03** (시맨틱 골드 뷰 생성) | **FR-03** (`v_cymbal_retail_semantic` 시맨틱 골드 뷰 생성) | **NFR-02**, **NFR-04** | `diagnose.py` (`create_semantic_gold_view`) |
+| **BR-04** (GDA `dataAgents` 자동 프로비저닝) | **FR-04** (GDA `dataAgents` REST API 원클릭 프로비저닝) | **NFR-04** | `diagnose.py` (`create_gda_data_agent`) |
+| **BR-05** (A2A Agent Card 표준 규격 도출) | **FR-05** (`a2a_agent_card.json` A2A 표준 규격 빌드) | **NFR-03** | `diagnose.py` (`build_a2a_agent_card`) |
+| **BR-06** (Gemini Enterprise app 직결 연동) | **FR-06** (Discovery Engine 사내 갤러리 직결 등록) | **NFR-03** | `diagnose.py` (`register_agent_to_ge_app_api`) |
+| **BR-07** (콘솔 UI 수동 등록 보조 가이드) | **FR-07** (BigQuery Studio 수동 등록 지침 및 쿼리 출력) | **NFR-01** | `diagnose.py` (`export_data_agent_config`) |
+| **BR-08** (올인원 일괄 자동 배포) | **FR-08** (`--all` Step 1~3 순차 일괄 배포 오케스트레이션) | **NFR-03** | `diagnose.py` (`run_all_steps`) |
+| **BR-09** (워크숍 타임라인 및 골든 프롬프트 3선) | **FR-09** (45분 타임라인, 골든 프롬프트 3선 및 `report.md` 출력) | **NFR-01**, **NFR-02** | `diagnose.py` (`print_workshop_guide_and_prompts`) |
+| **BR-10** (원클릭 리소스 정리) | **FR-10** (`--teardown` 실습 데이터셋 및 Data Agent 일괄 삭제) | **NFR-04** | `diagnose.py` (`teardown_demo_environment`) |
+| **BR-11** (자원 거버넌스 라벨링) | **FR-11** (생성 리소스 및 가이드 내 4대 표준 라벨 주입) | **NFR-02** | `diagnose.py` (`inject_mandatory_labels`), `README.md` |
 
 ---
 
-## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
-### FR-01: 계층형 환경 설정 탐색 및 확정
+### FR-01: 계층형 환경 설정 탐색 및 프로젝트 번호 자동 조회
+- **연관 BR**: `BR-01`
 - **구현 모듈**: `resolve_config`
-- **구현 상세**: CLI 인자, `.env`, `gcloud config get-value project`, `gcloud projects describe`를 순차 탐색하고 프로젝트 및 워크숍 실행 설정을 확정한다.
+- **구현 상세**: CLI 인자, `.env`, `gcloud config get-value project`, `gcloud projects describe`를 순차 탐색하여 대상 프로젝트 ID, 프로젝트 번호 및 워크숍 설정을 확정한다.
 
-### FR-02: BigQuery 스몰셋 데모 데이터셋 자동 구축
+### FR-02: `cymbal_gold` 4개 원천 테이블 DDL/DML 구축
+- **연관 BR**: `BR-02`
 - **구현 모듈**: `setup_smallset_demo`
-- **구현 상세**: `cymbal_gold` 데이터셋 내에 4개 테이블 DDL, 샘플 데이터 `INSERT INTO`, `v_cymbal_retail_semantic` 뷰 SQL을 BigQuery API로 실행한다.
+- **구현 상세**: `--setup-demo` 실행 시 `cymbal_gold` 데이터셋 내에 `pos_transactions_gold`, `gold_inventory_reconciliation_ledger`, `pos_anomaly_alerts`, `historical_transactional_data` 4개 원천 테이블 DDL 및 샘플 실데이터 `INSERT INTO`를 실행한다.
 
-### FR-03: GDA Data Agent 원클릭 프로비저닝
+### FR-03: `v_cymbal_retail_semantic` 시맨틱 골드 뷰 생성
+- **연관 BR**: `BR-03`
+- **구현 모듈**: `create_semantic_gold_view`
+- **구현 상세**: 순매출 및 결품 커버 시간(`SAFE_DIVIDE`) 표준 계산 수식이 내장된 시맨틱 뷰 `v_cymbal_retail_semantic`을 BigQuery에 생성한다.
+
+### FR-04: GDA `dataAgents` REST API 원클릭 프로비저닝
+- **연관 BR**: `BR-04`
 - **구현 모듈**: `create_gda_data_agent`
-- **구현 상세**: GDA REST API(`geminidataanalytics.googleapis.com/v1beta`)를 호출하여 `stagingContext` 및 `publishedContext`에 시스템 지침, 테이블 참조, 검증된 쿼리 3쌍을 주입하고 LRO를 대기한다.
+- **구현 상세**: `--deploy-agent` 실행 시 GDA REST API(`geminidataanalytics.googleapis.com/v1beta`)를 호출해 `stagingContext` 및 `publishedContext`에 시스템 지침, 테이블 참조, 검증된 쿼리 3쌍을 주입하고 LRO를 대기한다.
 
-### FR-04: A2A Agent Card 표준 규격 빌드
+### FR-05: `a2a_agent_card.json` A2A 표준 규격 빌드
+- **연관 BR**: `BR-05`
 - **구현 모듈**: `build_a2a_agent_card`
-- **구현 상세**: A2UI, `starter_prompts`, `full_history_when_stateless` 확장을 포함하는 A2A Agent Card 표준 규격을 빌드하고 `a2a_agent_card.json`으로 저장한다.
+- **구현 상세**: `--agent-card` 또는 에이전트 배포 시 A2UI, `starter_prompts`, `full_history_when_stateless` 확장을 포함한 A2A Agent Card 규격을 빌드하고 `a2a_agent_card.json`으로 저장한다.
 
-### FR-05: Gemini Enterprise app 직결 등록
+### FR-06: Discovery Engine 사내 갤러리 직결 등록
+- **연관 BR**: `BR-06`
 - **구현 모듈**: `register_agent_to_ge_app_api`
-- **구현 상세**: Discovery Engine REST API(`discoveryengine.googleapis.com/v1alpha`)를 호출하여 GE App 엔진에 A2A 에이전트를 직결 등록하고, 실패 시 콘솔 UI 수동 등록 가이드를 제공한다.
+- **구현 상세**: `--register-ge-app` 실행 시 Discovery Engine REST API(`discoveryengine.googleapis.com/v1alpha`)로 Gemini Enterprise app에 `a2aAgentDefinition`을 직결 등록하며, 실패 시 콘솔 수동 등록 절차로 폴백한다.
 
-### FR-06: 콘솔 수동 생성용 지침 및 검증 쿼리 출력
+### FR-07: BigQuery Studio 수동 등록 지침 및 쿼리 출력
+- **연관 BR**: `BR-07`
 - **구현 모듈**: `export_data_agent_config`
-- **구현 상세**: 콘솔 UI 수동 생성을 위한 System Instructions와 Verified Queries를 출력한다.
+- **구현 상세**: `--agent-config` 실행 시 BigQuery Studio > Agents (Agent Catalog)에 즉시 붙여넣을 수 있는 System Instructions와 Verified Queries를 출력한다.
 
-### FR-07: 45분 핸즈온 워크숍 가이드 및 골든 프롬프트 3선 제공
+### FR-08: `--all` Step 1~3 순차 일괄 배포 오케스트레이션
+- **연관 BR**: `BR-08`
+- **구현 모듈**: `run_all_steps`
+- **구현 상세**: `--all` 실행 시 스몰셋 구축(Step 1), GDA Data Agent 프로비저닝(Step 2), 선택적 Gemini Enterprise app 등록(Step 3)을 순차 실행한다.
+
+### FR-09: 45분 타임라인, 골든 프롬프트 3선 및 `report.md` 출력
+- **연관 BR**: `BR-09`
 - **구현 모듈**: `print_workshop_guide_and_prompts`
-- **구현 상세**: 45분 워크숍 타임라인과 골든 프롬프트 3선의 자연어 질문, 기대 SQL, 샘플 응답 행을 출력한다.
+- **구현 상세**: 45분 핸즈온 타임라인과 골든 프롬프트 3선의 자연어 질문, 기대 SQL, 샘플 응답 행을 출력하고 `report.md`를 자동 생성 및 덮어쓴다.
 
-### FR-08: 실습 리소스 안전 정리 (Teardown)
+### FR-10: `--teardown` 실습 데이터셋 및 Data Agent 일괄 삭제
+- **연관 BR**: `BR-10`
 - **구현 모듈**: `teardown_demo_environment`
-- **구현 상세**: `--teardown` 실행 시 BigQuery 데이터셋과 GDA Data Agent 리소스를 안전하게 삭제한다.
+- **구현 상세**: `--teardown` 실행 시 실습에 사용된 `cymbal_gold` BigQuery 데이터셋과 GDA Data Agent 리소스를 일괄 정리한다.
 
-### FR-09: 4대 표준 리소스 라벨링 주입
+### FR-11: 생성 리소스 및 가이드 내 4대 표준 라벨 주입
+- **연관 BR**: `BR-11`
 - **구현 모듈**: `inject_mandatory_labels`
-- **구현 상세**: 데이터셋, 테이블, 뷰, GDA 리소스 생성 시 4대 표준 라벨을 누락 없이 주입한다.
+- **구현 상세**: 데이터셋, 테이블, 뷰, GDA 리소스 생성 API 호출 및 가이드 명령어에 `managed-by=google-cloud-0-to-1`, `scenario=bigquery-data-agent-starter`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨을 필수로 주입한다.
 
 ---
 

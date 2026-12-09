@@ -19,15 +19,17 @@ Vertex AI 임베딩 모델(한국어/다국어/영어/코드 통합 MRL: `gemini
 
 ---
 
-## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
+## 2. 핵심 비즈니스 요구 사항 (Business Requirements, 1 BR = 1 Atomic Concern)
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** | **현장 장애 및 리스크 사전 탐지** | 임베딩 벡터 차원 축소에 따른 용량 절감 및 검색 정확도 비교 분석 관련 운영 리스크와 설정 누락을 사전에 식별하여야 한다. | 필수 (P0) |
-| **BR-02** | **표준화된 자동 진단 체계 구축** | 수동 콘솔 점검에 따른 인적 오류를 배제하고 분석 시간을 단축하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금이나 변경 발생 전 가상 실행(--dry-run)으로 안전하게 정책을 검증할 수 있어야 한다. | 필수 (P0) |
-| **BR-04** | **실무자 조치 가이드 및 자원 정리(Teardown) 안내** | 비개발 직군과 운영 실무자가 즉시 참조할 수 있는 콘솔 조치 경로와 테스트 리소스 정리 절차를 제공하여야 한다. | 권장 (P1) |
-| **BR-05** | **자원 거버넌스 라벨링 표준 준수** | Vertex AI Vector Search 인덱스 및 관련 BigQuery 데이터셋 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=embedding-dimension-tradeoff-analyzer`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여 FinOps 비용 추적성을 보장하여야 한다. | 필수 (P0) |
+| **BR-01** | **계층형 환경 설정 및 벤치마크 파라미터 확정** | CLI 인자, `.env`, `gcloud config` 활성 설정 순으로 프로젝트, 리전, 임베딩 모델(`gemini-embedding-001`), 차원 목록, 표본 상한 및 기준 벡터 수를 확정하여야 한다. | 필수 (P0) |
+| **BR-02** | **MRL 다차원 검색 정확도(Recall/MRR) 비교 평가** | 기준 최대 차원(`3072d`) 대비 각 축소 차원(`1536d`~`128d`)의 Top-1/Top-3 Recall, MRR 및 검색 레이턴시 변화를 정량 평가하여야 한다. | 필수 (P0) |
+| **BR-03** | **전사 벡터 규모 기반 인덱스 RAM 용량 절감량 추산** | 지정된 기준 벡터 수(`--projected-vectors`, 기본 100만 건)를 바탕으로 차원 축소 시 Float32 인덱스 RAM 절감량 및 절감률을 산출하여야 한다. | 필수 (P0) |
+| **BR-04** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 Vertex AI 임베딩 API 과금 발생 전 `--dry-run` 플래그로 전 차원 비교 로직을 1초 내에 사전 검증할 수 있어야 한다. | 필수 (P0) |
+| **BR-05** | **3대 최적 티어링 권고 및 `output_dimensionality` SDK 코드 제시** | 정확도 대 용량 트레이드오프 결과를 바탕으로 Tier 1/2/3 권장 차원과 `google-genai` SDK 적용 코드를 제시하여야 한다. | 필수 (P0) |
+| **BR-06** | **마크다운 벤치마크 리포트(`report.md`) 및 콘솔 경로 생성** | 분석 결과 비교표, SDK 처방 및 Vertex AI Vector Search 콘솔 Bare URL을 `report.md`로 자동 생성하여야 한다. | 권장 (P1) |
+| **BR-07** | **사내 거버넌스 4대 표준 리소스 라벨링 준수** | Vector Search 인덱스 및 BigQuery 데이터셋 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=embedding-dimension-tradeoff-analyzer`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여야 한다. | 필수 (P0) |
 
 ---
 

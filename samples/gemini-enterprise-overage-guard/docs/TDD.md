@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Gemini Enterprise 추가 과금 방어 및 비인가 API 호출 차단 가드 (`gemini-enterprise-overage-guard`)
 
-본 문서는 `gemini-enterprise-overage-guard`의 기능 요구 사항(`FR-01`~`FR-05`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `gemini-enterprise-overage-guard`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 1:1 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -32,51 +32,87 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
 | :--- | :--- | :--- |
-| **FR-01** (GE Overage 및 일일 쿼터 분석) | **TC-02**, **TC-03** | `OVERAGE_RUNAWAY_RISK` 및 커스텀 Spend Cap/임계치 반영 확인 |
-| **FR-02**, **FR-03** (AI Studio 키 차단 및 API 비활성화) | **TC-02**, **TC-05** | `restrictServiceUsage` 및 `services disable` 처방 확인 |
-| **FR-04** (계열사 Billing RBAC 권한 검증) | **TC-02**, **TC-05** | `billing.admin`/`billing.user` 탐지 및 OU 역할 처방 확인 |
-| **FR-05** (4대 필수 표준 라벨링 주입) | **TC-05** | `report.md` 내 4대 표준 라벨 포함 확인 |
-| **NFR-01**~**NFR-04** (최소 IAM, 단일 실행, 비식별화, 라벨) | **TC-01**, **TC-04**, **TC-06** | 비파괴 실행, `--json`, 비대화형 무정지 확인 |
+| **FR-01** (GE Overage 토글, 일일 쿼터 및 Spend Cap 분석) | **TC-01** | `--spend-cap-usd 2500 --alert-threshold 70` Overage 진단 확인 |
+| **FR-02** (`restrictServiceUsage` API 키 제한 점검) | **TC-02** | `apikeys.googleapis.com` 제한 여부 판정 확인 |
+| **FR-03** (`generativelanguage.googleapis.com` 활성 점검) | **TC-03** | Generative Language API 비활성화 판정 확인 |
+| **FR-04** (결제 계정 IAM 과다 권한 검증) | **TC-04** | `billing.admin`/`billing.user` 탐지 및 OU 역할 처방 확인 |
+| **FR-05** (복구 CLI 합성 및 `report.md` 저장) | **TC-05** | `report.md` 생성 및 4단계 방어 `gcloud` 명령 포함 확인 |
+| **FR-06** (`--json` 구조화 표준 출력) | **TC-06** | `--dry-run --json` 유효한 JSON 파싱 및 4대 항목 확인 |
+| **FR-07** (예산 알림 및 리소스 4대 표준 라벨 주입) | **TC-07** | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 조직 정책, API 미변경 확인 |
+| **NFR-02** (크로스 플랫폼 단일 실행 및 비대화형 호환) | **TC-NFR-02** | `--help` 7개 옵션 출력 및 빈 파이프 무정지 종료 확인 |
+| **NFR-03** (가상 실행 및 민감 정보 비식별화) | **TC-NFR-03** | 가명(`sample-project-id`, `012345-6789AB-CDEF01`) 및 PII 0건 확인 |
+| **NFR-04** (기본 리전 및 Bare URL 규약 준수) | **TC-NFR-04** | Bare URL 괄호 병기 및 `asia-northeast3` 표준 확인 |
 
 ---
 
-## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
-### TC-01: CLI 도움말 및 옵션 출력 검증
-- **검증 대상**: `NFR-02`
-- **사전 조건**: Python 3 실행 환경
-- **실행 명령**: `python diagnose.py --help`
-- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 7개 CLI 옵션 및 기본값 정상 출력
-
-### TC-02: 가상 실행 스모크 테스트 및 4대 과금 방어 판정 검증
-- **검증 대상**: `FR-01`~`FR-04`, `NFR-03`
-- **사전 조건**: GCP 인증 불필요
-- **실행 명령**: `python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 1초 내 종료 코드 `0` 반환, 4대 과금 방어 판정 출력 및 `report.md` 생성
-
-### TC-03: 월간 지출 상한 및 경보 임계치 커스텀 옵션 검증
+### TC-01: Gemini Enterprise Overage, 일일 쿼터 및 Spend Cap 분석 검증
 - **검증 대상**: `FR-01`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run --spend-cap-usd 2500 --alert-threshold 70`
-- **기대 결과 (Pass 기준)**: 월간 지출 상한 `$2,500` 및 경보 임계치 `70%` 정상 반영
+- **기대 결과 (Pass 기준)**: 월간 지출 상한 `$2,500`, 경보 임계치 `70%` 및 Overage Toggle 리스크 판정 정상 출력
 
-### TC-04: JSON 구조화 출력 검증
-- **검증 대상**: `NFR-02`
+### TC-02: Google AI Studio API 키 발급 차단 조직 정책 점검 검증
+- **검증 대상**: `FR-02`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `constraints/gcp.restrictServiceUsage`의 `apikeys.googleapis.com` 제한 상태 판정 출력
+
+### TC-03: Generative Language API 비활성화 점검 검증
+- **검증 대상**: `FR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `generativelanguage.googleapis.com` 활성화 여부 판정 및 `services disable` 처방 출력
+
+### TC-04: 계열사 IT 관리자 결제 권한(Billing RBAC) 검증
+- **검증 대상**: `FR-04`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `roles/billing.admin`, `roles/billing.user` 과다 바인딩 탐지 및 Cloud Identity OU 맞춤 역할 권고 출력
+
+### TC-05: 4단계 복구 명령어 및 `report.md` 자동 생성 검증
+- **검증 대상**: `FR-05`
+- **사전 조건**: 샘플 디렉터리 쓰기 권한
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: `report.md` 생성 및 조직 정책 적용, API 비활성화, OU 권한 조정 `gcloud` 명령 포함 확인
+
+### TC-06: 자동화 파이프라인용 JSON 구조화 출력 검증
+- **검증 대상**: `FR-06`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run --json`
-- **기대 결과 (Pass 기준)**: 표준 출력이 유효한 JSON으로 파싱되며 4대 과금 방어 항목 포함
+- **기대 결과 (Pass 기준)**: 표준 출력이 유효한 JSON으로 파싱되며 4대 과금 방어 항목 및 상태 포함
 
-### TC-05: 4대 표준 라벨링, 통제 명령어 및 비식별화 감사 검증
-- **검증 대상**: `FR-02`~`FR-05`, `NFR-03`, `NFR-04`
-- **사전 조건**: **TC-02** 선행 완료
-- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
-- **기대 결과 (Pass 기준)**: 4대 표준 라벨, 조직 정책 및 API 비활성화 명령 포함, 실환경 결제 계정, PII 0건 확인
+### TC-07: 예산 알림 및 조직 정책 4대 표준 라벨 주입 검증
+- **검증 대상**: `FR-07`
+- **사전 조건**: **TC-05** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 라벨 검사
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-overage-guard`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨 포함 확인
 
-### TC-06: 비대화형 파이프 입력 방어 및 읽기 전용 안전성 검증
-- **검증 대상**: `NFR-01`, `NFR-02`
-- **사전 조건**: 비대화형 표준 입력
-- **실행 명령**: `echo "" | python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 정책 미변경 확인
+### TC-NFR-01: 최소 IAM 권한 및 비파괴 안전성 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: 읽기 전용 실행 환경
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 실제 조직 정책, 결제 권한, 서비스 활성화 상태를 변경하지 않고 읽기 진단과 처방만 수행
+
+### TC-NFR-02: 크로스 플랫폼 단일 실행 및 비대화형 파이프 방어 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: Python 3 실행 환경 및 비대화형 표준 입력
+- **실행 명령**: `python diagnose.py --help && echo "" | python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 7개 CLI 옵션 정상 출력 및 입력 대기(Hang) 없이 종료 코드 `0` 반환
+
+### TC-NFR-03: 결정론적 가상 실행 및 민감 정보 비식별화 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: **TC-05** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 보안 스캔
+- **기대 결과 (Pass 기준)**: 1초 내 종료, `sample-project-id`, `012345-6789AB-CDEF01` 가명 유지 및 실환경 결제 계정, PII 0건 확인
+
+### TC-NFR-04: 기본 리전 및 Bare URL 규약 준수 검증
+- **검증 대상**: `NFR-04`
+- **사전 조건**: **TC-05** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 링크 및 리전 검사
+- **기대 결과 (Pass 기준)**: 모든 외부 참조 링크의 Bare URL 괄호 병기 및 일반 인프라 `asia-northeast3` 표준 확인
 
 ---
 
@@ -110,6 +146,6 @@ python diagnose.py --alert-threshold 70 --json
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 가명 결제 계정(`012345-6789AB-CDEF01`), 모의 Overage/RBAC 데이터를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. **TC-01**~**TC-07**, **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 결제 계정 ID, 프로젝트 ID, PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.

@@ -102,18 +102,17 @@ sequenceDiagram
 
 ---
 
-## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
 | 요구 사항 ID | 구분 | 상세 기준 |
 | :---: | :--- | :--- |
-| **NFR-01** | 최소 IAM 권한 준수 | 읽기 전용 권한(`roles/compute.viewer`, `roles/container.viewer`, `roles/run.viewer`, `roles/logging.viewer`)만 요구하며 인프라 및 보안 정책을 임의로 변경하지 않는다. |
-| **NFR-02** | 비대화형 환경 호환성 | 파이프, CI/CD, 백그라운드 실행 등 `not sys.stdin.isatty()` 환경에서는 대화형 선택 입력을 우회해 첫 번째 후보를 자동 채택하고 프로세스 멈춤을 방지한다. |
-| **NFR-03** | 민감 정보 비식별화 | `--dry-run` 및 기본 산출물(`report.md`)에 실제 프로젝트 ID, 도메인, IP, 토큰을 노출하지 않고 `sample-project-id` 등 가명을 사용한다. |
-| **NFR-04** | 자원 거버넌스 및 라벨링 규약 | 테스트용 Cloud Armor 정책, 로드 밸런서 및 백엔드 리소스 생성 가이드에서 4대 표준 라벨을 일관되게 안내한다. |
+| **NFR-01** | 읽기 전용 최소 IAM 권한 준수 | `roles/compute.viewer`, `roles/container.viewer`, `roles/run.viewer`, `roles/logging.viewer` 조회 권한만 요구하며 인프라 및 보안 정책을 변경하지 않는다. |
+| **NFR-02** | 비대화형 환경 무정지 호환성 | 파이프, CI/CD, 백그라운드 실행 등 `not sys.stdin.isatty()` 환경에서는 대화형 선택 입력을 우회해 첫 번째 후보를 자동 채택하고 프로세스 멈춤을 방지한다. |
+| **NFR-03** | 민감 정보 및 실환경 프로젝트 비식별화 | `--dry-run` 및 기본 산출물(`report.md`)에 실제 프로젝트 ID, 도메인, IP, 토큰을 노출하지 않고 `sample-project-id` 등 가명을 사용한다. |
+| **NFR-04** | 서울 리전 기본 워크로드 점검 배치 | 워크로드 및 보안 정책 점검 기본 리전은 대한민국 서울 리전(`asia-northeast3`)을 적용한다. |
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Cloud Armor 정책 및 테스트 백엔드 리소스 생성 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=cloud-armor-java4shell-guard,env=sample,created-by=customer-engineer`).
-- **기본 배포 리전 정책**: 워크로드 점검 기본 리전은 서울 리전(`asia-northeast3`)을 적용한다.
 
 ---
 
@@ -121,35 +120,50 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (노출 워크로드 및 WAF 방어 공백 탐지) | **FR-01**, **FR-02** (계층형 설정 탐색 및 워크로드/정책 교차 진단) | **NFR-01** (최소 IAM 읽기 전용) | `diagnose.py` (`scan_exposed_workloads`, `audit_security_policies`) |
-| **BR-02** (Cloud Armor CEL 실환경 함정 감사) | **FR-03** (CEL 4대 실환경 함정 및 하위 표현식 한도 검출) | **NFR-02** (비대화형 호환성) | `diagnose.py` (`inspect_cel_pitfalls`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-04** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_diagnostics`, `--dry-run`) |
-| **BR-04** (단계별 배포 순서 및 근본 조치 가이드) | **FR-05** (표준 조치 CLI, Preview 검증 및 Teardown 가이드 생성) | **NFR-04** (자원 거버넌스 라벨) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (자원 거버넌스 라벨링 표준 준수) | **FR-05** (4대 표준 라벨 포함 CLI 처방 생성) | **NFR-04** (자원 거버넌스 준수) | `README.md`, `diagnose.py`, `report.md` |
+| **BR-01** (계층형 환경 설정 및 대상 정책 확정) | **FR-01** (계층형 환경 설정 탐색 및 정책 자동 확정) | **NFR-02**, **NFR-04** | `diagnose.py` (`parse_args`, `resolve_target_policy`) |
+| **BR-02** (AVX-512 VBMI 노출 워크로드 식별) | **FR-02** (Compute Engine, GKE, Cloud Run 노출 현황 진단) | **NFR-01**, **NFR-04** | `diagnose.py` (`scan_exposed_workloads`) |
+| **BR-03** (Backend Service 정책 연결 및 64KB 점검) | **FR-03** (External ALB 정책 연결 및 64KB 검사 상한 감사) | **NFR-01** | `diagnose.py` (`audit_security_policies`) |
+| **BR-04** (Cloud Armor CEL 4대 실환경 함정 감사) | **FR-04** (Custom CEL 4대 함정 패턴 정적 검출) | **NFR-01** | `diagnose.py` (`inspect_cel_pitfalls`) |
+| **BR-05** (가상 실행 기반 무중단 사전 검증) | **FR-05** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **NFR-03** | `diagnose.py` (`get_mock_diagnostics`) |
+| **BR-06** (순서 보장 배포 CLI 및 근본 조치 가이드) | **FR-06** (`--preview` 선배포, Enforce 전환 및 `UseAVX=2` 처방) | **NFR-01** | `diagnose.py` (`build_remediation_commands`) |
+| **BR-07** (마크다운 진단 리포트 자동 생성) | **FR-07** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **NFR-03** | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (테스트 리소스 가이드 내 4대 표준 라벨 주입) | **NFR-03** | `diagnose.py`, `README.md`, `report.md` |
 
 ---
 
-## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
-### FR-01: 계층형 환경 설정 및 대상 정책 자동 탐지
+### FR-01: 계층형 환경 설정 탐색 및 정책 자동 확정
 - **연관 BR**: `BR-01`
-- **구현 상세**: CLI 인자 > `.env` 및 환경 변수 > `gcloud config` 활성 프로젝트 > 대화형 번호 선택기(`sys.stdin.isatty()`) 순으로 프로젝트 및 점검 대상 Cloud Armor 정책을 확정한다.
+- **구현 상세**: CLI 인자 > `.env` 및 환경 변수 > `gcloud config` 활성 프로젝트 > 대화형 번호 선택기(`sys.stdin.isatty()`) 순으로 점검 대상 프로젝트, 리전, Cloud Armor 정책 및 Backend Service를 확정한다.
 
-### FR-02: AVX-512 VBMI 워크로드 및 Cloud Armor 정책 교차 진단
-- **연관 BR**: `BR-01`
-- **구현 상세**: Compute Engine VM 및 GKE 노드풀 머신 타입을 `N2`, `C3`, `C3D`, `C4`, `C4D`, `N4`, `N4D`, `M3`, `M4`, `A3`, `A4`, `G4`, `H3`, `X4`, `Z3` 계열과 대조해 잠재 노출 대상을 분류하고, Cloud Run 1세대/커스텀 컨테이너의 `JDK_JAVA_OPTIONS` 설정 여부 및 External ALB Backend Service의 Security Policy 연결 상태를 조회한다.
-
-### FR-03: CEL 4대 실환경 함정 정적 감사
+### FR-02: Compute Engine, GKE, Cloud Run 노출 현황 진단
 - **연관 BR**: `BR-02`
-- **구현 상세**: 등록된 Custom CEL 표현식에서 (1) `base64Decode() == ''` 부분 디코딩 우회 패턴, (2) 표준 Base64 헤더/본문 내 `.urlDecode()` 호출 오탐 패턴, (3) `request.body` 규칙의 `application/x-www-form-urlencoded` 미분리 패턴, (4) `request-body-inspection-size` 64KB 미설정 및 일반 캡처 그룹 `(...)` 사용 여부를 검출하여 `PASS`/`WARN`/`FAIL` 등급을 부여한다.
+- **구현 상세**: Compute Engine VM 및 GKE 노드풀 머신 타입을 AVX-512 VBMI 계열(`N2`, `C3`, `C3D`, `C4`, `C4D`, `N4`, `N4D`, `M3`, `M4`, `A3`, `A4`, `G4`, `H3`, `X4`, `Z3`)과 대조해 잠재 노출 대상을 분류하고, Cloud Run의 `JDK_JAVA_OPTIONS` 적용 상태를 점검한다.
 
-### FR-04: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-03: External ALB 정책 연결 및 64KB 검사 상한 감사
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출 없이 `sample-project-id` 가명 기반 모의 진단 데이터를 사용하여 터미널 출력 및 `report.md` 생성을 1초 이내에 완료한다.
+- **구현 상세**: External ALB Backend Service에 대상 Cloud Armor Security Policy가 선연결되어 있는지와 `request-body-inspection-size=64KB` 설정 충족 여부를 검증한다.
 
-### FR-05: 순서 보장 배포 CLI 및 근본 조치 리포트 생성
-- **연관 BR**: `BR-04`, `BR-05`
-- **구현 상세**: `request.body`/`request.params` 규칙 추가 전 Backend Service 선연결, `gcloud beta` 64KB 검사 상한 설정, Rule `1000/1010/1015/1020` `--preview` 선배포, Cloud Logging 조회 필터, `--no-preview` 전환 명령(4대 표준 라벨 포함) 및 `JDK_JAVA_OPTIONS="-XX:+IgnoreUnrecognizedVMOptions -XX:UseAVX=2"` 처방을 `report.md`에 기록한다.
+### FR-04: Custom CEL 4대 함정 패턴 정적 검출
+- **연관 BR**: `BR-04`
+- **구현 상세**: 등록된 Custom CEL 표현식에서 (1) `base64Decode() == ''` 부분 디코딩 우회, (2) 표준 Base64 헤더/본문 내 `.urlDecode()` 오탐, (3) `application/x-www-form-urlencoded` 미분리, (4) 일반 캡처 그룹 `(...)` 사용 여부를 검출해 `PASS`/`WARN`/`FAIL` 등급을 부여한다.
+
+### FR-05: `--dry-run` 외부 무호출 스모크 테스트 모드
+- **연관 BR**: `BR-05`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장 모의 Java 워크로드 3건 및 `prod-java-waf-policy` 데이터로 1초 이내에 진단 파이프라인을 완주한다.
+
+### FR-06: `--preview` 선배포, Enforce 전환 및 `UseAVX=2` 처방
+- **연관 BR**: `BR-06`
+- **구현 상세**: Backend Service 선연결, 64KB 검사 상한 설정, Rule `1000/1010/1015/1020` `--preview` 선배포, Cloud Logging 검증 필터, `--no-preview` 전환 명령 및 `JDK_JAVA_OPTIONS="-XX:+IgnoreUnrecognizedVMOptions -XX:UseAVX=2"` 근본 조치 명령을 출력한다.
+
+### FR-07: `report.md` 표준 마크다운 리포트 자동 덮어쓰기
+- **연관 BR**: `BR-07`
+- **구현 상세**: 진단 완료 시 노출 워크로드 요약 표, CEL 4대 함정 감사 결과 및 단계별 조치 명령을 담은 `report.md`를 스크립트 디렉터리 절대 경로에 자동 기록 및 덮어쓴다.
+
+### FR-08: 테스트 리소스 가이드 내 4대 표준 라벨 주입
+- **연관 BR**: `BR-08`
+- **구현 상세**: Cloud Armor 정책 및 로드 밸런싱 테스트 리소스 생성 명령 가이드에 `managed-by=google-cloud-0-to-1`, `scenario=cloud-armor-java4shell-guard`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨을 필수로 주입한다.
 
 ---
 

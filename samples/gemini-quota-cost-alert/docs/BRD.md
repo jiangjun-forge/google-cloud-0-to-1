@@ -23,15 +23,15 @@ Gemini API 비용 급증 및 예산 임계치 도달 시, Cloud Pub/Sub과 Cloud
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** | **현장 장애 및 리스크 사전 탐지** | Gemini API 비용 및 쿼터 임계치 실시간 경보 자동화 (`gemini-quota-cost-alert`) 관련 운영 리스크 및 설정 누락을 사전에 식별하여야 한다. | 필수 (P0) |
-| **BR-02** | **표준화된 자동 진단 체계 구축** | 수동 콘솔 점검에 따른 인적 오류와 장애 복구 지연 시간을 단축하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금 발생 전 가상 실행(--dry-run)으로 안전하게 정책을 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **실무자 조치 가이드 및 자원 정리(Teardown) 안내** | 비개발 직군과 운영 실무자가 즉시 참조할 수 있는 콘솔 조치 경로와 테스트 리소스 정리 절차를 제공하여야 한다. | 권장 (P1) |
+| **BR-01** | **계층형 환경 설정 및 결제 계정 자동 탐지** | CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 프로젝트, 결제 계정, 예산 규칙 및 Pub/Sub 주제를 자동 확정하여야 한다. | 필수 (P0) |
+| **BR-02** | **예산 경보 및 서킷 브레이커 구성 정밀 진단** | Cloud Billing 예산 알림 규칙, Cloud Pub/Sub 주제, Cloud Functions 2세대 차단 핸들러 구성 상태를 자동 점검하여 등급(`PASS`/`WARN`/`FAIL`)을 산출하여야 한다. | 필수 (P0) |
+| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 Google Cloud 과금이나 프로덕션 쿼터 차단 없이 `--dry-run` 모드로 예산 초과 JSON 페이로드와 차단 로직을 안전하게 검증하여야 한다. | 필수 (P0) |
+| **BR-04** | **서킷 브레이커 조치 가이드 및 표준 리포트 생성** | 운영 실무자가 즉시 적용할 수 있는 Cloud Functions 차단 코드, 콘솔 조치 URL, 정리 절차 및 표준 리포트(`report.md`)를 자동 생성하여야 한다. | 필수 (P0) |
 | **BR-05** | **표준 리소스 라벨링 적용 의무화** | 사내 거버넌스, FinOps 비용 배분 및 자원 추적성을 위해 Cloud Pub/Sub 주제, Cloud Functions 및 클라우드 리소스 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여야 한다. | 필수 (P0) |
 
 ---
 
-## 3. 대상 독자 및 이해관계자 (Target Audience)
-- **인프라 및 플랫폼 아키텍트 (`#Architect`)**: 멀티 프로젝트 아키텍처 표준 수립 및 설정 정합성 검증
-- **클라우드 개발 및 운영 실무자 (`#Developer`)**: 배포 파이프라인 및 운영 리소스 상태 신속 점검
-- **보안 및 비용 거버넌스 담당자 (`#FinOps`, `#SecOps`)**: 최소 권한 원칙(`roles/billing.costsManager, roles/billing.viewer, roles/cloudfunctions.developer, roles/pubsub.admin`) 준수 및 리소스 과금 누수 예방
+## 3. 대상 독자 및 이해 관계자 (Target Audience)
+- **인프라 및 플랫폼 아키텍트**: 멀티 프로젝트 비용 차단 서킷 브레이커 아키텍처 표준 수립 및 정합성 검증
+- **클라우드 개발 및 운영 실무자**: 예산 알림, Pub/Sub, Cloud Functions 파이프라인 상태 신속 점검
+- **보안 및 비용 거버넌스 담당자**: 최소 권한 원칙(`roles/billing.viewer`, `roles/billing.costsManager`, `roles/cloudfunctions.developer`, `roles/pubsub.admin`) 준수 및 API 비용 급증 방어

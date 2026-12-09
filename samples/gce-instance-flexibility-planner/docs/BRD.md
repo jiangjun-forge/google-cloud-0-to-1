@@ -19,22 +19,28 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 비즈니스 요구 사항 목록
+## 2. 비즈니스 요구 사항 목록 (1 BR = 1 Atomic Concern)
 
 ### BR-01: 사내 클러스터 및 인스턴스 그룹의 단일 머신 고착 취약점 진단
 - GKE 노드 풀 및 Compute Engine MIG 설정을 분석하여, 단일 머신 패밀리나 단일 존에만 고착되어 용량 고갈 시 확장이 중단될 수 있는 고위험 인프라 리소스를 식별해야 한다.
 
 ### BR-02: 동등 사양 기반 최적 대체 머신 패밀리 랭킹 산출
-- 기준 머신 사양(vCPU 및 메모리 비율)에 상응하는 최신 세대(N4 Emerald Rapids, C4A Axion ARM 등)부터 레거시 세대(N2D, N2)까지 성능 지수 및 상대 비용을 고려한 합리적인 우선순위 랭킹을 도출해야 한다.
+- 기준 머신 사양(vCPU 및 메모리 비율)에 상응하는 최신 세대(N4 Emerald Rapids, C4A Axion ARM 등)부터 레거시 세대(N2D, N2, C3)까지 성능 지수 및 상대 비용을 고려한 5단계 우선순위 랭킹을 도출해야 한다.
 
 ### BR-03: GKE 컨테이너 환경을 위한 Custom ComputeClass(CCC) 자동 생성
-- GKE 클러스터에서 용량 부족 시 차순위 머신으로 원활하게 폴백하고, 최상위 머신 자원이 복구되면 워크로드를 자동으로 복귀시키는 능동적 마이그레이션(`activeMigration`)이 포함된 선언적 `ComputeClass` 매니페스트를 즉시 생성해야 한다.
+- GKE 클러스터에서 용량 부족 시 차순위 머신으로 폴백하고 최상위 머신 자원 복구 시 자동 복귀하는 능동적 마이그레이션(`activeMigration`)이 포함된 선언적 `ComputeClass` 매니페스트를 생성해야 한다.
 
-### BR-04: Compute Engine VM 환경을 위한 MIG instanceSelections 및 bulkInsert 정책 생성
-- GCE Regional MIG에서 다중 머신 타입을 분산 프로비저닝할 수 있는 `instanceSelections` 정책과 대규모 단기 배치 연산에 필요한 `bulkInsert` API JSON 규격을 제공해야 한다.
+### BR-04: Compute Engine VM 환경을 위한 MIG `instanceSelections` 및 `bulkInsert` 정책 생성
+- GCE Regional MIG에서 다중 머신 타입을 분산 프로비저닝하는 `instanceSelections` 정책과 대규모 단기 배치 연산용 `bulkInsert` API JSON 규격을 생성해야 한다.
 
 ### BR-05: FinOps 상업적 유연성(Flex CUD) 결합 가이드 제공
-- 특정 머신 패밀리에 묶이는 자원 기반 CUD(Resource-based CUD)의 락인 한계를 극복하고, 전 리전/전 머신 패밀리에 교차 적용되는 금액 기반 Flex CUD 포트폴리오 최적화 방안을 제시해야 한다.
+- 특정 머신 패밀리에 묶이는 자원 기반 CUD의 락인 한계를 극복하고 전 리전 및 전 머신 패밀리에 교차 적용되는 금액 기반 Flex CUD 포트폴리오 최적화 방안을 제시해야 한다.
 
-### BR-06: 자원 거버넌스 라벨링 표준 준수
-- GKE 노드 풀 및 Compute Engine 인스턴스 템플릿/MIG 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gce-instance-flexibility-planner`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여 FinOps 비용 추적성을 보장하여야 한다.
+### BR-06: 마크다운 진단 리포트(`report.md`) 자동 생성
+- 취약점 분석, 5단계 랭킹 표, CCC YAML 및 MIG 정책을 포함한 표준 마크다운 리포트(`report.md`)를 스크립트 경로에 자동 기록 및 갱신해야 한다.
+
+### BR-07: 자동화 파이프라인 연계용 JSON 구조화 출력
+- `--json` 플래그 실행 시 취약점 목록과 5단계 대체 머신 랭킹을 유효한 JSON 형식으로 표준 출력해야 한다.
+
+### BR-08: 사내 거버넌스 4대 표준 리소스 라벨링 준수
+- GKE 노드 풀 및 Compute Engine 인스턴스 템플릿/MIG 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gce-instance-flexibility-planner`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여야 한다.

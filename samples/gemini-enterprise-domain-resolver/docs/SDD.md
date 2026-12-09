@@ -113,10 +113,10 @@ sequenceDiagram
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/viewer`)만을 요구하며, 실제 도메인 인수와 DNS 변경은 분리된 관리자 콘솔에서 수행한다. |
-| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 기업 도메인이나 개인 식별 정보(PII)를 하드코딩하지 않으며(`example.com`, `sample-project-id` 가명 사용), 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **사내 거버넌스 4대 필수 표준 라벨링 준수** | 연계된 GCP 프로젝트 및 테넌트 인프라 리소스 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-domain-resolver`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 적용한다. |
+| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/viewer`)만을 요구하며 실제 도메인 인수나 외부 DNS 변경을 자동 집행하지 않는다. |
+| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 도메인(`example.com`)을 채택한다. |
+| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 기본 리포트 내에 실제 기업 도메인이나 개인 식별 정보(PII)를 하드코딩하지 않고 `example.com`, `sample-project-id` 가명만 사용하며, 모든 외부 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
+| **NFR-04** | **기본 리전 규약 준수** | 연계된 일반 클라우드 인프라 리소스 구성 시 대한민국 서울 리전(`asia-northeast3`) 기본 리전 표준을 준수한다. |
 
 ---
 
@@ -124,35 +124,40 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
-| **BR-02** (도메인 선점 충돌 및 TXT 검증 정밀 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (가상 실행 스모크 테스트 지원) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
-| **BR-04** (도메인 인수 및 Cloud Identity 조치 가이드) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리) | **NFR-04** (표준 리소스 라벨링) | `diagnose.py`, `report.md` |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 표준 라벨링 주입) | **NFR-04** (표준 리소스 라벨링) | `diagnose.py` |
+| **BR-01** (계층형 환경 설정 및 점검 도메인 자동 탐지) | **FR-01** (계층형 설정 및 도메인, 프로젝트 파싱) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-02** (DNS TXT 검증 및 `domain_in_use` 충돌 진단) | **FR-02** (DNS TXT 조회 및 선점 충돌 판정) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-03** (Cloud Identity Free 테넌트 인수 가이드) | **FR-03** (소유권 인수 및 계정 통합 콘솔 가이드) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-04** (가상 실행 기반 무과금 사전 검증) | **FR-04** (`--dry-run` 시뮬레이션 스모크 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
+| **BR-05** (마크다운 진단 리포트 자동 생성) | **FR-05** (`report.md` 렌더링 및 덮어쓰기) | **NFR-03** (민감 정보 비식별화) | `diagnose.py`, `report.md` |
+| **BR-06** (연계 클라우드 리소스 4대 표준 라벨링 준수) | **FR-06** (연계 리소스 가이드 4대 표준 라벨 주입) | **NFR-04** (기본 리전 규약 준수) | `diagnose.py` |
 
 ---
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+### FR-01: 계층형 환경 설정 및 점검 도메인, 프로젝트 파싱
 - **연관 BR**: `BR-01`
-- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 도메인과 프로젝트를 자동 확정한다.
+- **구현 상세**: CLI 인자(`-d`/`--domain`, `-p`/`--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 대상 도메인과 프로젝트를 확정한다.
 
-### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+### FR-02: DNS TXT 레코드 검증 및 `domain_in_use` 충돌 판정
 - **연관 BR**: `BR-02`
-- **구현 상세**: 외부 DNS TXT 레코드(`google-site-verification`) 존재 여부와 `domain_in_use` 비관리 계정 선점 상태를 분석하여 조치 필요 등급을 산출한다.
+- **구현 상세**: 외부 DNS TXT 레코드(`google-site-verification`) 존재 여부와 `domain_in_use` 비관리 계정 선점 상태를 분석하여 `VERIFIED`/`NOT VERIFIED` 및 조치 필요 등급을 산출한다.
 
-### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-03: Cloud Identity Free 테넌트 인수 및 계정 통합 가이드 생성
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 DNS/Admin API 호출을 우회하고 내장된 `example.com` 충돌 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+- **구현 상세**: 유료 Google Workspace 없이 Cloud Identity Free로 도메인 소유권을 인수하고 미관리 계정을 통합 또는 분리(`gtempaccount.com`)하는 단계별 Google Admin Console Bare URL과 절차를 출력한다.
 
-### FR-04: 직관적 콘솔 조치 가이드 및 리소스 정리 안내
+### FR-04: 가상 실행(`--dry-run`) 시뮬레이션 스모크 모드
 - **연관 BR**: `BR-04`
-- **구현 상세**: Google Admin Console 도메인 관리/사용자 통합/Cloud Identity Free 구독 URL(Bare URL 표준)과 단계별 소유권 인수 절차를 출력한다.
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 DNS 및 Admin API 호출을 우회하고 내장된 `example.com` 충돌 시뮬레이션 데이터(미관리 계정 8명)로 1초 내에 진단을 검증한다.
 
-### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
+### FR-05: 마크다운 진단 리포트(`report.md`) 자동 생성
 - **연관 BR**: `BR-05`
-- **구현 상세**: 연계 클라우드 리소스 생성 가이드에 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입한다.
+- **구현 상세**: 도메인 충돌 판정 결과, DNS TXT 검증 상태 및 단계별 인수 체크리스트를 표준 마크다운 형식의 `report.md`로 자동 저장 및 덮어쓴다.
+
+### FR-06: 연계 클라우드 리소스 4대 표준 라벨 주입
+- **연관 BR**: `BR-06`
+- **구현 상세**: 연계된 GCP 프로젝트 및 테넌트 인프라 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-domain-resolver`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입한다.
 
 ---
 

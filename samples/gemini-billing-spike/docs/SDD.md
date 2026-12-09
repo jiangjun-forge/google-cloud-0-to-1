@@ -117,10 +117,10 @@ sequenceDiagram
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/monitoring.viewer`, `roles/viewer`)만을 요구하며 불필요한 쓰기 권한을 강제하지 않는다. |
+| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 읽기 권한(`roles/monitoring.viewer`, `roles/viewer`)만을 요구하며 API 키 삭제나 정책 변경을 자동 집행하지 않는다. |
 | **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID, 실제 API 키, 개인 식별 정보(PII)를 하드코딩하지 않으며(`sample-project-id` 가명 사용), 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **표준 리소스 라벨링 및 기본 리전 규약** | 재발 방지용 예산 알림 및 로깅 리소스 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-billing-spike`, `env=sample`, `created-by=customer-engineer`)을 적용하며, Gemini API 호출 리전 `global` 및 일반 인프라 기본 리전 `asia-northeast3` 표준을 준수한다. |
+| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 기본 리포트 내에 실제 프로젝트 ID, 실제 API 키, 개인 식별 정보(PII)를 하드코딩하지 않고 `sample-project-id` 가명만 사용하며, 모든 외부 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
+| **NFR-04** | **기본 리전 규약 준수** | Gemini API 호출 리전 `global`과 일반 클라우드 인프라 기본 리전 `asia-northeast3` 표준을 일관되게 준수한다. |
 
 ---
 
@@ -128,30 +128,40 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
-| **BR-02** (감사 로그 부재 시 무료 지표 기반 역추적) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (가상 실행 스모크 테스트 지원) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
-| **BR-04**, **BR-05** (조치 가이드 및 라벨링) | **FR-04** (콘솔 조치 가이드 및 4대 표준 라벨링) | **NFR-04** (표준 리소스 라벨링) | `diagnose.py`, `report.md` |
+| **BR-01** (계층형 환경 설정 및 조회 기간 자동 탐지) | **FR-01** (계층형 설정 및 조회 기간 파싱) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-02** (Cloud Monitoring 지표 기반 자격 증명 역추적) | **FR-02** (`serviceruntime` 자격 증명별 점유율 집계) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-03** (이상 자격 증명 차단 CLI 및 콘솔 가이드) | **FR-03** (차단 처방 명령어 및 콘솔 Bare URL 생성) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-04** (가상 실행 기반 무과금 사전 검증) | **FR-04** (`--dry-run` 시뮬레이션 스모크 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
+| **BR-05** (마크다운 진단 리포트 자동 생성) | **FR-05** (`report.md` 렌더링 및 덮어쓰기) | **NFR-03** (민감 정보 비식별화) | `diagnose.py`, `report.md` |
+| **BR-06** (재발 방지 리소스 4대 표준 라벨링 준수) | **FR-06** (예산 알림 및 로깅 가이드 4대 표준 라벨 주입) | **NFR-04** (기본 리전 규약 준수) | `diagnose.py` |
 
 ---
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+### FR-01: 계층형 환경 설정 및 조회 기간 파싱
 - **연관 BR**: `BR-01`
-- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 조회 기간을 자동 확정한다.
+- **구현 상세**: CLI 인자(`-p`/`--project`, `-d`/`--days`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 분석 대상 프로젝트와 시계열 조회 기간(기본 90일)을 확정한다.
 
-### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+### FR-02: Cloud Monitoring 기본 지표 기반 자격 증명별 점유율 집계
 - **연관 BR**: `BR-02`
-- **구현 상세**: `serviceruntime.googleapis.com/api/request_count` 지표를 수집하여 `credential_id` 유형별 호출 점유율(%) 및 상위 호출 메서드(`GenerateContent`, `StreamGenerateContent`)를 집계한다.
+- **구현 상세**: `serviceruntime.googleapis.com/api/request_count` 지표를 수집하여 `credential_id` 유형(`apikey:`, `serviceAccount:`, `oauth2:`)별 호출 건수, 점유율(%) 및 상위 호출 메서드(`GenerateContent`, `StreamGenerateContent`)를 집계한다.
 
-### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-03: 이상 자격 증명 차단 처방 및 콘솔 조치 가이드 생성
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+- **구현 상세**: 80% 이상 트래픽이 집중된 유출 의심 자격 증명을 식별하고, API 키 삭제/제한 CLI 명령어와 Google Cloud Console 자격 증명 및 서비스 계정 관리 Bare URL을 출력한다.
 
-### FR-04: 직관적 콘솔 조치 가이드 및 리소스 정리 안내
-- **연관 BR**: `BR-04`, `BR-05`
-- **구현 상세**: 진단 결과 하단에 Google Cloud Console 자격 증명/서비스 계정 조치 URL(Bare URL 표준)과 4대 필수 라벨이 포함된 CLI 복구 명령어를 출력한다.
+### FR-04: 가상 실행(`--dry-run`) 시뮬레이션 스모크 모드
+- **연관 BR**: `BR-04`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 Cloud Monitoring API 호출을 우회하고 내장된 148,250건 시뮬레이션 시계열 데이터로 1초 내에 전체 진단 절차를 검증한다.
+
+### FR-05: 마크다운 진단 리포트(`report.md`) 자동 생성
+- **연관 BR**: `BR-05`
+- **구현 상세**: 자격 증명별 호출 점유율 표, 상위 메서드 분포, 차단 처방 명령어 및 조치 체크리스트를 표준 마크다운 형식의 `report.md`로 자동 저장 및 덮어쓴다.
+
+### FR-06: 재발 방지 리소스 4대 표준 라벨 주입
+- **연관 BR**: `BR-06`
+- **구현 상세**: 예산 알림 및 로깅 리소스 생성 안내 명령어에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-billing-spike`, `env=sample`, `created-by=customer-engineer`) 플래그를 누락 없이 포함한다.
 
 ---
 

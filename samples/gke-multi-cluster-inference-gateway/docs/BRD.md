@@ -26,20 +26,23 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 비즈니스 요구 사항 목록
 
-### BR-01: 멀티 클러스터 GPU 라우팅 토폴로지 자동 진단
-- 사내 운영 환경의 로드 밸런서(Global External ALB), URL Map, 백엔드 서비스 및 NEG(Network Endpoint Group) 구성을 조회하여 다계층 프록시 중계 병목 유무를 식별하여야 한다.
+### BR-01: 글로벌 L7 로드 밸런서 및 URL Map 라우팅 토폴로지 진단
+- 사내 운영 환경의 로드 밸런서(Global External ALB)와 URL Map 라우팅 규칙(가중치 기반 분배 및 합계 100% 일치성)을 조회하여 다계층 프록시 중계 병목 유무를 식별하여야 한다.
 
-### BR-02: GPU 인퍼런스 가중치 및 지능형 부하 분산 점검
-- 분산 클러스터 백엔드 간에 가중치 기반 라우팅(Weight-based Routing), 실시간 KV-cache 점유율(임계치 40% 도달 시 자동 오버플로), 최소 요청 분배(LEAST_REQUEST), 타임아웃 및 이상치 탐지(Outlier Detection / Circuit Breaker)가 적절히 구성되었는지 검증하여야 한다.
+### BR-02: GPU 백엔드 부하 분산, KV-Cache 오버플로 및 스트리밍 타임아웃 점검
+- 분산 클러스터 백엔드 서비스에 최소 활성 요청 분배(`LEAST_REQUEST`), 실시간 KV-Cache 점유율(임계치 40% 도달 시 자동 오버플로) 및 긴 스트리밍 LLM 추론용 백엔드 타임아웃(`timeoutSec >= 600`)이 적절히 구성되었는지 검증하여야 한다.
 
-### BR-03: 지연 시간 단축 및 라이선스 비용 절감 수치 소명
-- Istio 3홉 중계 대비 Anycast 1홉 플랫 직결 시의 예상 RTT 지연 개선 효과와 GKE Fleet 라이선스 회피 효과를 비교 리포트로 산출하여야 한다.
+### BR-03: 서킷 브레이커 및 이상치 탐지(Outlier Detection) 정책 감사
+- 특정 GPU 클러스터에서 연속 5xx 오류나 급격한 지연이 발생할 때 트래픽을 즉시 정상 타 클러스터로 격리 우회하는 서킷 브레이커 및 이상치 탐지(Outlier Detection) 설정 구비 여부를 감사하여야 한다.
 
-### BR-04: CISO 및 인프라 아키텍트용 원클릭 완제품 리포트 생성
-- 진단 즉시 사내 인프라 아키텍처 리뷰 및 개선 기안서로 활용할 수 있도록 표준 마크다운 리포트(`report.md`)와 최적화 `gcloud` 처방 스크립트를 자동 생성하여야 한다.
+### BR-04: 하이브리드 및 인터넷 NEG 기반 멀티 클라우드 직결 무결성 검증
+- 타 클라우드(AWS EKS 등) 및 온프레미스 GPU 팜을 GKE Fleet 관리 라이선스 비용 없이 글로벌 Anycast VIP로 1홉 직결 수용하기 위한 Hybrid NEG 및 Internet NEG 구성 무결성을 점검하여야 한다.
 
-### BR-05: 공식 GKE Inference Gateway 3대 제약 준수 및 우회 처방
+### BR-05: 지연 단축 및 비용 비교 완제품 리포트(`report.md`) 자동 생성
+- Istio 다계층 중계 대비 Anycast 1홉 플랫 직결 전환 시 예상 RTT 지연 단축 및 라이선스 회피 효과 조견표와 실행 가능한 `gcloud` 복구 스크립트를 포함한 표준 마크다운 리포트(`report.md`)를 자동 생성하여야 한다.
+
+### BR-06: 공식 GKE Inference Gateway 3대 제약 준수 및 우회 처방
 - 구글 공식 문서에 명시된 3대 제약(동일 VPC 제약, 백엔드 서비스당 최대 50개 NEG 한계, Model Armor 미지원)을 감사하고, 멀티 클라우드 수용 시 Internet/Hybrid NEG 분리 및 Cloud Armor WAF 결합 아키텍처를 처방하여야 한다.
 
-### BR-06: 사내 거버넌스 4대 필수 라벨링 준수
-- GKE 클러스터, Global ALB 백엔드 서비스, NEG 등 인프라 자원 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 보장하여야 한다.
+### BR-07: 사내 거버넌스 4대 필수 라벨링 준수
+- GKE 클러스터, Global ALB 백엔드 서비스, NEG 등 인프라 자원 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다.

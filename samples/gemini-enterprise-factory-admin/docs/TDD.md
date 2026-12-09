@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Gemini Enterprise 어드민 및 배치 거버넌스 모듈 (`gemini-enterprise-factory-admin`)
 
-본 문서는 `gemini-enterprise-factory-admin`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `gemini-enterprise-factory-admin`의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 검증하기 위한 테스트 전략, 1:1 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-08`, `TC-NFR-01`~`TC-NFR-05`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -32,51 +32,101 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
 | :--- | :--- | :--- |
-| **FR-01**, **FR-05** (벌크 배치 검증, 선별 비공개, 승격, 회수) | **TC-02**, **TC-03** | `--batch-id`, `--demote-batch`, `--promote-batch`, `--cleanup-batch` 시뮬레이션 확인 |
-| **FR-02** (커넥터 동기화 및 ACL 헬스체크) | **TC-04** | `--connector-health` 실행 시 동기화/토큰 상태 진단 확인 |
-| **FR-03**, **FR-04** (30/60일 미사용 ROI 및 429 감사 SQL) | **TC-02**, **TC-05** | `report.md` 내 BigQuery 감사 SQL 팩 포함 확인 |
-| **FR-06**, **FR-07** (로그 싱크, 4대 라벨, 2.0초 타임아웃) | **TC-05**, **TC-06** | 4대 라벨, 콘솔 딥링크 및 오프라인 폴백 확인 |
-| **NFR-01**~**NFR-04** (단일 실행, 4대 라벨, 가상 실행, 타임아웃) | **TC-01**, **TC-02**, **TC-05**, **TC-06** | 비대화형 무정지, 가명화 및 모델/리전 표준 확인 |
+| **FR-01** (`--batch-id`, `--demote-batch`, `--promote-batch`, `--cleanup-batch`) | **TC-01** | `--batch-id` 및 선별 비공개/승격/회수 시뮬레이션 확인 |
+| **FR-02** (Discovery Engine 에이전트/커넥터 동기화 진단) | **TC-02** | `--connector-health` 동기화 및 OAuth 토큰 상태 확인 |
+| **FR-03** (BigQuery 미사용 좀비 ROI 감사 SQL 생성기) | **TC-03** | 30/60일 미사용 좀비 ROI 감사 SQL 포함 확인 |
+| **FR-04** (BigQuery 텔레메트리 및 429 에러 추적 SQL) | **TC-04** | 토큰 소비 톱 10 및 429 역추적 SQL 포함 확인 |
+| **FR-05** (배치 상태, 공유 범위 변경 및 삭제 도구) | **TC-05** | `--cleanup-batch` 일괄 제어 및 비파괴 시뮬레이션 확인 |
+| **FR-06** (Cloud Logging 싱크 빌더 및 콘솔 딥링크) | **TC-06** | 로그 싱크 구성 스크립트 및 GE Admin Bare URL 확인 |
+| **FR-07** (어드민 인프라 및 BigQuery 4대 표준 라벨 주입) | **TC-07** | 리소스 생성 가이드 내 4대 표준 라벨 플래그 확인 |
+| **FR-08** (2.0초 타임아웃 및 결정론적 폴백 `report.md`) | **TC-08** | 오프라인 폴백 및 `report.md` 자동 생성 확인 |
+| **NFR-01** (순수 Python 단일 실행 및 비대화형 호환) | **TC-NFR-01** | `--help` 17개 옵션 출력 및 빈 파이프 무정지 종료 확인 |
+| **NFR-02** (EUC OAuth 최소 권한 경계 및 PII 비노출) | **TC-NFR-02** | EUC 인가 경계 안내 및 자격 증명 평문, PII 0건 확인 |
+| **NFR-03** (결정론적 가상 실행 보장) | **TC-NFR-03** | `--dry-run` `sample-project-id` 가명화 및 미변경 확인 |
+| **NFR-04** (외부 호출 소켓 타임아웃 방어) | **TC-NFR-04** | 2.0초~10.0초 타임아웃 내 프로세스 무정지 확인 |
+| **NFR-05** (기본 모델 및 리전 규약 준수) | **TC-NFR-05** | `gemini-4-hydrogen`, `global`, `asia-northeast3` 확인 |
 
 ---
 
-## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
-### TC-01: CLI 도움말 및 옵션 출력 검증
-- **검증 대상**: `NFR-01`
-- **사전 조건**: Python 3 실행 환경
-- **실행 명령**: `python diagnose.py --help`
-- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 17개 CLI 옵션 및 기본값 정상 출력
-
-### TC-02: 가상 실행 스모크 테스트 및 어드민 프로비저닝 명세 검증
-- **검증 대상**: `FR-01`, `FR-03`, `FR-04`, `NFR-03`
-- **사전 조건**: GCP 인증 불필요
-- **실행 명령**: `python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, `sample-project-id`, `sample-ge-app-id` 기반 프로비저닝 명세 및 `report.md` 생성
-
-### TC-03: 배치 ID 기반 선별 비공개 전환 시뮬레이션 검증
-- **검증 대상**: `FR-01`, `FR-05`
+### TC-01: 벌크 배치(`batch-id`) 조회 및 선별 비공개, 승격 시뮬레이션 검증
+- **검증 대상**: `FR-01`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run --batch-id bulk-20261203-093000 --demote-batch bulk-20261203-093000`
-- **기대 결과 (Pass 기준)**: 지정 `batch-id` 대상 선별 비공개(`PRIVATE`) 전환 시뮬레이션 정상 수행
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 지정 `batch-id` 소속 자산 필터링 및 `PRIVATE` 전환 시뮬레이션 정상 수행
 
-### TC-04: 커넥터 동기화 및 ACL 헬스체크 옵션 검증
+### TC-02: 에이전트, 스킬 및 커넥터 동기화 헬스체크 검증
 - **검증 대상**: `FR-02`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run --connector-health`
-- **기대 결과 (Pass 기준)**: `DataStore`/`DataConnector` 동기화 및 ACL 헬스체크 진단 결과 출력
+- **기대 결과 (Pass 기준)**: 등록 에이전트, 스킬 및 `DataStore`/`DataConnector` 동기화, OAuth 토큰 이상 여부 표 출력
 
-### TC-05: 4대 표준 라벨링, 감사 SQL 및 비식별화 검증
-- **검증 대상**: `FR-03`, `FR-06`, `NFR-02`
-- **사전 조건**: **TC-02** 선행 완료
+### TC-03: 활성 사용자 및 30/60일 미사용 좀비 ROI 감사 SQL 검증
+- **검증 대상**: `FR-03`
+- **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
-- **기대 결과 (Pass 기준)**: 4대 표준 라벨, BigQuery 감사 SQL, 로그 싱크 명령 포함 및 PII, 시크릿 0건 확인
+- **기대 결과 (Pass 기준)**: 부서별 DAU/MAU 및 30일/60일 호출 0건 좀비 자산 식별용 BigQuery SQL 포함 확인
 
-### TC-06: 비대화형 파이프 입력 방어 및 읽기 전용 안전성 검증
-- **검증 대상**: `FR-07`, `NFR-01`, `NFR-04`
-- **사전 조건**: 비대화형 표준 입력
-- **실행 명령**: `echo "" | python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 자산 미변경 확인
+### TC-04: 토큰 소비 톱 10 및 429 쓰로틀링 역추적 SQL 검증
+- **검증 대상**: `FR-04`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: 부서별, 계정별 토큰 소비 톱 10 및 429 `RESOURCE_EXHAUSTED` 역추적 BigQuery SQL 포함 확인
+
+### TC-05: 에이전트 배치 상태, 공유 제어 및 일괄 회수 시뮬레이션 검증
+- **검증 대상**: `FR-05`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --cleanup-batch bulk-20261203-093000`
+- **기대 결과 (Pass 기준)**: 지정 `batch-id` 일괄 회수 시뮬레이션 정상 수행 및 실제 클라우드 자산 미삭제 확인
+
+### TC-06: Cloud Logging 싱크 스크립트 및 콘솔 딥링크 검증
+- **검증 대상**: `FR-06`
+- **사전 조건**: **TC-03** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
+- **기대 결과 (Pass 기준)**: BigQuery 로그 싱크 구성 명령어 및 Google Cloud Console GE Admin Bare URL 포함 확인
+
+### TC-07: 어드민 인프라 및 BigQuery 4대 표준 라벨 주입 검증
+- **검증 대상**: `FR-07`
+- **사전 조건**: **TC-03** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 라벨 검사
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-factory-admin`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨 포함 확인
+
+### TC-08: 에어갭 폴백 및 마크다운 리포트(`report.md`) 자동 생성 검증
+- **검증 대상**: `FR-08`
+- **사전 조건**: 샘플 디렉터리 쓰기 권한
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 연결 없이 결정론적 폴백으로 `report.md` 정상 생성 및 덮어쓰기 확인
+
+### TC-NFR-01: 순수 Python 단일 실행 및 비대화형 파이프 방어 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: Python 3 실행 환경 및 비대화형 표준 입력
+- **실행 명령**: `python diagnose.py --help && echo "" | python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 17개 CLI 옵션 정상 출력 및 입력 대기(Hang) 없이 종료 코드 `0` 반환
+
+### TC-NFR-02: EUC OAuth 최소 권한 경계 및 PII 비노출 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: **TC-08** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 보안 스캔
+- **기대 결과 (Pass 기준)**: EUC OAuth Pass-through 경계 명시, 자격 증명 평문 및 PII 0건 확인
+
+### TC-NFR-03: 결정론적 가상 실행 및 가명화 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `sample-project-id`, `sample-ge-app-id` 가명 유지 및 실제 클라우드 자산 미변경 확인
+
+### TC-NFR-04: 외부 호출 소켓 타임아웃 방어 검증
+- **검증 대상**: `NFR-04`
+- **사전 조건**: 오프라인 또는 가상 실행 환경
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 2.0초~10.0초 타임아웃 정책 준수로 프로세스 멈춤 없이 신속 종료
+
+### TC-NFR-05: 기본 모델 및 리전 규약 준수 검증
+- **검증 대상**: `NFR-05`
+- **사전 조건**: `LOCATION` 환경 변수 미설정 상태
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `gemini-4-hydrogen` 모델, `global` Discovery Engine 리전, `asia-northeast3` 일반 인프라 리전 표준 확인
 
 ---
 
@@ -123,6 +173,6 @@ python diagnose.py --cleanup-batch bulk-20261203-093000
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 가명 엔진(`sample-ge-app-id`) 및 모의 배치/커넥터 텔레메트리를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. **TC-01**~**TC-08**, **TC-NFR-01**~**TC-NFR-05** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID, 자격 증명 평문, PII 0건, 4대 표준 라벨 포함 확인.
   3. 오프라인/비대화형 환경에서 타임아웃 방어 및 무정지 실행 보장.

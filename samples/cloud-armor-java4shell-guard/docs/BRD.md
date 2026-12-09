@@ -23,15 +23,18 @@ OpenJDK `17.0.6+`, `21.x`, `25.x`, `27.x`가 AVX-512 VBMI 명령어를 지원하
 
 ---
 
-## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
+## 2. 핵심 비즈니스 요구 사항 (Business Requirements, 1 BR = 1 Atomic Concern)
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** | **노출 워크로드 및 WAF 방어 공백 사전 탐지** | 사내 프로젝트 내 AVX-512 VBMI 지원 x86-64 머신 시리즈(Compute Engine, GKE 노드풀)와 Cloud Armor Security Policy의 `CVE-2026-114938` 가상 패치 누락 또는 우회 가능 설정을 사전에 식별하여야 한다. | 필수 (P0) |
-| **BR-02** | **Cloud Armor CEL 실환경 함정 정적 감사** | `base64Decode() == ''` 부분 디코딩 우회 패턴, `Cookie`/JSON/XML 본문 내 `.urlDecode()` 오탐 패턴, `application/x-www-form-urlencoded` 미분리 패턴 등 실환경 검증에서 확인된 CEL 오류를 자동 검출하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP API 조회나 정책 변경 없이 `--dry-run` 플래그로 안전하게 진단 로직과 리포트(`report.md`) 출력 서식을 검증할 수 있어야 한다. | 필수 (P0) |
-| **BR-04** | **단계별 배포 순서 및 근본 조치 가이드 제공** | `request.body`/`request.params` 룰의 Backend Service 선연결 순서, 64KB 본문 검사 상한 설정, `--preview` 선적용 후 Enforce 전환 명령, `JDK_JAVA_OPTIONS` 적용 및 자원 정리(Teardown) 절차를 제공하여야 한다. | 권장 (P1) |
-| **BR-05** | **자원 거버넌스 라벨링 표준 준수** | 테스트용 Cloud Armor 및 로드 밸런싱 리소스 생성 가이드에서 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=cloud-armor-java4shell-guard`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 안내하여야 한다. | 필수 (P0) |
+| **BR-01** | **계층형 환경 설정 및 대상 정책 자동 확정** | CLI 인자, `.env`, `gcloud config` 활성 설정 및 대화형 번호 선택기를 통해 점검 대상 프로젝트, 리전, Cloud Armor 정책을 자동 확정하여야 한다. | 필수 (P0) |
+| **BR-02** | **AVX-512 VBMI 노출 워크로드 식별** | 사내 프로젝트 내 AVX-512 VBMI 지원 x86-64 머신 시리즈(Compute Engine, GKE 노드풀) 및 Cloud Run 런타임의 `JDK_JAVA_OPTIONS` 완화 적용 여부를 식별하여야 한다. | 필수 (P0) |
+| **BR-03** | **Backend Service 정책 연결 및 본문 검사 상한 점검** | External ALB Backend Service의 Cloud Armor Security Policy 연결 상태와 `request-body-inspection-size` 64KB 설정 여부를 점검하여야 한다. | 필수 (P0) |
+| **BR-04** | **Cloud Armor CEL 4대 실환경 함정 정적 감사** | `base64Decode() == ''` 부분 디코딩 우회, `Cookie`/JSON/XML 내 `.urlDecode()` 오탐, `application/x-www-form-urlencoded` 미분리 및 정규식 캡처 그룹 오류를 자동 검출하여야 한다. | 필수 (P0) |
+| **BR-05** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP API 조회나 정책 변경 없이 `--dry-run` 플래그로 안전하게 진단 로직과 출력 서식을 검증할 수 있어야 한다. | 필수 (P0) |
+| **BR-06** | **순서 보장 배포 CLI 및 근본 조치 가이드 제공** | Backend Service 선연결, 64KB 본문 검사 상한 설정, `--preview` 선적용 후 `--no-preview` 전환 명령 및 `JDK_JAVA_OPTIONS` 근본 조치 가이드를 제공하여야 한다. | 필수 (P0) |
+| **BR-07** | **마크다운 진단 리포트(`report.md`) 자동 생성** | 진단 완료 시 사내 공유 및 복습용 표준 마크다운 리포트(`report.md`)를 스크립트 경로에 자동 기록 및 갱신하여야 한다. | 권장 (P1) |
+| **BR-08** | **사내 거버넌스 4대 표준 리소스 라벨링 준수** | 테스트용 Cloud Armor 및 로드 밸런싱 리소스 생성 가이드에서 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=cloud-armor-java4shell-guard`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 안내하여야 한다. | 필수 (P0) |
 
 ---
 

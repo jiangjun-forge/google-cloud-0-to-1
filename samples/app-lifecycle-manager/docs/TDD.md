@@ -16,68 +16,152 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): 엔터프라이즈 AI 앱 생애 주기 및 콜드라인 냉동 거버넌스 진단기
 
-본 문서는 `app-lifecycle-manager`의 기능 요구 사항(`FR-01`~`FR-09`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `app-lifecycle-manager`의 기능 요구 사항(`FR-01`~`FR-12`) 및 비기능 요구 사항(`NFR-01`~`NFR-06`)을 1:1 원자적으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-12`, `TC-NFR-01`~`TC-NFR-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
 ## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-- **CLI 인터페이스 검증**: `--help` 출력 및 `--check-duplicate`, `--restore-query`, `--region`, `-p`/`--project` 인자 파싱을 검증한다.
-- **5단계 결정론적 가상 실행 검증 (`--dry-run`)**: 내장 7개 사내 앱 인벤토리로 시맨틱 중복 게이트 -> Hit/TTL 코호트 분류 -> GQL 블라스트 반경 분석 -> Coldline 타임캡슐 및 `rehydrate.sh` 합성 -> 자연어 복원 검색 전 과정을 외부 API 호출 없이 검증한다.
-- **보안 및 블라스트 반경 가드 검증**: 평문 시크릿 4건 마스킹(`<REDACTED_SECRET_MANAGER_REF>`) 및 미차단 활성 호출자 거부(`ValueError`) 안전 게이트를 확인한다.
+- **1:1 원자적 검증 원칙**: 모든 기능 요구 사항(`FR-01`~`FR-12`)은 1:1 대응하는 `TC-01`~`TC-12`로, 모든 비기능 요구 사항(`NFR-01`~`NFR-06`)은 `TC-NFR-01`~`TC-NFR-06`로 독립 검증한다.
+- **5단계 결정론적 가상 실행 검증 (`--dry-run`)**: 내장 7개 사내 앱 인벤토리로 시맨틱 중복 게이트, Aspect 등록, Hit/TTL 코호트 분류, GQL 블라스트 반경 분석, 업스트림/NHI 차단, Coldline 타임캡슐, `rehydrate.sh`, 자연어 복원 검색, 프로덕션 승격 및 영수증 출력을 각각 독립 단언한다.
+- **보안 및 블라스트 반경 가드 검증**: 평문 시크릿 4건 마스킹(`<REDACTED_SECRET_MANAGER_REF>`), 미차단 활성 호출자 거부(`ValueError`), 리전/모델 표준 및 비식별화 원칙을 확인한다.
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD, 1:1 Atomic)
 
-| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :--- | :--- |
-| **FR-01**, **FR-02** (시맨틱 중복 게이트 및 Aspect 등록) | **TC-02**, **TC-03** | 기본 및 커스텀 `--check-duplicate` 질의로 유사도 매칭 확인 |
-| **FR-03** (파레토 4대 코호트 분류) | **TC-02** | 냉동 4건, 승격 1건, 기 냉동 1건, 활성 유지 1건 분류 확인 |
-| **FR-04**, **FR-05** (GQL 리니지 및 업스트림/NHI 차단) | **TC-02**, **TC-04** | Property Graph DDL/GQL 및 결정론적 차단 명령어 생성 확인 |
-| **FR-06**, **FR-07** (Coldline 타임캡슐 및 프로덕션 승격) | **TC-02**, **TC-05** | 평문 시크릿 살균, `rehydrate.sh`, Cloud Build 승격 패키지 확인 |
-| **FR-08**, **FR-09** (자연어 복원 및 FinOps 영수증) | **TC-02**, **TC-03** | `--restore-query` 복원 명령어 및 순 절감액 `report.md` 확인 |
-| **NFR-01**~**NFR-04** (무과금 가상 실행, 시크릿 제로 유출, 블라스트 게이트, 리전/모델 표준) | **TC-01**, **TC-02**, **TC-05**, **TC-06** | 5초 내 완료, 시크릿 미노출, `asia-northeast3`/`global` 확인 |
+| SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| **FR-01** (코사인 유사도 기반 사전 빌드 중복 차단 게이트) | **TC-01** | `--check-duplicate` 자연어 질의 기반 코사인 유사도 매칭 및 재사용/복원 판정 검증 |
+| **FR-02** (Knowledge Catalog 커스텀 엔트리 및 Aspect 등록) | **TC-02** | `one-time-ai-app` 엔트리 및 `app-lifecycle-governance` Aspect 페이로드 합성 검증 |
+| **FR-03** (Hit-Count 및 TTL 기반 4대 코호트 분류 엔진) | **TC-03** | 냉동 4건, 승격 1건, 기 냉동 1건, 활성 유지 1건 4대 코호트 분류 검증 |
+| **FR-04** (BigQuery Property Graph DDL 및 GQL 쿼리 생성) | **TC-04** | `CREATE OR REPLACE PROPERTY GRAPH` DDL 및 멀티홉 `GQL` 쿼리 생성 검증 |
+| **FR-05** (업스트림 트리거 차단 및 트래픽 0% 전환 명령 합성) | **TC-05** | 업스트림 호출자 5건 차단 및 `--to-zero` 트래픽 드레이닝 명령 생성 검증 |
+| **FR-06** (만료 앱 NHI 서비스 계정 IAM 권한 회수 명령 합성) | **TC-06** | 만료 앱 다운스트림 비인간 서비스 계정(NHI) IAM 바인딩 회수 명령 검증 |
+| **FR-07** (시크릿 살균 및 Coldline 타임캡슐 매니페스트 생성) | **TC-07** | 평문 시크릿 살균(`<REDACTED_SECRET_MANAGER_REF>`) 및 Coldline 캡슐 매니페스트 검증 |
+| **FR-08** (60초 원상 복구 부활 스크립트 `rehydrate.sh` 생성) | **TC-08** | 원클릭 재배포 및 최소 권한 복원 `rehydrate.sh` 스크립트 생성 검증 |
+| **FR-09** (`CRYO_ARCHIVED` 대상 Search-to-Restore 검색) | **TC-09** | `--restore-query` 자연어 검색 순위 및 부활 실행 명령어 반환 검증 |
+| **FR-10** (Cloud Build 승격 패키지 및 5대 보안 하드닝 명세) | **TC-10** | 상위 4% 앱 Cloud Build 파이프라인, 5대 보안 체크리스트 및 `GRADUATED` 전이 검증 |
+| **FR-11** (순 절감액 산출 및 `report.md` 영수증 자동 생성) | **TC-11** | Coldline 보관료 차감 순 절감액 및 `report.md` 자동 생성(덮어쓰기) 검증 |
+| **FR-12** (모든 생성 리소스 및 가이드 내 4대 표준 라벨 주입) | **TC-12** | 4대 표준 라벨 플래그 누락 없음 검증 |
+| **NFR-01** (무과금 결정론적 가상 실행 `--dry-run`) | **TC-NFR-01** | GCP 인증 없이 5초 이내 종료 코드 `0` 및 `--help` 옵션 출력 검증 |
+| **NFR-02** (시크릿 제로 유출 Zero Secret Leakage) | **TC-NFR-02** | 출력 및 `report.md` 내 평문 API 키, 비밀번호, 베어러 토큰 0건 검증 |
+| **NFR-03** (블라스트 반경 안전 게이트 Blast-Radius Gate) | **TC-NFR-03** | 미차단 활성 호출자(`safe_to_dispose=False`) 감지 시 아카이빙 `ValueError` 거부 검증 |
+| **NFR-04** (일반 GCP 인프라 서울 리전 기본 배치) | **TC-NFR-04** | 일반 클라우드 리소스 가이드의 `asia-northeast3` 기본 리전 적용 검증 |
+| **NFR-05** (Gemini 글로벌 리전 및 실행 모델 ID 준수) | **TC-NFR-05** | `global` 추론 리전 및 `gemini-4-hydrogen`/`gemini-embedding-001` ID 반영 검증 |
+| **NFR-06** (실환경 프로젝트 ID 및 PII 비식별화) | **TC-NFR-06** | `sample-project-id` 가명 일관 적용 및 실환경 프로젝트 ID, PII 0건 검증 |
 
 ---
 
-## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
-### TC-01: CLI 도움말 및 옵션 출력 검증
-- **검증 대상**: `NFR-01`
-- **사전 조건**: Python 3 실행 환경
-- **실행 명령**: `python diagnose.py --help`
-- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 6개 CLI 옵션 및 기본값 정상 출력
+### TC-01: 사전 빌드 시맨틱 중복 차단 게이트 검증
+- **검증 대상**: `FR-01`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --check-duplicate "사내 휴가 규정 Q&A 챗봇"`
+- **기대 결과 (Pass 기준)**: 입력 자연어 질의에 대한 코사인 유사도 순위와 `REUSE_ACTIVE` 또는 `REHYDRATE_CRYO` 판정이 정상 출력된다.
 
-### TC-02: 가상 실행 스모크 테스트 및 5단계 파이프라인 완주 검증
-- **검증 대상**: `FR-01`~`FR-09`, `NFR-01`, `NFR-04`
+### TC-02: Knowledge Catalog 거버넌스 Aspect 등록 페이로드 검증
+- **검증 대상**: `FR-02`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 5초 내 종료 코드 `0` 반환, 5단계 파이프라인 완주 및 `sample-project-id` 기반 `report.md` 생성
+- **기대 결과 (Pass 기준)**: 커스텀 엔트리(`one-time-ai-app`) 및 `app-lifecycle-governance` Aspect 페이로드(상태, 호출 수, TTL, 냉동 URI)가 출력된다.
 
-### TC-03: 커스텀 중복 검사 및 복원 검색 질의 옵션 검증
-- **검증 대상**: `FR-01`, `FR-08`
+### TC-03: Hit-Count 및 TTL 기반 4대 코호트 분류 검증
+- **검증 대상**: `FR-03`
 - **사전 조건**: GCP 인증 불필요
-- **실행 명령**: `python diagnose.py --dry-run --check-duplicate "사내 휴가 규정 Q&A 챗봇" --restore-query "법인세 판례 검색"`
-- **기대 결과 (Pass 기준)**: 커스텀 중복 검사 및 복원 검색 질의가 코사인 유사도 순위와 복원 명령어에 반영됨
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 7개 내장 앱 인벤토리가 `CRYO_DISPOSAL`(4건), `PRODUCTION_GRADUATION`(1건), `ALREADY_ARCHIVED`(1건), `KEEP_ACTIVE`(1건)으로 정확히 분류된다.
 
-### TC-04: BigQuery Graph 리니지 및 업스트림 차단 처방 검증
-- **검증 대상**: `FR-04`, `FR-05`, `NFR-03`
-- **사전 조건**: **TC-02** 선행 완료
+### TC-04: BigQuery Property Graph DDL 및 GQL 멀티홉 쿼리 검증
+- **검증 대상**: `FR-04`
+- **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 리니지 섹션 검사
-- **기대 결과 (Pass 기준)**: `CREATE OR REPLACE PROPERTY GRAPH` DDL, GQL 쿼리 및 업스트림 트리거 5건 차단, NHI IAM 5건 회수 명령어 포함
+- **기대 결과 (Pass 기준)**: `CREATE OR REPLACE PROPERTY GRAPH` DDL과 `GRAPH ... MATCH` 멀티홉 GQL 쿼리가 정상 출력된다.
 
-### TC-05: 시크릿 마스킹 및 냉동 복원 체크리스트 검증
-- **검증 대상**: `FR-06`, `FR-07`, `NFR-02`
-- **사전 조건**: **TC-02** 선행 완료
-- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 시크릿 검사
-- **기대 결과 (Pass 기준)**: 평문 시크릿 0건, `<REDACTED_SECRET_MANAGER_REF>` 마스킹, `rehydrate.sh` 및 프로덕션 승격 체크리스트 포함
+### TC-05: 업스트림 호출자 차단 및 트래픽 드레이닝 명령 검증
+- **검증 대상**: `FR-05`
+- **사전 조건**: **TC-04** 선행 완료
+- **실행 명령**: `report.md` 업스트림 차단 섹션 검사
+- **기대 결과 (Pass 기준)**: 식별된 업스트림 트리거 5건(`Cloud Scheduler`, `Eventarc`, `Pub/Sub`, `Workflows`, `A2A`) 차단 및 `--to-zero` 명령어가 빠짐없이 포함된다.
 
-### TC-06: 리전 배치 및 4대 표준 라벨링 준수 검증
+### TC-06: 만료 앱 NHI 서비스 계정 IAM 권한 회수 명령 검증
+- **검증 대상**: `FR-06`
+- **사전 조건**: **TC-04** 선행 완료
+- **실행 명령**: `report.md` NHI 회수 섹션 검사
+- **기대 결과 (Pass 기준)**: 만료 앱 다운스트림 비인간 서비스 계정(NHI) 5건의 `remove-iam-policy-binding` 및 비활성화 명령어가 포함된다.
+
+### TC-07: 시크릿 살균 및 Coldline 타임캡슐 매니페스트 검증
+- **검증 대상**: `FR-07`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 타임캡슐 섹션 검사
+- **기대 결과 (Pass 기준)**: 민감 환경 변수가 `<REDACTED_SECRET_MANAGER_REF>`로 치환된 Coldline 캡슐 매니페스트와 아카이브 URI(`gs://sample-project-id-onetime-archive/...`)가 생성된다.
+
+### TC-08: 60초 원상 복구 부활 스크립트 `rehydrate.sh` 생성 검증
+- **검증 대상**: `FR-08`
+- **사전 조건**: **TC-07** 선행 완료
+- **실행 명령**: `report.md` 복구 스크립트 섹션 검사
+- **기대 결과 (Pass 기준)**: 컨테이너 재배포 및 최소 권한 복원을 수행하는 `rehydrate.sh` 스크립트 내용과 원클릭 실행 명령어가 포함된다.
+
+### TC-09: 냉동 타임캡슐 자연어 시맨틱 복원 검색 검증
+- **검증 대상**: `FR-09`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --restore-query "법인세 판례 검색"`
+- **기대 결과 (Pass 기준)**: `CRYO_ARCHIVED` 앱 대상 코사인 유사도 순위와 `gcloud storage cat .../rehydrate.sh | bash` 부활 명령어가 반환된다.
+
+### TC-10: 상위 4% 앱 프로덕션 승격 패키지 및 보안 하드닝 검증
+- **검증 대상**: `FR-10`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 승격 섹션 검사
+- **기대 결과 (Pass 기준)**: 상위 4% 앱 대상 Cloud Build 배포 명세, 5대 보안 하드닝 체크리스트 및 `GRADUATED` 전이 절차가 포함된다.
+
+### TC-11: FinOps 순 절감액 산출 및 `report.md` 자동 생성 검증
+- **검증 대상**: `FR-11`
+- **사전 조건**: 쓰기 가능한 로컬 작업 디렉터리
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 파일 확인
+- **기대 결과 (Pass 기준)**: Coldline 보관료 차감 월간/연간 순 절감액과 회수 지표가 담긴 `report.md`가 자동 생성(덮어쓰기)된다.
+
+### TC-12: 사내 거버넌스 4대 표준 라벨링 주입 검증
+- **검증 대상**: `FR-12`
+- **사전 조건**: **TC-11** 선행 완료
+- **실행 명령**: `report.md` 및 가이드 명령어 검토
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=app-lifecycle-manager`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨이 온전히 포함된다.
+
+### TC-NFR-01: 무과금 결정론적 가상 실행 및 CLI 계약 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: Python 3 실행 환경, GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --help` 및 `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `--help`로 6개 옵션이 출력되며 `--dry-run`이 외부 API 호출 없이 5초 이내에 종료 코드 `0`으로 완주한다.
+
+### TC-NFR-02: 평문 시크릿 제로 유출 감사 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: **TC-11** 선행 완료
+- **실행 명령**: `report.md` 및 표준 출력 대상 시크릿 패턴 감사
+- **기대 결과 (Pass 기준)**: 평문 API 키, 비밀번호, 베어러 토큰 잔존 건수가 0건이며 민감 값은 `<REDACTED_SECRET_MANAGER_REF>`로 마스킹된다.
+
+### TC-NFR-03: 블라스트 반경 안전 게이트 차단 동작 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: Python 3 실행 환경
+- **실행 명령**: `CryoArchiver.create_cryo_capsule` 호출 시 `safe_to_dispose=False` 조건 검증
+- **기대 결과 (Pass 기준)**: 미차단 활성 호출자가 존재할 때 `ValueError`를 발생시켜 냉동 아카이빙 진행을 차단한다.
+
+### TC-NFR-04: 일반 GCP 인프라 서울 리전 기본 배치 검증
 - **검증 대상**: `NFR-04`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run --region asia-northeast3`
-- **기대 결과 (Pass 기준)**: 서울 리전(`asia-northeast3`), `global` 추론 리전, 4대 표준 라벨 플래그 반영 확인
+- **기대 결과 (Pass 기준)**: Cloud Run, BigQuery, Cloud Storage, Knowledge Catalog 리소스 가이드가 모두 `asia-northeast3` 리전으로 출력된다.
+
+### TC-NFR-05: Gemini 글로벌 리전 및 실행 모델 ID 준수 검증
+- **검증 대상**: `NFR-05`
+- **사전 조건**: **TC-11** 선행 완료
+- **실행 명령**: `report.md` 및 환경 설정 출력 감사
+- **기대 결과 (Pass 기준)**: Gemini 추론 리전이 `global`로 고정되고 유효 실행 모델 ID(`gemini-4-hydrogen`, `gemini-embedding-001`)가 반영된다.
+
+### TC-NFR-06: 실환경 프로젝트 ID 및 PII 비식별화 검증
+- **검증 대상**: `NFR-06`
+- **사전 조건**: **TC-11** 선행 완료
+- **실행 명령**: `report.md` 및 표준 출력 텍스트 감사
+- **기대 결과 (Pass 기준)**: `sample-project-id` 가명이 유지되며 실환경 프로젝트 ID 및 개인 식별 정보(PII)가 0건임을 확인한다.
 
 ---
 
@@ -110,6 +194,6 @@ python diagnose.py -p my-prod-project --region asia-northeast3
 
 - **모의 데이터셋**: 내장 7개 엔터프라이즈 앱 인벤토리 및 멀티홉 리니지 시드 데이터(`sample-project-id`)를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. **TC-01**~**TC-12** 및 **TC-NFR-01**~**TC-NFR-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 평문 시크릿, PII, 실환경 프로젝트 ID 0건 확인.
   3. 4대 표준 라벨(`managed-by=google-cloud-0-to-1,scenario=app-lifecycle-manager,env=sample,created-by=customer-engineer`) 누락 없음.

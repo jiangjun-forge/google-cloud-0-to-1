@@ -21,19 +21,25 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 비즈니스 요구 사항 목록
+## 2. 비즈니스 요구 사항 목록 (1 BR = 1 Atomic Concern)
 
 ### BR-01: 스톡아웃 감사 로그 정밀 역추적
-- 최근 14일간 발생한 `ZONE_RESOURCE_POOL_EXHAUSTED` 에러 이벤트를 Cloud Audit Logs에서 조회하여 장애 발생 존과 머신 타입을 식별해야 한다.
+- 지정 기간(기본 14일) 동안 발생한 `ZONE_RESOURCE_POOL_EXHAUSTED` 에러 이벤트를 Cloud Audit Logs에서 조회하여 장애 발생 존과 머신 타입을 식별해야 한다.
 
 ### BR-02: CUD 약정 대비 온디맨드 Reservation 확보율 진단
-- 리전 내 활성 CUD 코어 수와 온디맨드 Reservation 확보 코어 수를 대조하여 물리 용량 보호율(Coverage)을 산출하고, 무방비 약정 존재 여부를 경고해야 한다.
+- 리전 내 활성 CUD 코어 수와 온디맨드 Reservation 확보 코어 수를 대조하여 물리 용량 보호율(Coverage)을 산출하고 무방비 약정(Unreserved CUD) 존재 여부를 경고해야 한다.
 
-### BR-03: Future Reservation 신청 현황 및 DRAFTING 누락 검출
-- 사내 등록된 모든 Future Reservation 신청 내역을 조회하고, DRAFTING(제출 누락) 상태인 항목에 대해 즉시 submit 명령어를 처방해야 한다.
+### BR-03: Future Reservation 신청 현황 및 `DRAFTING` 누락 검출
+- 사내 등록된 모든 Future Reservation 신청 내역을 조회하고 제출 누락(`DRAFTING`) 상태인 항목을 즉시 식별해야 한다.
 
-### BR-04: 자동 리포트 생성 및 실무자 조치 처방 제공
-- 표준 마크다운 리포트(`report.md`)를 자동 덮어쓰기하여 온디맨드 예약 생성 명령어 및 승인 완결 가이드를 제공해야 한다.
+### BR-04: 온디맨드 예약 및 FR 제출 복구 처방 명령어 제시
+- 무방비 약정 해소용 온디맨드 예약 생성 명령어와 `DRAFTING` FR 항목 대상 `gcloud compute future-reservations submit` 처방 명령어를 생성해야 한다.
 
-### BR-05: 표준 리소스 라벨링 적용 의무화
-- 사내 거버넌스, FinOps 비용 배분 및 자원 추적성을 위해 리소스 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여야 한다.
+### BR-05: 마크다운 진단 리포트(`report.md`) 자동 생성
+- 스톡아웃 이력, CUD 커버리지, FR 상태 및 복구 처방을 표준 마크다운 리포트(`report.md`)로 자동 기록 및 덮어써야 한다.
+
+### BR-06: 자동화 파이프라인 연계용 JSON 구조화 출력
+- `--json` 플래그 실행 시 스톡아웃 요약, CUD 커버리지 및 FR 상태 필드를 유효한 JSON 형식으로 표준 출력해야 한다.
+
+### BR-07: 사내 거버넌스 4대 표준 리소스 라벨링 준수
+- 온디맨드 Reservation 등 리소스 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gce-reservation-guard`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입하여야 한다.

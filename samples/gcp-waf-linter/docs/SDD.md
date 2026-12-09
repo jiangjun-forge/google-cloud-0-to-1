@@ -100,9 +100,9 @@ sequenceDiagram
 | 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
 | **NFR-01** | **무의존성 결정론적 실행** | Python 3 표준 라이브러리만으로 동작하며 외부 LLM 호출이나 클라우드 과금 없이 동일한 입력에 대해 100% 일관된 루브릭 점수를 반환한다. |
-| **NFR-02** | **비대화형 CI/CD 게이트 호환** | `--dry-run` 및 일반 실행 시 `not sys.stdin.isatty()` 환경에서도 입력 대기 없이 종료하며, `--fail-on-gate` 지정 시 HOLD 판정에서 종료 코드 2를 반환한다. |
+| **NFR-02** | **비대화형 CI/CD 게이트 호환** | `--dry-run` 및 일반 실행 시 `not sys.stdin.isatty()` 환경에서도 입력 대기 없이 종료하며, `--fail-on-gate` 지정 시 `HOLD` 판정에서 종료 코드 `2`를 반환한다. |
 | **NFR-03** | **민감 정보 비식별화** | 내장 모의 문서 및 기본 리포트(`report.md`)에 특정 기업명, 실명, 사내 도메인, 실제 API Key를 포함하지 않고 `sample-project-id` 및 `sample-corp` 가명만 사용한다. |
-| **NFR-04** | **자원 거버넌스, 라벨링 및 최신 표준 감사** | 설계서 내 GCP 리소스 택소노미 검사 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gcp-waf-linter`, `env=sample`, `created-by=customer-engineer`), 기본 리전(`asia-northeast3` / Gemini `global`) 및 최신 모델/SDK 업그레이드 권고를 필수 루브릭으로 점검한다. |
+| **NFR-04** | **기본 리전 및 거버넌스 규약 감사** | 설계서 감사 시 일반 인프라 기본 리전(`asia-northeast3`), Gemini 호출 리전(`global`) 및 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gcp-waf-linter`, `env=sample`, `created-by=customer-engineer`) 기준을 일관되게 적용한다. |
 
 ---
 
@@ -110,35 +110,50 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (요구 사항 추적성 및 내부 논리 모순 검증) | **FR-02** (요구 사항 ID 교차 참조 및 논리 모순 검출) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`evaluate_rubric`, `detect_internal_contradictions`) |
-| **BR-02** (수치 환각 방지 및 가독성 평가) | **FR-03** (`(Proposed)` 태깅 및 장문, 모호어 분석) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`evaluate_rubric`, `analyze_readability`) |
-| **BR-03** (Google Cloud 7대 아키텍처 차원 및 SAIF 채점) | **FR-04** (7대 차원 25개 항목 100점 루브릭 채점) | **NFR-02** (비대화형 CI/CD 게이트 호환) | `diagnose.py` (`evaluate_rubric`) |
-| **BR-04** (Dry-run 및 지정 경로 `*.md` 전수 평가 지원) | **FR-01**, **FR-05** (`*.md` 전수 스캔 및 `--dry-run` 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`collect_markdown_files`, `auto_detect_docs`, `get_mock_bundle`) |
-| **BR-05** (비식별화, 최신 업그레이드 및 라벨링) | **FR-04** (PII/시크릿/최신 스택 감사 및 라벨 안내) | **NFR-04** (자원 거버넌스 및 라벨링 규약) | `diagnose.py` (`detect_gcp_upgrade_recommendations`, `generate_markdown_report`) |
+| **BR-01** (지정 경로 `*.md` 전수 수집 및 계층형 설정) | **FR-01** (`*.md` 전수 스캔 및 계층형 설정) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`collect_markdown_files`, `auto_detect_docs`) |
+| **BR-02** (요구 사항 ID 교차 참조 정적 검증) | **FR-02** (요구 사항 ID 교차 참조 검증) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`evaluate_rubric` `R-01`) |
+| **BR-03** (명세 내부 논리 모순 교차 검출) | **FR-03** (내부 논리 모순 교차 검출) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`detect_internal_contradictions`) |
+| **BR-04** (수치 근거성 및 가독성 평가) | **FR-04** (`(Proposed)` 태깅 및 가독성 분석) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`evaluate_rubric`, `analyze_readability`) |
+| **BR-05** (WAF 7대 차원 25개 루브릭 채점) | **FR-05** (7대 차원 25개 항목 100점 채점) | **NFR-02** (비대화형 CI/CD 게이트 호환) | `diagnose.py` (`evaluate_rubric`) |
+| **BR-06** (최신 스택 업그레이드 및 보안 잔존 감사) | **FR-06** (PII, 시크릿, 최신 GCP 스택 감사) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`detect_gcp_upgrade_recommendations`) |
+| **BR-07** (가상 실행 스모크 테스트 지원) | **FR-07** (`--dry-run` 모의 명세 채점 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_bundle`) |
+| **BR-08** (평가 리포트 산출 및 4대 라벨링 감사) | **FR-08** (`report.md`, JSON 출력 및 4대 라벨 점검) | **NFR-04** (기본 리전 및 거버넌스 규약) | `diagnose.py` (`generate_markdown_report`), `report.md` |
 
 ---
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-### FR-01: 계층형 환경 설정 및 디렉터리 하위 `*.md` 전수 스캔
-- **연관 BR**: `BR-04`
-- **구현 상세**: CLI 인자 > `.env`(`SPEC_PATH`) > `gcloud config` 활성 프로젝트 > 현재 디렉터리 `docs/` 또는 루트 하위 모든 `*.md` 전수 수집(`report.md` 및 숨김 폴더 제외, 파일명 제약 없음) 순으로 입력을 확정한다.
-
-### FR-02: 요구 사항 ID 교차 참조 및 내부 논리 모순 검출
+### FR-01: 계층형 환경 설정 및 지정 경로 `*.md` 전수 스캔
 - **연관 BR**: `BR-01`
-- **구현 상세**: 전체 `*.md` 합본 내에서 정의된 요구 사항 ID(`BR-*`, `REQ-*`, `PRD-*`, `CON-*`, `FR-*`, `NFR-*`)가 2회 이상 교차 참조되는지 검증하고, `Read-Only` 대 직접 DML 충돌, PII 마스킹 대 원문 로깅 충돌, SLA 대 동기 타임아웃 역전을 검출한다.
+- **구현 상세**: CLI 인자(`--path`) > `.env`(`SPEC_PATH`) > `gcloud config` 활성 설정 > 현재 디렉터리 `docs/` 또는 루트 하위 모든 `*.md` 전수 수집(`report.md` 및 숨김 폴더 제외, 파일명 제약 없음) 순으로 입력을 확정한다.
 
-### FR-03: 수치 근거성(`(Proposed)` 태깅) 및 가독성 분석
+### FR-02: 요구 사항 ID 교차 참조 정적 검증
 - **연관 BR**: `BR-02`
-- **구현 상세**: 지연 시간(`ms`/`s`), 가용성/정확도(`%`), 비용(`$`/`USD`), 동시성(`RPS`/`QPS`) 수치가 포함된 문장의 근거 표기 누락과 180자 초과 장문 만연체, 헤딩 계층 건너뛰기, 검증 불가 모호어를 탐지한다.
+- **구현 상세**: 전체 `*.md` 합본 내에서 정의된 요구 사항 식별자(`BR-*`, `REQ-*`, `PRD-*`, `CON-*`, `FR-*`, `NFR-*`)가 설계 및 테스트 명세에 누락 없이 교차 참조되는지(`R-01`) 검증하고 고아 및 유령 ID를 보고한다.
 
-### FR-04: 7대 아키텍처 차원 및 최신 GCP 버전 업그레이드 감사
-- **연관 BR**: `BR-03`, `BR-05`
-- **구현 상세**: 총 25개 실전 루브릭 항목(항목당 4점 = 100점 만점)을 채점하고 퇴역 AI 모델, 구형 SDK, 레거시 인프라 업그레이드 가이드를 추출한다.
+### FR-03: 명세 내부 논리 모순 교차 검출
+- **연관 BR**: `BR-03`
+- **구현 상세**: `Read-Only` 선언 대 직접 DML 충돌, PII 마스킹 대 원문 로깅 충돌, SLA 목표 대 동기 타임아웃 역전, `text-multilingual-embedding-002` MRL 오용, `VPC-SC` 대 `allUsers` 충돌 등 명세 내부 논리 모순을 정적 검출한다.
 
-### FR-05: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-04: 수치 근거성(`(Proposed)` 태깅) 및 가독성 분석
 - **연관 BR**: `BR-04`
+- **구현 상세**: 지연 시간(`ms`/`s`), 가용성/정확도(`%`), 비용(`$`/`USD`), 동시성(`RPS`/`QPS`) 수치가 포함된 문장의 출처 또는 `(Proposed)` 표기 누락과 180자 초과 장문 만연체, 헤딩 계층 건너뛰기, 검증 불가 모호어를 탐지한다.
+
+### FR-05: 7대 아키텍처 차원 25개 루브릭 100점 채점
+- **연관 BR**: `BR-05`
+- **구현 상세**: 워크로드 프로파일(`--profile auto|agent|general`)에 따라 총 25개 실전 루브릭 항목(항목당 4점 = 100점 만점)을 채점하고 Google Cloud WAF 5대 기둥 점수 및 `PASS`/`HOLD` 게이트 판정을 산출한다.
+
+### FR-06: 최신 Google Cloud 스택 업그레이드 및 보안 잔존 감사
+- **연관 BR**: `BR-06`
+- **구현 상세**: 설계서 내 개인 식별 정보(PII), 시크릿 패턴, 구형 제품 명칭, 퇴역 AI 모델, 구형 SDK 및 레거시 인프라 잔존 여부를 검사하여 최신 업그레이드 가이드를 추출한다.
+
+### FR-07: 가상 실행(`--dry-run`) 모의 명세 채점 모드
+- **연관 BR**: `BR-07`
 - **구현 상세**: `--dry-run` 실행 시 의도적 설계 결함이 포함된 `sample-corp` 모의 명세 표본을 평가하여 감점 검출 및 보완 처방 생성이 정상 동작함을 1초 이내에 검증한다.
+
+### FR-08: 평가 리포트 산출 및 4대 표준 라벨링 점검
+- **연관 BR**: `BR-08`
+- **구현 상세**: 채점 결과, WAF 5대 기둥 집계 및 4대 표준 라벨링(`managed-by`, `scenario`, `env`, `created-by`) 준수 점검 항목을 `report.md` 및 `--format json` 출력으로 저장한다.
 
 ---
 

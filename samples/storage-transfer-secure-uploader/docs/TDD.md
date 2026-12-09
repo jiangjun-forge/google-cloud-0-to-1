@@ -34,40 +34,80 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
 | :--- | :--- | :--- |
-| **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **TC-01**, **TC-03** | `diagnose.py` |
-| **FR-02** (PAP, CMEK, 에이전트 풀, 대역폭 정밀 진단) | **TC-02**, **TC-04** | `diagnose.py`, `report.md` |
-| **FR-03** (가상 실행 스모크 테스트 모드) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
-| **FR-04** (콘솔 가이드 및 `gcloud transfer` 처방) | **TC-02**, **TC-04** | `diagnose.py`, `report.md` |
-| **FR-05** (마크다운 리포트 `report.md` 자동 생성) | **TC-02**, **TC-03** | `diagnose.py`, `report.md` |
-| **FR-06** (4대 필수 표준 라벨링 적용) | **TC-05** | `diagnose.py`, `README.md` |
-| **NFR-01** (최소 IAM 권한 준수) | **TC-04** | `diagnose.py` |
-| **NFR-02** (비대화형 환경 호환성) | **TC-02**, **TC-03** | `diagnose.py` |
-| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-02** | `diagnose.py`, `report.md` |
-| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-02** | `diagnose.py`, `report.md` |
+| **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **TC-01** | `diagnose.py` |
+| **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **TC-02** | `diagnose.py`, `report.md` |
+| **FR-03** (가상 실행 스모크 테스트 모드) | **TC-03** | `diagnose.py`, `report.md` |
+| **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리 안내) | **TC-04** | `diagnose.py`, `report.md` |
+| **FR-05** (마크다운 진단 리포트 자동 생성 및 덮어쓰기) | **TC-05** | `diagnose.py`, `report.md` |
+| **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | **TC-06** | `diagnose.py`, `README.md` |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | `diagnose.py` |
+| **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | `diagnose.py` |
+| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | `diagnose.py`, `report.md` |
+| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-NFR-04** | `diagnose.py`, `report.md` |
 
 ---
 
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
-### TC-01: CLI 인터페이스 및 도움말 계약
-- **실행 명령 및 사전 조건**: `python diagnose.py --help`
-- **기대 결과 (Pass 기준)**: 종료 코드 0 반환, 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-a`/`--agent-pool`, `--bandwidth-limit`, `-b`/`--bucket`)가 누락 없이 출력된다.
+### TC-01: 계층형 환경 설정 및 버킷/에이전트 풀 자동 탐지 검증
+- **검증 대상**: `FR-01`
+- **사전 조건**: Python 3.11+ 공용 가상 환경, `requirements.txt` 의존성 설치 상태.
+- **실행 명령**: `python diagnose.py --help` 및 `python diagnose.py --dry-run -b my-secure-video-bucket -a factory-posix-pool --bandwidth-limit 50`
+- **기대 결과 (Pass 기준)**: 종료 코드 0을 반환하며 6개 CLI 플래그(`--dry-run`, `--config`, `-p`/`--project`, `-a`/`--agent-pool`, `--bandwidth-limit`, `-b`/`--bucket`)가 출력되고, 지정한 버킷/에이전트 풀/50 MB/s 한도가 우선 반영된다.
 
-### TC-02: 가상 실행 5대 단계 점검 및 절대 경로 저장
-- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 1초 이내 종료 코드 0 반환, 5대 보안 전송 단계 `PASS` 표와 `gcloud transfer jobs create` 명령이 포함된 `report.md`를 생성한다.
+### TC-02: PAP, CMEK, STS 에이전트 풀 및 대역폭 제한 정밀 진단 검증
+- **검증 대상**: `FR-02`
+- **사전 조건**: `roles/storage.admin`, `roles/storagetransfer.admin` 보유 환경(또는 모의 실행 환경).
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> -b <BUCKET> -a <POOL>` (모의: `python diagnose.py --dry-run`)
+- **기대 결과 (Pass 기준)**: 타깃 버킷 PAP, 서울 리전 CMEK 바인딩, STS 에이전트 풀 연결 및 대역폭 제한 상태를 점검하여 `PASS`/`WARN`/`FAIL` 등급을 산출한다.
 
-### TC-03: 버킷, 에이전트 풀 및 대역폭 한도 오버라이드
-- **실행 명령 및 사전 조건**: `python diagnose.py --dry-run -b my-secure-video-bucket -a factory-posix-pool --bandwidth-limit 50`
-- **기대 결과 (Pass 기준)**: 지정된 버킷, 에이전트 풀, 50 MB/s 대역폭 한도가 출력과 `report.md`에 정확히 반영된다.
+### TC-03: 가상 실행(`--dry-run`) 스모크 테스트 모드 검증
+- **검증 대상**: `FR-03`
+- **사전 조건**: GCP 인증 및 외부 API 호출이 없는 로컬 실행 환경.
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 호출 없이 1초 이내 종료 코드 0을 반환하며, 5대 보안 전송 단계 모의 진단 결과를 출력한다.
 
-### TC-04: 실환경 버킷 보안 및 STS 에이전트 풀 점검
-- **실행 명령 및 사전 조건**: `python diagnose.py -p <ID> -b <BUCKET> -a <POOL>` (사전 조건: `storage.admin`, `storagetransfer.admin`)
-- **기대 결과 (Pass 기준)**: 전송 작업을 자동 생성하지 않고 PAP/CMEK/에이전트 풀 상태와 복구 명령을 출력한다.
+### TC-04: `gcloud transfer` 보안 전송 명령 및 콘솔 조치 가이드 출력 검증
+- **검증 대상**: `FR-04`
+- **사전 조건**: Python 3.11+ 공용 가상 환경.
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: Google Cloud 콘솔 URL(Bare URL)과 `gcloud transfer jobs create` 보안 전송 명령어가 터미널에 누락 없이 출력된다.
 
-### TC-05: 4대 표준 라벨링 준수 검증
-- **실행 명령 및 사전 조건**: `report.md` 및 가이드 검토
+### TC-05: 마크다운 리포트(`report.md`) 자동 생성 및 덮어쓰기 검증
+- **검증 대상**: `FR-05`
+- **사전 조건**: 쓰기 가능한 로컬 작업 디렉터리.
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 5대 단계 점검 현황 및 전송 가이드를 담은 `report.md` 파일이 표준 서식으로 자동 생성 및 갱신된다.
+
+### TC-06: 사내 거버넌스 4대 필수 라벨링 적용 검증
+- **검증 대상**: `FR-06`
+- **사전 조건**: `TC-05` 실행 후 생성된 `report.md` 및 `README.md` 존재.
+- **실행 명령**: `report.md`, `README.md`, `diagnose.py` 내 버킷/전송 작업 라벨링 가이드 검토
 - **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=storage-transfer-secure-uploader`, `env=sample`, `created-by=customer-engineer` 4대 라벨이 온전히 포함된다.
+
+### TC-NFR-01: 최소 IAM 권한 준수 및 비파괴 사전 점검 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: 진단 대상 버킷 및 STS 에이전트 풀 조회 가능 계정.
+- **실행 명령**: `python diagnose.py -p <PROJECT_ID> -b <BUCKET> -a <POOL>`
+- **기대 결과 (Pass 기준)**: 진단 중 전송 작업이나 버킷을 임의로 생성/변경하지 않고 메타데이터 사전 점검만으로 정상 완료된다.
+
+### TC-NFR-02: 비대화형 CI/CD 환경 호환성 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: 표준 입력이 리다이렉트된 비대화형 쉘 환경(`isatty() == False`).
+- **실행 명령**: `python diagnose.py --dry-run < /dev/null`
+- **기대 결과 (Pass 기준)**: 대화형 프롬프트 입력 대기(Hang) 없이 기본 후보를 자동 채택하고 종료 코드 0으로 종료된다.
+
+### TC-NFR-03: 민감 정보 비식별화 및 Bare URL 보안 규약 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: `--dry-run` 실행 후 생성된 `report.md` 존재.
+- **실행 명령**: `report.md` 및 `diagnose.py` 정적 패턴 검사
+- **기대 결과 (Pass 기준)**: 실제 사내 프로젝트 ID, 실 버킷 주소, PII 잔존 0건이며 가명 `sample-project-id`와 Bare URL `( https://... )` 표준만 사용된다.
+
+### TC-NFR-04: 리포트 절대 경로 저장 보장 검증
+- **검증 대상**: `NFR-04`
+- **사전 조건**: 스크립트 디렉터리 외부 작업 디렉터리(예: `/tmp`)에서 실행하는 환경.
+- **실행 명령**: `cd /tmp && python <SAMPLE_DIR>/diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 실행 `cwd`(`/tmp`)와 무관하게 `<SAMPLE_DIR>/report.md` 절대 경로에 리포트가 정확히 저장된다.
 
 ---
 
@@ -104,6 +144,6 @@ python diagnose.py --config && python diagnose.py
 - **테스트 환경**: Python 3.11+ 공용 가상 환경, `gcloud` CLI 인증 상태 (`--dry-run` 시 불필요).
 - **모의 데이터**: `--dry-run` 실행 시 모의 버킷(`secure-media-archive`), 에이전트 풀(`on-prem-posix-pool`) 및 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
 - **합격 기준 (Exit Criteria)**:
-  - `TC-01`~`TC-03`, `TC-05` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - `TC-01`~`TC-06`, `TC-NFR-01`~`TC-NFR-04` 전 항목 100% 통과 및 종료 코드 0 반환.
   - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 PII 잔존 0건.
-  - 실환경 검증 환경 가용 시 `TC-04` 비파괴 사전 점검 정상 동작 확인.
+  - 실환경 검증 환경 가용 시 `TC-02`, `TC-NFR-01` 비파괴 사전 점검 정상 동작 확인.

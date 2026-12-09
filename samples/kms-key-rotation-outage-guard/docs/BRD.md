@@ -23,15 +23,15 @@ Cloud KMS 암호화 키(CMEK) 자동 순환 후 구버전(CryptoKeyVersion) 키�
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** | **현장 장애 및 리스크 사전 탐지** | Cloud KMS CMEK 키 순환 및 구버전 비활성화 장애 예방기 (kms-key-rotation-outage-guard) 관련 운영 리스크 및 설정 누락을 사전에 식별하여야 한다. | 필수 (P0) |
-| **BR-02** | **표준화된 자동 진단 체계 구축** | 수동 콘솔 점검에 따른 인적 오류와 장애 복구 지연 시간을 단축하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금 발생 전 가상 실행(--dry-run)으로 안전하게 정책을 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **실무자 조치 가이드 및 자원 정리(Teardown) 안내** | 비개발 직군과 운영 실무자가 즉시 참조할 수 있는 콘솔 조치 경로와 테스트 리소스 정리 절차를 제공하여야 한다. | 권장 (P1) |
-| **BR-05** | **사내 거버넌스 4대 필수 라벨링 준수** | 연계 KMS 키 링 및 Cloud Storage 버킷 프로비저닝 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 보장하여야 한다. | 필수 (P0) |
+| **BR-01** | **계층형 환경 설정 및 KMS 키/버킷 자동 탐지** | CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 대상 프로젝트, Cloud KMS 리전, 키 링, 암호화 키 및 연동 Cloud Storage 버킷을 자동 확정하여야 한다. | 필수 (P0) |
+| **BR-02** | **KMS 버전 및 객체 암호화 분포 교차 정밀 진단** | Cloud KMS 키 버전별 라이프사이클 상태(`ENABLED`, `DISABLED`, `DESTROY_SCHEDULED`)와 Cloud Storage 객체별 암호화 키 버전 분포를 교차 대조하여 `OK`, `WARNING`, `CRITICAL` 장애 위험 등급을 산출하여야 한다. | 필수 (P0) |
+| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 Cloud KMS 및 Cloud Storage 조회 없이 `--dry-run` 모드로 내장 모의 키 버전(v1~v3) 및 객체 분포 진단 로직을 안전하게 검증하여야 한다. | 필수 (P0) |
+| **BR-04** | **3단계 온라인 재암호화(`rewrite`) 처방 및 리포트 생성** | 보안 및 운영 실무자가 구버전 키 비활성화 전 안전하게 집행할 수 있는 `restore` -> `rewrite` -> `disable` 3단계 복구 명령어, 콘솔 URL 및 표준 리포트(`report.md`)를 자동 생성하여야 한다. | 필수 (P0) |
+| **BR-05** | **사내 거버넌스 4대 필수 라벨링 준수** | 연계 Cloud KMS 키 링 및 Cloud Storage 버킷 프로비저닝 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다. | 필수 (P0) |
 
 ---
 
-## 3. 대상 독자 및 이해관계자 (Target Audience)
-- **인프라 및 플랫폼 아키텍트 (`#Architect`)**: 멀티 프로젝트 아키텍처 표준 수립 및 설정 정합성 검증
-- **클라우드 개발 및 운영 실무자 (`#Developer`)**: 배포 파이프라인 및 운영 리소스 상태 신속 점검
-- **보안 및 비용 거버넌스 담당자 (`#FinOps`, `#SecOps`)**: 최소 권한 원칙(`roles/cloudkms.viewer, roles/storage.objectViewer`) 준수 및 리소스 과금 누수 예방
+## 3. 대상 독자 및 이해 관계자 (Target Audience)
+- **인프라 및 플랫폼 아키텍트**: CMEK 키 순환 수명 주기 및 무중단 재암호화 표준 수립
+- **클라우드 개발 및 운영 실무자**: 구버전 키 비활성화 전 Cloud Storage 객체 복호화 종속성 사전 점검
+- **보안 및 비용 거버넌스 담당자**: 최소 읽기 권한(`roles/cloudkms.viewer`, `roles/storage.objectViewer`) 준수 및 암호화 키 장애 예방

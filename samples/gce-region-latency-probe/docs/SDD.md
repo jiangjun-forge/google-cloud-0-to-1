@@ -121,14 +121,17 @@ sequenceDiagram
 
 ---
 
-## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
+## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 소켓 프로빙은 무권한으로 동작하며, Compute Engine 조회 시 최소 권한(`roles/compute.viewer`)만을 요구하고 불필요한 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며(`sample-project-id` 가명 사용), 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **표준 리소스 라벨링 및 기본 리전 규약** | 대체 리전에 Compute Engine 인스턴스 배포 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gce-region-latency-probe`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 포함하며, 기준 워크로드 기본 리전으로 `asia-northeast3`를 적용한다. |
+| **NFR-01** | **무권한 소켓 프로빙 및 최소 읽기 권한 준수** | 로컬 소켓 RTT 측정은 무권한으로 동작하며, Compute Engine 조회 시 `roles/compute.viewer` 읽기 권한만 요구하고 클라우드 자원을 생성하지 않는다. |
+| **NFR-02** | **비대화형 환경 무정지 호환성** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
+| **NFR-03** | **민감 정보 및 실환경 프로젝트 비식별화** | 소스 코드 및 출력 리포트에 실제 프로젝트 ID나 개인 식별 정보(PII)를 노출하지 않고 `sample-project-id` 가명을 적용한다. |
+| **NFR-04** | **서울 리전 기준 100ms SLA 평가 기준 준수** | 서울 리전(`asia-northeast3`) 워크로드 대체를 기준으로 기본 100ms 미만 RTT 임계치를 적용한다. |
+
+### 거버넌스 및 리소스 표준
+- **4대 필수 라벨 규약**: 대체 리전에 Compute Engine 인스턴스 배포 가이드 작성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gce-region-latency-probe`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입한다.
 
 ---
 
@@ -136,30 +139,45 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (현장 장애 및 리스크 사전 탐지) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`measure_latency`, `REGIONS_DATA`) |
-| **BR-02** (표준화된 자동 진단 체계 구축) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`parse_args`, `get_default_project`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_scenario`, `--dry-run`) |
-| **BR-04**, **BR-05** (조치 가이드 및 라벨링) | **FR-04** (콘솔 조치 가이드 및 4대 표준 라벨링 적용) | **NFR-03**, **NFR-04** | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 GPU/임계치 파라미터 확정) | **NFR-02**, **NFR-04** | `diagnose.py` (`parse_args`, `get_default_project`) |
+| **BR-02** (APAC 병렬 TCP RTT 계측 및 SLA 판정) | **FR-02** (APAC 4대 리전 및 비교군 병렬 TCP RTT 계측) | **NFR-01**, **NFR-04** | `diagnose.py` (`measure_latency`) |
+| **BR-03** (목표 GPU 교차 필터링 및 순위화) | **FR-03** (GPU 가용성 카탈로그 필터링 및 최적 대체 리전 순위화) | **NFR-01** | `diagnose.py` (`REGIONS_DATA`, `rank_regions`) |
+| **BR-04** (가상 실행 기반 무중단 사전 검증) | **FR-04** (`--dry-run` 외부 프로브 무호출 스모크 테스트 모드) | **NFR-03** | `diagnose.py` (`get_mock_scenario`) |
+| **BR-05** (대체 리전 배포 가이드 및 `report.md`) | **FR-05** (대체 리전 배포 CLI, Teardown 안내 및 `report.md` 생성) | **NFR-03** | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 JSON 표준 출력) | **NFR-02** | `diagnose.py` (`emit_json_output`) |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (대체 리전 배포 가이드 내 4대 표준 라벨 주입) | **NFR-03** | `diagnose.py`, `README.md`, `report.md` |
 
 ---
 
-## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
+## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
-### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
-- **연관 BR**: `BR-02`
-- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트 및 측정 파라미터를 자동 확정한다.
-
-### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+### FR-01: 계층형 환경 설정 탐색 및 GPU/임계치 파라미터 확정
 - **연관 BR**: `BR-01`
-- **구현 상세**: APAC 인접 리전(도쿄, 오사카, 대만, 싱가포르) 및 비교군(`us-central1`)에 대해 병렬 TCP RTT를 측정하고 목표 GPU 지원 여부 및 임계치 충족 등급을 산출한다.
+- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 프로젝트, 최대 허용 RTT 임계치(`--threshold-ms`, 기본 `100.0`) 및 목표 GPU 기종(`--gpu-type`)을 확정한다.
 
-### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-02: APAC 4대 리전 및 비교군 병렬 TCP RTT 계측
+- **연관 BR**: `BR-02`
+- **구현 상세**: 도쿄(`asia-northeast1`), 오사카(`asia-northeast2`), 대만(`asia-east1`), 싱가포르(`asia-southeast1`) 및 비교군(`us-central1`)에 병렬 TCP 3-Way Handshake RTT를 계측하고 임계치 충족 여부를 판정한다.
+
+### FR-03: GPU 가용성 카탈로그 필터링 및 최적 대체 리전 순위화
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 네트워크 프로브를 우회하고 내장된 표준 벤치마크 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+- **구현 상세**: 리전별 지원 GPU 목록(`H100`, `A100`, `L4`, `G4`)과 실측 RTT 결과를 결합해 요구 조건을 충족하는 최적 대체 배포 리전을 순위화한다.
 
-### FR-04: 직관적 콘솔 조치 가이드 및 리소스 정리 안내
-- **연관 BR**: `BR-04`, `BR-05`
-- **구현 상세**: 진단 결과 하단에 최적 대체 리전 배포 명령어, 4대 표준 라벨 플래그 및 리소스 삭제(Teardown) 명령어를 출력한다.
+### FR-04: `--dry-run` 외부 프로브 무호출 스모크 테스트 모드
+- **연관 BR**: `BR-04`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 TCP 소켓 프로브를 우회하고 내장 벤치마크 시뮬레이션 데이터로 1초 이내에 진단을 완주한다.
+
+### FR-05: 대체 리전 배포 CLI, Teardown 안내 및 `report.md` 생성
+- **연관 BR**: `BR-05`
+- **구현 상세**: 최적 대체 리전 배포 명령어, 리소스 정리 안내 및 레이턴시 매트릭스를 담은 `report.md`를 스크립트 디렉터리 절대 경로에 자동 생성 및 덮어쓴다.
+
+### FR-06: `--json` 구조화 JSON 표준 출력
+- **연관 BR**: `BR-06`
+- **구현 상세**: `--json` 플래그 지정 시 리전별 RTT, SLA 판정 및 지원 GPU 목록 필드를 유효한 JSON 형식으로 표준 출력한다.
+
+### FR-07: 대체 리전 배포 가이드 내 4대 표준 라벨 주입
+- **연관 BR**: `BR-07`
+- **구현 상세**: 대체 리전 Compute Engine 배포 가이드 명령어에 `managed-by=google-cloud-0-to-1`, `scenario=gce-region-latency-probe`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨을 필수로 주입한다.
 
 ---
 

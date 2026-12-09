@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Gemini Enterprise 노코드 에이전트 벌크 팩토리 (`gemini-enterprise-factory-agent`)
 
-본 문서는 `gemini-enterprise-factory-agent`의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `gemini-enterprise-factory-agent`의 기능 요구 사항(`FR-01`~`FR-09`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 검증하기 위한 테스트 전략, 1:1 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-09`, `TC-NFR-01`~`TC-NFR-05`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -32,51 +32,108 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
 | :--- | :--- | :--- |
-| **FR-01**, **FR-04** (다중 소스 벌크 및 웹 검색 합성) | **TC-02**, **TC-03** | `--source=web --count 5` 벌크 합성 및 슬러그 생성 확인 |
-| **FR-02**, **FR-03** (BigQuery 로그 및 사내 문서 분해) | **TC-04** | `--source=logs`/`docs` PII 마스킹 및 경로 검증 확인 |
-| **FR-05**, **FR-07** (`ALL_USERS`, `--private`, 중복 제거, 회수) | **TC-03**, **TC-05** | 기본 `ALL_USERS` 대 `--private` 및 `--cleanup-batch` 경로 확인 |
-| **FR-06**, **FR-08** (5대 골든 룰, 4대 라벨, 타임아웃 폴백) | **TC-02**, **TC-06** | 무학습 서약, 4대 표준 라벨 및 오프라인 폴백 확인 |
-| **NFR-01**~**NFR-05** (단일 실행, PII, 가상 실행, 타임아웃, 라벨) | **TC-01**, **TC-02**, **TC-06** | 19개 옵션 출력, 가명화, 비대화형 무정지 확인 |
+| **FR-01** (`--source`, `--count` 벌크 오케스트레이션) | **TC-01** | `--source` 및 `--count 5` 다중 소스 벌크 합성 확인 |
+| **FR-02** (BigQuery 감사 로그 PII 마스킹 및 Top-N 추출) | **TC-02** | `--source=logs` PII 마스킹 및 Top-N 추출 확인 |
+| **FR-03** (사내 문서, OpenAPI, CSV 청킹 및 분해 합성) | **TC-03** | `--source=docs --input-path` 분해 합성 확인 |
+| **FR-04** (Google Search Grounding 업종별 N개 합성) | **TC-04** | `--source=web --topic` N개 에이전트 합성 확인 |
+| **FR-05** (`ALL_USERS` 기본 등록, `--private`, `--cleanup-batch`) | **TC-05** | 기본 `ALL_USERS`, `--private` 및 `--cleanup-batch` 확인 |
+| **FR-06** (5대 골든 룰, 무학습 및 PII 보호 서약 삽입) | **TC-06** | 합성 지침 내 무학습, PII 보호, 환각 방지 삽입 확인 |
+| **FR-07** (4대 표준 라벨 및 `batch-id` 식별자 주입) | **TC-07** | 매니페스트 및 `report.md` 4대 표준 라벨과 `batch-id` 확인 |
+| **FR-08** (`/r/agents` 선조회 및 3계층 슬러그 중복 스킵) | **TC-08** | 3계층 케밥 케이스 슬러그 및 기등록 중복 스킵 확인 |
+| **FR-09** (2.0초 타임아웃 및 결정론적 폴백 시드) | **TC-09** | 오프라인 폴백 및 `report.md` 중단 없는 생성 확인 |
+| **NFR-01** (순수 Python 단일 실행 및 비대화형 호환) | **TC-NFR-01** | `--help` 19개 옵션 출력 및 빈 파이프 무정지 종료 확인 |
+| **NFR-02** (양방향 PII 비식별화) | **TC-NFR-02** | `report.md` 내 실환경 PII 및 원문 계정 0건 확인 |
+| **NFR-03** (결정론적 가상 실행 보장) | **TC-NFR-03** | `--dry-run` `sample-project-id` 가명화 및 미변경 확인 |
+| **NFR-04** (외부 호출 소켓 타임아웃 방어) | **TC-NFR-04** | 2.0초~10.0초 타임아웃 내 프로세스 무정지 확인 |
+| **NFR-05** (기본 모델 및 리전 규약 준수) | **TC-NFR-05** | `gemini-4-hydrogen`, `global`, `asia-northeast3` 확인 |
 
 ---
 
-## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
-### TC-01: CLI 도움말 및 옵션 출력 검증
-- **검증 대상**: `NFR-01`
-- **사전 조건**: Python 3 실행 환경
-- **실행 명령**: `python diagnose.py --help`
-- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 19개 CLI 옵션 및 기본값 정상 출력
-
-### TC-02: 가상 실행 스모크 테스트 및 대행 SA, 5대 골든 지침 검증
-- **검증 대상**: `FR-01`, `FR-06`, `NFR-02`, `NFR-03`, `NFR-05`
+### TC-01: Zero-Catalog 다중 소스 벌크 오케스트레이션 검증
+- **검증 대상**: `FR-01`
 - **사전 조건**: GCP 인증 불필요
-- **실행 명령**: `python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, `sample-project-id` 기반 대행 SA 진단, 5대 골든 지침, 4대 라벨 포함 `report.md` 생성
+- **실행 명령**: `python diagnose.py --dry-run --source web --topic "사내 구매 발주" --count 5`
+- **기대 결과 (Pass 기준)**: 정적 카탈로그 없이 지정 수량(5건)의 노코드 에이전트 명세가 일괄 합성되고 종료 코드 `0` 반환
 
-### TC-03: 웹 주제 기반 다건 에이전트 합성 및 배치 ID 부여 검증
-- **검증 대상**: `FR-01`, `FR-04`, `FR-05`, `FR-07`
+### TC-02: 실시간 GE App 사용 로그 기반 Top-N 추출 검증
+- **검증 대상**: `FR-02`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --source logs --count 5`
+- **기대 결과 (Pass 기준)**: 모의 BigQuery 감사 로그에서 인라인 PII 마스킹 후 빈출 업무 패턴 Top-5 추출 확인
+
+### TC-03: 사내 제공 소스 문서 기반 업무 분해 합성 검증
+- **검증 대상**: `FR-03`
+- **사전 조건**: 로컬 문서(`./README.md`) 존재
+- **실행 명령**: `python diagnose.py --dry-run --source docs --input-path ./README.md --count 3`
+- **기대 결과 (Pass 기준)**: 입력 문서를 청킹 분석하여 독립 업무 에이전트 3건으로 분해 합성 확인
+
+### TC-04: 실시간 웹 검색 기반 업종별 즉석 벌크 합성 검증
+- **검증 대상**: `FR-04`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run --source web --topic "사내 구매 발주 및 계약 검토" --count 5`
-- **기대 결과 (Pass 기준)**: 3계층 케밥 케이스 슬러그 5건 합성, `ALL_USERS` 기본 노출 및 고유 `batch-id` 부여 확인
+- **기대 결과 (Pass 기준)**: 지정 주제 기반 최신 표준 업무 에이전트 5건 및 `adkAgentDefinition` 명세 합성 확인
 
-### TC-04: 로컬 문서 기반 비공개 초안 합성 시뮬레이션 검증
-- **검증 대상**: `FR-02`, `FR-03`, `NFR-02`
-- **사전 조건**: 로컬 문서 존재
-- **실행 명령**: `python diagnose.py --dry-run --source docs --input-path ./README.md --count 3 --private`
-- **기대 결과 (Pass 기준)**: `--private` 비공개 초안(`PRIVATE`) 플래그 및 로컬 문서 분해 합성 시뮬레이션 통과
-
-### TC-05: 배치 ID 일괄 회수 시뮬레이션 검증
+### TC-05: 기본 전사 노출(`ALL_USERS`), `--private` 및 배치 일괄 회수 검증
 - **검증 대상**: `FR-05`
 - **사전 조건**: GCP 인증 불필요
-- **실행 명령**: `python diagnose.py --dry-run --cleanup-batch bulk-20261204-093000`
-- **기대 결과 (Pass 기준)**: 지정 `batch-id` 일괄 회수 시뮬레이션 정상 수행 및 실제 자원 미삭제 확인
+- **실행 명령**: `python diagnose.py --dry-run --source docs --input-path ./README.md --count 2 --private && python diagnose.py --dry-run --cleanup-batch bulk-20261204-093000`
+- **기대 결과 (Pass 기준)**: `--private` 지정 시 `PRIVATE` 초안 분기 및 `--cleanup-batch` 일괄 회수 시뮬레이션 정상 수행
 
-### TC-06: 비대화형 파이프 입력 방어 및 비식별화 검증
-- **검증 대상**: `FR-08`, `NFR-01`, `NFR-04`
-- **사전 조건**: 비대화형 표준 입력
-- **실행 명령**: `echo "" | python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 실환경 프로젝트 ID, PII 0건 확인
+### TC-06: 표준 지침 5대 골든 룰 자동 삽입 검증
+- **검증 대상**: `FR-06`
+- **사전 조건**: **TC-01** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 지침 검사
+- **기대 결과 (Pass 기준)**: 합성된 지침서에 무학습(No-Training), 양방향 PII 보호, 환각 방지 폴백 원칙 포함 확인
+
+### TC-07: 4대 표준 리소스 라벨링 및 `batch-id` 주입 검증
+- **검증 대상**: `FR-07`
+- **사전 조건**: **TC-01** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 라벨 검사
+- **기대 결과 (Pass 기준)**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-factory-agent`, `env=sample`, `created-by=customer-engineer` 및 `batch-id` 포함 확인
+
+### TC-08: 사전 슬러그/ID 중복 제거 게이트 검증
+- **검증 대상**: `FR-08`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run --source web --topic "사내 구매 발주" --count 5`
+- **기대 결과 (Pass 기준)**: 모든 후보가 3계층 소문자 케밥 케이스 슬러그 규격을 준수하며 기등록 중복 후보 자동 스킵 확인
+
+### TC-09: 폐쇄망 및 오프라인 2.0초 타임아웃 폴백 검증
+- **검증 대상**: `FR-09`
+- **사전 조건**: 오프라인 또는 가상 실행 환경
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 외부 API 연결 없이 결정론적 폴백 시드로 `report.md` 정상 생성 및 종료 코드 `0` 반환
+
+### TC-NFR-01: 순수 Python 단일 실행 및 비대화형 파이프 방어 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: Python 3 실행 환경 및 비대화형 표준 입력
+- **실행 명령**: `python diagnose.py --help && echo "" | python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 19개 CLI 옵션 정상 출력 및 입력 대기(Hang) 없이 종료 코드 `0` 반환
+
+### TC-NFR-02: 양방향 PII 비식별화 감사 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: **TC-09** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 보안 스캔
+- **기대 결과 (Pass 기준)**: 주민등록번호, 계좌번호, 전화번호, 실명 이메일 등 PII 원문 0건 확인
+
+### TC-NFR-03: 결정론적 가상 실행 및 가명화 검증
+- **검증 대상**: `NFR-03`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `sample-project-id`, `sample-ge-app-id` 가명 유지 및 실제 클라우드 에이전트 미변경 확인
+
+### TC-NFR-04: 외부 호출 소켓 타임아웃 방어 검증
+- **검증 대상**: `NFR-04`
+- **사전 조건**: 오프라인 또는 가상 실행 환경
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 2.0초~10.0초 타임아웃 정책 준수로 프로세스 멈춤 없이 신속 종료
+
+### TC-NFR-05: 기본 모델 및 리전 규약 준수 검증
+- **검증 대상**: `NFR-05`
+- **사전 조건**: `LOCATION` 환경 변수 미설정 상태
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: `gemini-4-hydrogen` 모델, `global` Discovery Engine 리전, `asia-northeast3` 일반 인프라 리전 표준 확인
 
 ---
 
@@ -125,6 +182,6 @@ python diagnose.py --cleanup-batch bulk-20261204-093000
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 가명 엔진(`sample-ge-app-id`) 및 결정론적 모의 합성 시드를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. **TC-01**~**TC-09**, **TC-NFR-01**~**TC-NFR-05** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID, PII 0건, 4대 표준 라벨 포함 확인.
   3. 오프라인/비대화형 환경에서 타임아웃 방어 및 무정지 실행 보장.

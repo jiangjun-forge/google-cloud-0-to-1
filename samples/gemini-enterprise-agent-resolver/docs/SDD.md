@@ -124,10 +124,10 @@ sequenceDiagram
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/iam.securityReviewer`, `roles/orgpolicy.policyViewer`, `roles/aiplatform.viewer`)만을 요구하며 불필요한 쓰기 권한을 강제하지 않는다. |
+| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 읽기 권한(`roles/iam.securityReviewer`, `roles/orgpolicy.policyViewer`, `roles/aiplatform.viewer`)만을 요구하며 IAM 바인딩이나 조직 정책을 자동 변경하지 않는다. |
 | **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며(`sample-ge-project`, `sample-agent-project` 가명 사용), 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **표준 리소스 라벨링 및 기본 리전 규약** | 에이전트 연동 리소스 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-agent-resolver`, `env=sample`, `created-by=customer-engineer`)을 포함하며, Gemini Enterprise 및 Vertex AI 기본 호출 리전 `global`과 일반 인프라 리전 `asia-northeast3` 표준을 준수한다. |
+| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 기본 리포트 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않고 `sample-ge-project`, `sample-agent-project` 가명만 사용하며, 모든 외부 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
+| **NFR-04** | **기본 리전 규약 준수** | Gemini Enterprise 및 Vertex AI 기본 호출 리전 `global`과 일반 클라우드 인프라 기본 리전 `asia-northeast3` 표준을 준수한다. |
 
 ---
 
@@ -135,30 +135,45 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
-| **BR-02** (크로스 프로젝트 4대 핵심 정책 정밀 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (가상 실행 스모크 테스트 지원) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
-| **BR-04**, **BR-05** (복구 처방 및 라벨링) | **FR-04** (콘솔 조치 가이드 및 4대 표준 라벨링) | **NFR-04** (표준 리소스 라벨링) | `diagnose.py`, `report.md` |
+| **BR-01** (계층형 설정 및 교차 프로젝트 식별자 탐지) | **FR-01** (계층형 설정 및 양측 프로젝트/엔진 파싱) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-02** (크로스 조직 계보 및 DRS 정책 진단) | **FR-02** (조직 부모 계보 및 DRS 정책 감사) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-03** (서비스 에이전트 IAM, 식별자 및 VPC-SC 감사) | **FR-03** (IAM 바인딩, Agent Engine 식별자, VPC-SC 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-04** (가상 실행 기반 무과금 사전 검증) | **FR-04** (`--dry-run` 시뮬레이션 스모크 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
+| **BR-05** (자동화 파이프라인용 JSON 출력) | **FR-05** (`--json` 구조화 표준 출력) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
+| **BR-06** (복구 처방, 콘솔 가이드 및 `report.md`) | **FR-06** (복구 CLI, 콘솔 Bare URL 및 `report.md` 생성) | **NFR-03** (민감 정보 비식별화) | `diagnose.py`, `report.md` |
+| **BR-07** (에이전트 연동 4대 표준 라벨링 준수) | **FR-07** (연동 리소스 처방 4대 표준 라벨 주입) | **NFR-04** (기본 리전 규약 준수) | `diagnose.py` |
 
 ---
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
+### FR-01: 계층형 환경 설정 및 양측 프로젝트, 엔진 ID 파싱
 - **연관 BR**: `BR-01`
-- **구현 상세**: CLI 인자 > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 양측 프로젝트와 엔진 ID를 확정한다.
+- **구현 상세**: CLI 인자(`--ge-project`, `--agent-project`, `--engine-id`, `-p`/`--project`) > `.env` > `gcloud config` 활성 설정 > 대화형 번호 선택기 순으로 양측 프로젝트와 Agent Engine ID를 확정한다.
 
-### FR-02: 핵심 운영 지표 및 설정 상태 정밀 진단
+### FR-02: 크로스 조직 계보 및 도메인 제한 공유(DRS) 정책 감사
 - **연관 BR**: `BR-02`
-- **구현 상세**: 양측 프로젝트의 조직 계보, `constraints/iam.allowedPolicyMemberDomains` DRS 정책, GE 서비스 에이전트의 `roles/aiplatform.user` 바인딩, Agent Engine 식별자 규격 및 VPC-SC 경계를 진단하여 `PASS`/`WARN`/`CRITICAL` 등급을 산출한다.
+- **구현 상세**: 양측 프로젝트의 부모 조직(Org ID)을 대조해 Cross-Org 연동 여부를 식별하고 `constraints/iam.allowedPolicyMemberDomains` 조직 정책의 차단 상태를 판정한다.
 
-### FR-03: 가상 실행(`--dry-run`) 스모크 테스트 모드
+### FR-03: 서비스 에이전트 IAM, Agent Engine 식별자 및 VPC-SC 경계 진단
 - **연관 BR**: `BR-03`
-- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 표준 시뮬레이션 데이터를 기반으로 전체 진단 리포트를 1초 내에 출력한다.
+- **구현 상세**: GE 서비스 에이전트(`service-[GE_PROJECT_NUM]@gcp-sa-discoveryengine.iam.gserviceaccount.com`)의 `roles/aiplatform.user` 바인딩, Agent Engine 리소스 식별자 규격 및 VPC-SC 인그레스 경계 위반 여부를 `PASS`/`WARN`/`CRITICAL` 등급으로 산출한다.
 
-### FR-04: 직관적 콘솔 조치 가이드 및 리소스 정리 안내
-- **연관 BR**: `BR-04`, `BR-05`
-- **구현 상세**: 진단 결과 하단에 Google Cloud Console 조치 URL(Bare URL 표준), 크로스 프로젝트 IAM 바인딩/DRS 예외 복구 명령어 및 4대 표준 라벨을 출력한다.
+### FR-04: 가상 실행(`--dry-run`) 시뮬레이션 스모크 모드
+- **연관 BR**: `BR-04`
+- **구현 상세**: `--dry-run` 플래그 입력 시 외부 GCP API 호출을 우회하고 내장된 Cross-Org 시뮬레이션 데이터(`sample-ge-project`, `sample-agent-project`)로 1초 내에 전체 진단을 검증한다.
+
+### FR-05: 자동화 파이프라인용 JSON 구조화 출력
+- **연관 BR**: `BR-05`
+- **구현 상세**: `--json` 플래그 지정 시 4대 점검 관문 상태, 진단 사유 및 권장 조치를 유효한 UTF-8 JSON 문자열로 표준 출력한다.
+
+### FR-06: 복구 처방 명령어, 콘솔 가이드 및 `report.md` 생성
+- **연관 BR**: `BR-06`
+- **구현 상세**: IAM 바인딩 추가 및 DRS 예외 복구 `gcloud` 명령어, Google Cloud Console Bare URL과 종합 진단 매트릭스를 터미널과 `report.md`에 저장한다.
+
+### FR-07: 에이전트 연동 리소스 4대 표준 라벨 주입
+- **연관 BR**: `BR-07`
+- **구현 상세**: 연동 및 후속 리소스 생성 가이드 명령어에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-agent-resolver`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입한다.
 
 ---
 

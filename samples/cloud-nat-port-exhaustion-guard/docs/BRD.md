@@ -19,15 +19,16 @@ GKE 클러스터 및 Compute Engine 환경에서 외부 API 호출 시 발생하
 
 ---
 
-## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
+## 2. 핵심 비즈니스 요구 사항 (Business Requirements, 1 BR = 1 Atomic Concern)
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** | **현장 장애 및 리스크 사전 탐지** | Cloud NAT 포트 고갈 및 사일런트 패킷 드롭 관련 운영 리스크와 설정 누락을 사전에 식별하여야 한다. | 필수 (P0) |
-| **BR-02** | **표준화된 자동 진단 체계 구축** | 수동 콘솔 점검에 따른 인적 오류를 배제하고 장애 복구 지연 시간을 단축하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금이나 변경 발생 전 가상 실행(--dry-run)으로 안전하게 정책을 검증할 수 있어야 한다. | 필수 (P0) |
-| **BR-04** | **실무자 조치 가이드 및 자원 정리(Teardown) 안내** | 비개발 직군과 운영 실무자가 즉시 참조할 수 있는 콘솔 조치 경로와 테스트 리소스 정리 절차를 제공하여야 한다. | 권장 (P1) |
-| **BR-05** | **자원 거버넌스 라벨링 표준 준수** | 네트워크 인프라 리소스 생성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=cloud-nat-port-exhaustion-guard`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여 FinOps 비용 추적성을 보장하여야 한다. | 필수 (P0) |
+| **BR-01** | **계층형 환경 설정 및 Cloud NAT 대상 자동 확정** | CLI 인자, `.env`, `gcloud config` 활성 설정 및 대화형 번호 선택기를 통해 점검 대상 프로젝트, 리전, Cloud Router, Cloud NAT 게이트웨이를 자동 확정하여야 한다. | 필수 (P0) |
+| **BR-02** | **Cloud NAT DPA 및 패킷 드롭 텔레메트리 교차 진단** | Cloud NAT 구성(`minPortsPerVm`, DPA 활성화)과 Cloud Monitoring 시계열(`allocated_ports`, `dropped_sent_packets_count`)을 교차 분석해 `CRITICAL`/`WARNING`/`PASS` 등급을 산출하여야 한다. | 필수 (P0) |
+| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금이나 변경 발생 전 `--dry-run` 플래그로 내장 시뮬레이션 데이터를 통해 진단 로직을 1초 내에 검증할 수 있어야 한다. | 필수 (P0) |
+| **BR-04** | **DPA 최소 포트 상향 및 커널 재시도 복구 처방 제시** | 포트 고갈 완화를 위한 `--min-ports-per-vm` 상향 `gcloud` 명령어와 Linux 커널 `net.ipv4.tcp_syn_retries` 튜닝 가이드를 제시하여야 한다. | 필수 (P0) |
+| **BR-05** | **마크다운 진단 리포트(`report.md`) 및 콘솔 조치 경로 생성** | 운영 실무자가 즉시 공유하고 조치할 수 있도록 표준 마크다운 리포트(`report.md`)와 Google Cloud 콘솔 Bare URL을 자동 생성하여야 한다. | 권장 (P1) |
+| **BR-06** | **사내 거버넌스 4대 표준 리소스 라벨링 준수** | 네트워크 인프라 리소스 생성 가이드에서 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=cloud-nat-port-exhaustion-guard`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여야 한다. | 필수 (P0) |
 
 ---
 

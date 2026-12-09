@@ -23,15 +23,15 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** | **현장 장애 및 리스크 사전 탐지** | Gemini API 요청 및 응답 BigQuery 자동 로깅 (`gemini-request-response-logging`) 관련 운영 리스크 및 설정 누락을 사전에 식별하여야 한다. | 필수 (P0) |
-| **BR-02** | **표준화된 자동 진단 체계 구축** | 수동 콘솔 점검에 따른 인적 오류와 장애 복구 지연 시간을 단축하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금 발생 전 가상 실행(--dry-run)으로 안전하게 정책을 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **실무자 조치 가이드 및 자원 정리(Teardown) 안내** | 비개발 직군과 운영 실무자가 즉시 참조할 수 있는 콘솔 조치 경로와 테스트 리소스 정리 절차를 제공하여야 한다. | 권장 (P1) |
-| **BR-05** | **사내 거버넌스 4대 필수 라벨링 준수** | BigQuery 데이터세트 등 GCP 자원 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 보장하여야 한다. | 필수 (P0) |
+| **BR-01** | **계층형 환경 설정 및 대상 리소스 자동 탐지** | CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 프로젝트, Vertex AI 리전, 대상 모델 및 BigQuery 로그 데이터셋을 자동 확정하여야 한다. | 필수 (P0) |
+| **BR-02** | **BigQuery 데이터셋 및 Vertex AI 로깅 정밀 진단** | 대상 BigQuery 데이터셋 상태, Vertex AI API 활성화 여부 및 요청/응답 내장 로깅 구성을 자동 점검하여 정상(`PASS`), 주의(`WARN`), 위험(`FAIL`) 등급을 산출하여야 한다. | 필수 (P0) |
+| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 Google Cloud 과금 및 추론 호출 발생 전 `--dry-run` 모드로 사용자별 토큰 집계 표와 표준 SQL을 안전하게 검증하여야 한다. | 필수 (P0) |
+| **BR-04** | **표준 분석 SQL, 조치 가이드 및 리포트 생성** | 운영 실무자가 즉시 활용할 수 있는 BigQuery 토큰 정산 SQL, 콘솔 조치 경로, 정리 절차 및 복습용 표준 리포트(`report.md`)를 자동 생성하여야 한다. | 필수 (P0) |
+| **BR-05** | **사내 거버넌스 4대 필수 라벨링 준수** | BigQuery 데이터셋 등 GCP 자원 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다. | 필수 (P0) |
 
 ---
 
-## 3. 대상 독자 및 이해관계자 (Target Audience)
-- **인프라 및 플랫폼 아키텍트 (`#Architect`)**: 멀티 프로젝트 아키텍처 표준 수립 및 설정 정합성 검증
-- **클라우드 개발 및 운영 실무자 (`#Developer`)**: 배포 파이프라인 및 운영 리소스 상태 신속 점검
-- **보안 및 비용 거버넌스 담당자 (`#FinOps`, `#SecOps`)**: 최소 권한 원칙(`roles/aiplatform.user, roles/bigquery.dataEditor`) 준수 및 리소스 과금 누수 예방
+## 3. 대상 독자 및 이해 관계자 (Target Audience)
+- **인프라 및 플랫폼 아키텍트**: 무프록시(Proxy-less) AI 요청/응답 로깅 아키텍처 표준 수립 및 정합성 검증
+- **클라우드 개발 및 운영 실무자**: Vertex AI 파운데이션 모델 로깅 설정 및 BigQuery 적재 상태 신속 점검
+- **보안 및 비용 거버넌스 담당자**: 최소 권한 원칙(`roles/aiplatform.user`, `roles/bigquery.dataEditor`) 준수 및 사용자별 토큰 비용 추적

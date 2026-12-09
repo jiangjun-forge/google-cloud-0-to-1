@@ -128,12 +128,12 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| NFR ID | 항목 | 기술 규격 및 검증 기준 |
+| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | 최소 IAM 권한 준수 | 진단에 필요한 4개 읽기 전용 역할만을 요구하며 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | 크로스 플랫폼 순수 Python 단일 실행 | 쉘 래퍼 종속성 없이 `python diagnose.py` 직접 실행으로 동작하며 `report.md`를 자동 갱신한다. |
-| **NFR-03** | 민감 정보 비식별화 및 가명화 | 가상 실행 모드에서 실제 결제 계정 및 프로젝트 노출을 막기 위해 `sample-project-id` 가명을 강제한다. |
-| **NFR-04** | 4대 표준 리소스 라벨링 | Cloud Billing 예산 알림, 조직 정책 태그 및 관련 리소스 생성 시 4대 표준 라벨을 필수로 주입한다. |
+| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 4개 읽기 전용 역할(`roles/billing.viewer`, `roles/orgpolicy.policyViewer`, `roles/serviceusage.serviceUsageViewer`, `roles/monitoring.viewer`)만을 요구하며 조직 정책이나 서비스를 자동 변경하지 않는다. |
+| **NFR-02** | **크로스 플랫폼 단일 실행 및 비대화형 호환성** | 쉘 래퍼 종속성 없이 `python diagnose.py` 직접 실행으로 동작하며 비대화형 파이프 환경에서도 입력 대기 없이 종료한다. |
+| **NFR-03** | **결정론적 가상 실행 및 민감 정보 비식별화** | `--dry-run` 모드에서 실제 결제 계정 및 프로젝트 노출을 막기 위해 `sample-project-id`와 `012345-6789AB-CDEF01` 가명을 강제한다. |
+| **NFR-04** | **기본 리전 및 Bare URL 규약 준수** | 모든 외부 콘솔 및 문서 링크는 Bare URL 괄호 병기 원칙을 준수하며, 일반 인프라 리소스 가이드에 `asia-northeast3` 표준을 적용한다. |
 
 ### 4대 표준 라벨링 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-overage-guard`, `env=sample`, `created-by=customer-engineer`
@@ -144,35 +144,45 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (GE Overage 및 일일 쿼터 분석) | **FR-01** (Gemini Enterprise Overage 및 일일 쿼터 분석) | **NFR-02** (크로스 플랫폼 단일 실행) | `diagnose.py` |
-| **BR-02** (Google AI Studio API 키 발급 차단) | **FR-02** (Google AI Studio API 키 발급 차단 점검) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (Generative Language API 비활성화) | **FR-03** (Generative Language API 비활성화 점검) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-04** (계열사 Billing RBAC 권한 통제) | **FR-04** (계열사 IT 관리자 결제 권한 검증) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (4대 필수 표준 라벨링 주입) | **NFR-04** (4대 표준 리소스 라벨링) | `diagnose.py`, `report.md` |
+| **BR-01** (GE Overage 및 일일 쿼터 분석) | **FR-01** (GE Overage 토글, 일일 쿼터 및 Spend Cap 분석) | **NFR-02** (크로스 플랫폼 단일 실행) | `diagnose.py` |
+| **BR-02** (Google AI Studio API 키 발급 차단) | **FR-02** (`restrictServiceUsage` API 키 제한 점검) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-03** (Generative Language API 비활성화) | **FR-03** (`generativelanguage.googleapis.com` 활성 점검) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
+| **BR-04** (계열사 Billing RBAC 권한 통제) | **FR-04** (결제 계정 IAM 과다 권한 검증) | **NFR-03** (가상 실행 및 비식별화) | `diagnose.py` |
+| **BR-05** (4단계 복구 명령어 및 `report.md` 생성) | **FR-05** (복구 CLI 합성 및 `report.md` 저장) | **NFR-04** (기본 리전 및 Bare URL 규약) | `diagnose.py`, `report.md` |
+| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 표준 출력) | **NFR-02** (비대화형 호환성) | `diagnose.py` |
+| **BR-07** (예산 알림 및 정책 4대 표준 라벨링) | **FR-07** (예산 알림 및 리소스 4대 표준 라벨 주입) | **NFR-04** (기본 리전 및 Bare URL 규약) | `diagnose.py`, `report.md` |
 
 ---
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-### FR-01: Gemini Enterprise Overage 및 일일 쿼터 분석
+### FR-01: Gemini Enterprise Overage 토글, 일일 쿼터 및 Spend Cap 분석
 - **연관 BR**: `BR-01`
-- **구현 상세**: 에디션별 일일 풀링 쿼터 소진율을 평가하고 Toggle OFF 유지 여부를 진단하여 `PASS`, `WARN`, `FAIL` 등급을 산출한다.
+- **구현 상세**: 에디션별 일일 풀링 쿼터 소진율, 월간 지출 상한(`--spend-cap-usd`), 경보 임계치(`--alert-threshold`) 및 Overage Toggle OFF 유지 여부를 평가하여 `PASS`, `WARN`, `FAIL` 등급을 산출한다.
 
-### FR-02: Google AI Studio API 키 발급 차단 점검
+### FR-02: Google AI Studio API 키 발급 차단 조직 정책 점검
 - **연관 BR**: `BR-02`
-- **구현 상세**: 프로젝트 및 조직 단위 조직 정책(`constraints/gcp.restrictServiceUsage`)에서 `apikeys.googleapis.com` 차단 여부를 검증한다.
+- **구현 상세**: 프로젝트 및 조직 단위 조직 정책(`constraints/gcp.restrictServiceUsage`)에서 `apikeys.googleapis.com` 제한 적용 여부를 검증한다.
 
 ### FR-03: Generative Language API 비활성화 점검
 - **연관 BR**: `BR-03`
-- **구현 상세**: 계열사 프로젝트 내 `generativelanguage.googleapis.com` 활성화 상태를 점검하여 즉시 비활성화 명령어를 처방한다.
+- **구현 상세**: 계열사 프로젝트 내 `generativelanguage.googleapis.com` 활성화 상태를 점검하여 유료 종량제 백엔드 호출 차단 여부를 진단한다.
 
 ### FR-04: 계열사 IT 관리자 결제 권한(Billing RBAC) 검증
 - **연관 BR**: `BR-04`
-- **구현 상세**: IAM 정책에서 `roles/billing.admin` 및 `roles/billing.user` 과다 부여 여부를 탐지하고 Cloud Identity OU 맞춤 역할을 처방한다.
+- **구현 상세**: 결제 계정 IAM 정책에서 `roles/billing.admin` 및 `roles/billing.user` 과다 부여 여부를 탐지하고 Cloud Identity OU 맞춤 역할을 처방한다.
 
-### FR-05: 사내 거버넌스 4대 필수 표준 라벨링 주입
+### FR-05: 4단계 복구 명령어 및 마크다운 리포트(`report.md`) 자동 생성
 - **연관 BR**: `BR-05`
-- **구현 상세**: Cloud Billing 예산 알림, 조직 정책 태그 및 클라우드 리소스 생성 시 4대 표준 라벨을 반영한다.
+- **구현 상세**: 조직 정책 적용, `services disable`, OU 권한 조정 `gcloud` 명령어와 종합 과금 방어 매트릭스를 터미널과 `report.md`에 저장한다.
+
+### FR-06: 자동화 파이프라인용 JSON 구조화 출력
+- **연관 BR**: `BR-06`
+- **구현 상세**: `--json` 플래그 지정 시 4대 과금 방어 점검 항목, 상태 및 지출 한도 설정을 유효한 UTF-8 JSON 문자열로 표준 출력한다.
+
+### FR-07: 예산 알림 및 조직 정책 리소스 4대 표준 라벨 주입
+- **연관 BR**: `BR-07`
+- **구현 상세**: Cloud Billing 예산 알림, 조직 정책 태그 및 클라우드 리소스 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-overage-guard`, `env=sample`, `created-by=customer-engineer`)을 필수로 반영한다.
 
 ---
 

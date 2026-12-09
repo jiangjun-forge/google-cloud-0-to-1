@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Compute Engine 하드웨어 예약 및 CUD 용량 보장 통합 진단기
 
-본 문서는 `gce-reservation-guard`의 기능 요구 사항(`FR-01`~`FR-04`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `gce-reservation-guard`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 검증하기 위한 테스트 전략, 1:1 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-05`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -32,51 +32,94 @@ All contents, designs, and code examples are subject to change, modification, or
 
 | SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
 | :--- | :--- | :--- |
-| **FR-01** (스톡아웃 감사 로그 분석) | **TC-02**, **TC-03** | `--dry-run` 및 `-d`/`-m` 커스텀 범위 스톡아웃 요약 확인 |
-| **FR-02** (CUD 약정 및 온디맨드 Reservation 대조) | **TC-02** | 무방비 약정(Unreserved CUD) 커버리지 산출 확인 |
-| **FR-03** (Future Reservation 미제출 탐지) | **TC-02**, **TC-04** | `DRAFTING` 상태 검출 및 `submit` CLI 생성 확인 |
-| **FR-04** (마크다운 리포트 및 4대 라벨 적용) | **TC-02**, **TC-05** | `report.md` 생성, `--json` 출력 및 4대 라벨 확인 |
-| **NFR-01**~**NFR-04** (최소 IAM, 가상 모드, 비식별화, 라벨) | **TC-01**, **TC-02**, **TC-05**, **TC-06** | 비파괴 실행, 비대화형 파이프 호환, 가명화 확인 |
+| **FR-01** (스톡아웃 감사 로그 조회) | **TC-01** | `--dry-run -d 30` 스톡아웃 이벤트 존, 머신 타입 역추적 확인 |
+| **FR-02** (CUD 및 온디맨드 Reservation 대조) | **TC-02** | `--dry-run -m g2,a2` 무방비 약정 커버리지 산출 확인 |
+| **FR-03** (FR 상태 파싱 및 미제출 식별) | **TC-03** | `--dry-run` `DRAFTING` 상태 FR 탐지 확인 |
+| **FR-04** (온디맨드 예약 및 `submit` CLI 생성) | **TC-04** | 예약 생성 및 `future-reservations submit` 처방 명령어 확인 |
+| **FR-05** (`report.md` 렌더링 및 저장) | **TC-05** | `report.md` 생성 및 핵심 진단 섹션 포함 확인 |
+| **FR-06** (`--json` 표준 출력 직렬화) | **TC-06** | `--dry-run --json` 유효한 JSON 파싱 및 필드 확인 |
+| **FR-07** (처방 CLI 4대 표준 라벨 주입) | **TC-07** | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 클라우드 예약 미생성 확인 |
+| **NFR-02** (순수 Python 실행 및 가상 모드) | **TC-NFR-02** | `--help` 및 `--dry-run` 1초 내 종료 코드 `0` 반환 확인 |
+| **NFR-03** (비대화형 파이프 입력 방어) | **TC-NFR-03** | 빈 표준 입력 파이프에서 무정지 종료 확인 |
+| **NFR-04** (민감 정보 비식별화) | **TC-NFR-04** | 가명(`sample-project-id`) 유지 및 실환경 PII 0건 확인 |
+| **NFR-05** (기본 리전 규약 준수) | **TC-NFR-05** | 리전 미지정 시 `asia-northeast3` 기본값 적용 확인 |
 
 ---
 
-## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
+## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
-### TC-01: CLI 도움말 및 옵션 출력 검증
-- **검증 대상**: `NFR-02`
-- **사전 조건**: Python 3 실행 환경
-- **실행 명령**: `python diagnose.py --help`
-- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 7개 CLI 옵션 및 기본값 정상 출력
+### TC-01: 스톡아웃 감사 로그 조회 검증
+- **검증 대상**: `FR-01`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run -d 30`
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환, 30일 기간의 `ZONE_RESOURCE_POOL_EXHAUSTED` 발생 존 및 머신 타입 요약 출력
 
-### TC-02: 가상 실행 스모크 테스트 및 용량 고갈 진단 검증
-- **검증 대상**: `FR-01`~`FR-04`, `NFR-02`, `NFR-03`
+### TC-02: CUD 약정 및 온디맨드 Reservation 대조 검증
+- **검증 대상**: `FR-02`
+- **사전 조건**: GCP 인증 불필요
+- **실행 명령**: `python diagnose.py --dry-run -m g2,a2`
+- **기대 결과 (Pass 기준)**: 지정 머신 패밀리(`g2,a2`) 기준 CUD vCPU, Reservation vCPU 커버리지 비율 및 무방비 약정 경고 출력
+
+### TC-03: Future Reservation `DRAFTING` 미제출 식별 검증
+- **검증 대상**: `FR-03`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 1초 내 종료 코드 `0` 반환, 스톡아웃, CUD 커버리지, `DRAFTING` FR 진단 및 `report.md` 생성
+- **기대 결과 (Pass 기준)**: 모의 FR 목록 중 `DRAFTING` 상태 미제출 신청 건이 위험 항목으로 분류되어 출력
 
-### TC-03: 리전, 머신 패밀리 및 조회 기간 커스텀 옵션 검증
-- **검증 대상**: `FR-01`, `FR-02`
-- **사전 조건**: GCP 인증 불필요
-- **실행 명령**: `python diagnose.py --dry-run -r asia-northeast3 -m g2,a2 -d 30`
-- **기대 결과 (Pass 기준)**: 지정 리전, GPU 머신 패밀리(`g2,a2`) 및 30일 기간 파라미터 반영 확인
+### TC-04: 온디맨드 예약 및 FR 제출 처방 명령어 생성 검증
+- **검증 대상**: `FR-04`
+- **사전 조건**: **TC-03**과 동일 가상 실행 환경
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 온디맨드 예약 생성 CLI 및 `gcloud compute future-reservations submit` 복구 명령어 출력
 
-### TC-04: Future Reservation 제출 및 온디맨드 예약 처방 검증
-- **검증 대상**: `FR-03`, `FR-04`
-- **사전 조건**: **TC-02** 선행 완료
+### TC-05: 마크다운 리포트(`report.md`) 자동 생성 검증
+- **검증 대상**: `FR-05`
+- **사전 조건**: 샘플 디렉터리 쓰기 권한
 - **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 검사
-- **기대 결과 (Pass 기준)**: `gcloud compute future-reservations submit` 명령어 및 온디맨드 예약 생성 CLI 포함
+- **기대 결과 (Pass 기준)**: `report.md` 생성 및 스톡아웃 이력, CUD 커버리지, FR 상태, 복구 처방 섹션 포함 확인
 
-### TC-05: JSON 출력, 4대 표준 라벨링 및 비식별화 검증
-- **검증 대상**: `FR-04`, `NFR-03`, `NFR-04`
+### TC-06: 자동화 파이프라인용 JSON 출력 검증
+- **검증 대상**: `FR-06`
 - **사전 조건**: GCP 인증 불필요
 - **실행 명령**: `python diagnose.py --dry-run --json`
-- **기대 결과 (Pass 기준)**: 유효한 JSON 표준 출력, 4대 표준 라벨 포함 및 실환경 프로젝트 ID, PII 0건 확인
+- **기대 결과 (Pass 기준)**: 종료 코드 `0` 반환 및 표준 출력이 유효한 JSON으로 파싱되며 스톡아웃, CUD, FR 필드 포함
 
-### TC-06: 비대화형 파이프 입력 방어 및 읽기 전용 안전성 검증
-- **검증 대상**: `NFR-01`, `NFR-02`
+### TC-07: 처방 CLI 4대 표준 라벨 주입 검증
+- **검증 대상**: `FR-07`
+- **사전 조건**: **TC-05** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 라벨 검사
+- **기대 결과 (Pass 기준)**: 처방 명령어에 `managed-by=google-cloud-0-to-1`, `scenario=gce-reservation-guard`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨 포함 확인
+
+### TC-NFR-01: 최소 IAM 권한 및 읽기 전용 안전성 검증
+- **검증 대상**: `NFR-01`
+- **사전 조건**: 읽기 전용 실행 환경
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 실제 클라우드 예약 생성이나 FR 제출 API 변경 호출 없이 읽기 진단과 처방 문자열 출력만 수행
+
+### TC-NFR-02: 순수 Python 실행 및 가상 모드 속도 검증
+- **검증 대상**: `NFR-02`
+- **사전 조건**: Python 3 실행 환경
+- **실행 명령**: `python diagnose.py --help && python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 7개 CLI 옵션 도움말 정상 출력 및 `--dry-run` 1초 내 종료 코드 `0` 반환
+
+### TC-NFR-03: 비대화형 파이프 입력 방어 검증
+- **검증 대상**: `NFR-03`
 - **사전 조건**: 비대화형 표준 입력
 - **실행 명령**: `echo "" | python diagnose.py --dry-run`
-- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 종료 코드 `0` 반환 및 클라우드 예약 미생성 확인
+- **기대 결과 (Pass 기준)**: 입력 대기(Hang) 없이 기본 리전과 머신 패밀리를 자동 적용하여 종료 코드 `0` 반환
+
+### TC-NFR-04: 민감 정보 비식별화 및 Bare URL 검증
+- **검증 대상**: `NFR-04`
+- **사전 조건**: **TC-05** 선행 완료
+- **실행 명령**: `python diagnose.py --dry-run` 후 `report.md` 보안 스캔
+- **기대 결과 (Pass 기준)**: `sample-project-id` 가명 유지, 실환경 프로젝트 ID 및 개인 식별 정보(PII) 0건 확인
+
+### TC-NFR-05: 기본 리전(`asia-northeast3`) 적용 검증
+- **검증 대상**: `NFR-05`
+- **사전 조건**: `REGION` 환경 변수 미설정 상태
+- **실행 명령**: `python diagnose.py --dry-run`
+- **기대 결과 (Pass 기준)**: 리전 미지정 시 서울 리전(`asia-northeast3`)이 기본 진단 및 처방 리전으로 적용됨을 확인
 
 ---
 
@@ -110,6 +153,6 @@ python diagnose.py --dry-run --json
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 서울 리전(`asia-northeast3`), 모의 스톡아웃 로그, CUD, `DRAFTING` FR 시뮬레이션 데이터를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. **TC-01**~**TC-07**, **TC-NFR-01**~**TC-NFR-05** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.

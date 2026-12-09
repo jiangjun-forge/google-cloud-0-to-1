@@ -107,13 +107,13 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| NFR ID | 항목 | 기술 규격 및 검증 기준 |
+| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
 | :--- | :--- | :--- |
-| **NFR-01** | 순수 Python 단일 실행 | `python diagnose.py` 단일 명령으로 Linux, macOS, Windows에서 외부 쉘 래퍼 없이 동작한다. |
-| **NFR-02** | 시크릿 및 PII 비노출 | 인증 시크릿과 민감 파라미터는 로그와 `report.md`에서 `<REDACTED_SECRET>`로 마스킹한다. |
-| **NFR-03** | 결정론적 가상 실행 | `--dry-run` 모드에서 `sample-project-id` 가명을 사용하여 외부 API 호출 없이 파이프라인을 시뮬레이션한다. |
-| **NFR-04** | 에어갭 무중단 보장 | 외부 검색 실패 시 2.0초~10.0초 타임아웃 방어 후 내장 폴백 명세를 반환한다. |
-| **NFR-05** | 4대 표준 리소스 라벨링 | 생성되는 모든 Data Store 매니페스트 및 클라우드 리소스에 4대 표준 라벨을 필수로 주입한다. |
+| **NFR-01** | **순수 Python 단일 실행 및 비대화형 호환** | `python diagnose.py` 단일 명령으로 Linux, macOS, Windows에서 외부 쉘 래퍼 없이 동작하며 비대화형 환경에서도 입력 대기 없이 종료한다. |
+| **NFR-02** | **시크릿 및 PII 비노출** | 수집된 OAuth 시크릿과 민감 파라미터는 로그와 `report.md`에서 `<REDACTED_SECRET>`로 마스킹한다. |
+| **NFR-03** | **결정론적 가상 실행 보장** | `--dry-run` 모드에서 `sample-project-id` 가명을 사용하여 외부 API 호출 없이 파이프라인을 시뮬레이션한다. |
+| **NFR-04** | **에어갭 소켓 타임아웃 방어** | 외부 검색 및 API 호출 시 2.0초~10.0초 타임아웃을 강제하고 실패 시 내장 폴백 명세를 반환한다. |
+| **NFR-05** | **기본 모델 및 리전 규약 준수** | 실행 코드 기본 모델 ID `gemini-4-hydrogen`, Discovery Engine 및 Gemini 호출 리전 `global`, 일반 인프라 리전 `asia-northeast3` 표준을 준수한다. |
 
 ### 4대 표준 라벨링 및 기본 모델/리전 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-factory-connector`, `env=sample`, `created-by=customer-engineer`
@@ -126,27 +126,50 @@ sequenceDiagram
 
 | BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** (Zero-Catalog 실시간 가이드 검색) | **FR-01** (`--connector` 기반 Google Search Grounding 검색) | **NFR-01** (순수 Python 단일 실행) | `diagnose.py` |
+| **BR-01** (Zero-Catalog 실시간 가이드 검색) | **FR-01** (`--connector` 기반 Google Search Grounding 검색) | **NFR-05** (기본 모델 및 리전 규약) | `diagnose.py` |
 | **BR-02** (대화형 파라미터 수집 및 검증) | **FR-02** (인증 스키마 파싱 및 대화형 입력 검증기) | **NFR-02** (시크릿 및 PII 비노출) | `diagnose.py` |
-| **BR-03** (대상 GCP 프로젝트 실연동) | **FR-03** (Discovery Engine `DataStore`/`DataConnector` 생성 및 바인딩) | **NFR-03** (결정론적 가상 실행) | `diagnose.py` |
+| **BR-03** (대상 GCP 프로젝트 실연동) | **FR-03** (Discovery Engine `DataStore`/`DataConnector` 생성 및 바인딩) | **NFR-03** (결정론적 가상 실행 보장) | `diagnose.py` |
 | **BR-04** (문서 레벨 ACL 및 사용자 매핑) | **FR-04** (Document-level ACL 및 Identity Mapping 주입) | **NFR-02** (시크릿 및 PII 비노출) | `diagnose.py` |
 | **BR-05** (동기화 주기 및 증분 색인) | **FR-05** (정기 및 증분 동기화 스케줄 구성) | **NFR-01** (순수 Python 단일 실행) | `diagnose.py` |
-| **BR-06** (표준 라벨링 및 API 정합성) | **FR-06** (IAM 진단, 4대 표준 라벨 및 `report.md` 생성) | **NFR-02**, **NFR-05** | `diagnose.py`, `report.md` |
-| **BR-07** (다중 인스턴스 및 충돌 방어) | **FR-07** (고유 접미사 기반 다중 DataStore ID 생성) | **NFR-03** (결정론적 가상 실행) | `diagnose.py` |
-| **BR-08** (폐쇄망 및 외부 장애 회복 탄력성) | **FR-08** (2.0초 타임아웃 및 결정론적 폴백) | **NFR-04** (에어갭 무중단 보장) | `diagnose.py` |
+| **BR-06** (표준 라벨링 및 API 정합성) | **FR-06** (IAM 진단, 4대 표준 라벨 및 `report.md` 생성) | **NFR-02** (시크릿 및 PII 비노출) | `diagnose.py`, `report.md` |
+| **BR-07** (다중 인스턴스 및 충돌 방어) | **FR-07** (고유 접미사 기반 다중 DataStore ID 생성) | **NFR-03** (결정론적 가상 실행 보장) | `diagnose.py` |
+| **BR-08** (폐쇄망 및 외부 장애 회복 탄력성) | **FR-08** (2.0초 타임아웃 및 결정론적 폴백) | **NFR-04** (에어갭 소켓 타임아웃 방어) | `diagnose.py` |
 
 ---
 
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
-- **FR-01 (Zero-Catalog 실시간 커넥터 튜토리얼 검색)**: 정적 카탈로그 없이 커넥터명(`OneDrive`, `Notion`, `Jira` 등)으로 Gemini Flash (`gemini-4-hydrogen`, `global`)와 Google Search Grounding을 호출해 최신 공식 커넥터 가이드를 조회한다.
-- **FR-02 (인증 스키마 파싱 및 대화형 파라미터 수집)**: 검색된 공식 가이드에서 인증 유형(OAuth 2.0, Entra ID, API Token 등)과 필수 파라미터 목록을 추출하고 대화형 터미널 또는 `--params-json`으로 값을 수집한다.
-- **FR-03 (대상 GCP 프로젝트 실연동)**: `--apply` 지정 시 대상 프로젝트에 `DataStore` 생성, `DataConnector` 구성, GE App 엔진 바인딩 API를 순차 호출하며, 미지정 시 실행 명세와 REST/CLI 명령만 안전하게 출력한다.
-- **FR-04 (문서 레벨 ACL 및 계정 매핑)**: `PUBLIC`, `GROUP_RESTRICTED`, `USER_RESTRICTED` 3단계 접근 격리와 Cloud Identity 매핑 설정을 `DataConnector` 페이로드에 포함한다.
-- **FR-05 (동기화 주기 및 증분 색인 스케줄링)**: 1시간 정기 증분 동기화 및 전체 재색인 주기를 매니페스트에 포함한다.
-- **FR-06 (IAM 권한 진단 및 표준 리포트 생성)**: `roles/discoveryengine.admin` 권한 및 `discoveryengine.googleapis.com` 활성화 상태를 점검하고 4대 표준 라벨을 반영한 `report.md`를 생성한다.
-- **FR-07 (다중 인스턴스 지원 및 식별자 충돌 방어)**: 고유 타임스탬프 접미사로 동일 `DataStore ID` 충돌을 방어한다.
-- **FR-08 (폐쇄망 및 외부 검색 장애 회복 탄력성)**: 외부 검색 및 API 호출에 2.0초~10.0초 타임아웃을 강제하고 `--dry-run` 또는 오프라인 환경에서 내장 폴백 가이드를 즉시 제공한다.
+### FR-01: Zero-Catalog 실시간 커넥터 튜토리얼 검색
+- **연관 BR**: `BR-01`
+- **구현 상세**: 정적 카탈로그 없이 커넥터명(`OneDrive`, `Notion`, `Jira` 등)으로 Gemini Flash (`gemini-4-hydrogen`, `global`)와 Google Search Grounding을 호출해 최신 공식 커넥터 가이드를 조회한다.
+
+### FR-02: 인증 스키마 파싱 및 대화형 파라미터 수집
+- **연관 BR**: `BR-02`
+- **구현 상세**: 검색된 공식 가이드에서 인증 유형(OAuth 2.0, Entra ID, API Token 등)과 필수 파라미터 목록을 추출하고 대화형 터미널 또는 `--params-json`으로 값을 수집해 누락 여부를 검증한다.
+
+### FR-03: 대상 GCP 프로젝트 실연동 (`DataStore`/`DataConnector` 생성 및 바인딩)
+- **연관 BR**: `BR-03`
+- **구현 상세**: `--apply` 지정 시 대상 프로젝트에 `DataStore` 생성, `DataConnector` 구성, GE App 엔진 바인딩 API를 순차 호출하며, 미지정 시 실행 명세와 REST/CLI 명령만 안전하게 출력한다.
+
+### FR-04: 문서 레벨 ACL 및 Cloud Identity 계정 매핑 주입
+- **연관 BR**: `BR-04`
+- **구현 상세**: `PUBLIC`, `GROUP_RESTRICTED`, `USER_RESTRICTED` 3단계 접근 격리와 Cloud Identity 사용자 매핑 설정을 `DataConnector` 페이로드에 강제 포함한다.
+
+### FR-05: 동기화 주기 및 증분 색인 스케줄링
+- **연관 BR**: `BR-05`
+- **구현 상세**: 데이터 변경 빈도에 따른 1시간 정기 증분 동기화 및 전체 재색인 주기를 커넥터 매니페스트에 구성한다.
+
+### FR-06: IAM 권한 진단, 4대 표준 라벨 주입 및 `report.md` 생성
+- **연관 BR**: `BR-06`
+- **구현 상세**: `roles/discoveryengine.admin` 권한 및 `discoveryengine.googleapis.com` 활성화 상태를 점검하고 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-factory-connector`, `env=sample`, `created-by=customer-engineer`)이 반영된 `report.md`를 생성한다.
+
+### FR-07: 다중 인스턴스 지원 및 식별자 충돌 방어
+- **연관 BR**: `BR-07`
+- **구현 상세**: 동일 커넥터 유형의 부서별 다중 인스턴스 생성을 허용하되, 고유 타임스탬프 접미사를 부여하여 `DataStore ID` 덮어쓰기 충돌을 방어한다.
+
+### FR-08: 폐쇄망 및 외부 검색 장애 회복 탄력성
+- **연관 BR**: `BR-08`
+- **구현 상세**: 외부 검색 및 API 호출에 2.0초~10.0초 타임아웃을 강제하고 `--dry-run` 또는 오프라인 환경에서 내장 폴백 가이드를 즉시 제공한다.
 
 ---
 

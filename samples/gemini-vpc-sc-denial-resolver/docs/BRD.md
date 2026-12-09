@@ -23,15 +23,15 @@ Gemini 및 Vertex AI API 호출 시 발생하는 VPC Service Controls(VPC-SC) �
 
 | 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
 | :--- | :--- | :--- | :--- |
-| **BR-01** | **현장 장애 및 리스크 사전 탐지** | Gemini VPC Service Controls 차단 감사 추적 및 처방 (`gemini-vpc-sc-denial-resolver`) 관련 운영 리스크 및 설정 누락을 사전에 식별하여야 한다. | 필수 (P0) |
-| **BR-02** | **표준화된 자동 진단 체계 구축** | 수동 콘솔 점검에 따른 인적 오류와 장애 복구 지연 시간을 단축하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금 발생 전 가상 실행(--dry-run)으로 안전하게 정책을 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **실무자 조치 가이드 및 자원 정리(Teardown) 안내** | 비개발 직군과 운영 실무자가 즉시 참조할 수 있는 콘솔 조치 경로와 테스트 리소스 정리 절차를 제공하여야 한다. | 권장 (P1) |
-| **BR-05** | **사내 거버넌스 4대 필수 라벨링 준수** | 연관 클라우드 인프라 자원 배포 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 보장하여야 한다. | 필수 (P0) |
+| **BR-01** | **계층형 환경 설정 및 감사 조회 범위 확정** | CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 대상 프로젝트, 최근 조회 기간(`DAYS`), 최대 출력 건수(`LIMIT_COUNT`)를 자동 확정하여야 한다. | 필수 (P0) |
+| **BR-02** | **VPC-SC 정책 감사 로그 역추적 및 사유 판정** | Cloud Logging 정책 감사 로그(`cloudaudit.googleapis.com/policy`)에서 거부 UUID, 호출 주체, 대상 서비스 및 거부 사유 코드(`NO_MATCHING_INGRESS_POLICY` 등)를 자동 추출하여 근본 원인을 판정하여야 한다. | 필수 (P0) |
+| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 Cloud Logging 조회 권한 없이도 `--dry-run` 모드로 내장 모의 거부 사례와 처방 로직을 안전하게 검증하여야 한다. | 필수 (P0) |
+| **BR-04** | **수신 허용 규칙 처방 및 표준 리포트 생성** | 보안 담당자가 즉시 검토 및 적용할 수 있는 `gcloud access-context-manager` 수신 규칙 명령, 문제 해결사 콘솔 URL 및 복습용 표준 리포트(`report.md`)를 자동 생성하여야 한다. | 필수 (P0) |
+| **BR-05** | **사내 거버넌스 4대 필수 라벨링 준수** | 연관 클라우드 인프라 자원 배포 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다. | 필수 (P0) |
 
 ---
 
-## 3. 대상 독자 및 이해관계자 (Target Audience)
-- **인프라 및 플랫폼 아키텍트 (`#Architect`)**: 멀티 프로젝트 아키텍처 표준 수립 및 설정 정합성 검증
-- **클라우드 개발 및 운영 실무자 (`#Developer`)**: 배포 파이프라인 및 운영 리소스 상태 신속 점검
-- **보안 및 비용 거버넌스 담당자 (`#FinOps`, `#SecOps`)**: 최소 권한 원칙(`roles/iam.securityViewer, roles/logging.viewer`) 준수 및 리소스 과금 누수 예방
+## 3. 대상 독자 및 이해 관계자 (Target Audience)
+- **인프라 및 플랫폼 아키텍트**: VPC Service Controls 보안 경계 및 Ingress/Bridge 정책 표준 수립
+- **클라우드 개발 및 운영 실무자**: Gemini/Vertex AI API 403 경계 차단 장애 원인 신속 식별
+- **보안 및 비용 거버넌스 담당자**: 최소 읽기 권한(`roles/logging.viewer`, `roles/iam.securityViewer`) 준수 및 경계 정책 감사

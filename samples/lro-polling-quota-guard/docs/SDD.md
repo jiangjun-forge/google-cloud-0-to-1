@@ -155,7 +155,7 @@ result = operation.result(polling=custom_polling, timeout=3600)
 | **BR-01** (다중 LRO 서비스 백그라운드 폴링 모델링) | **FR-01** (동시성 기반 LRO 폴링 트래픽 모델링) | **NFR-02** (가상 실행 모드) | `diagnose.py` (`simulate_lro_polling_load`) |
 | **BR-02** (대시보드 지표 착시 규명 및 RCA) | **FR-02** (진단 리포트 및 RCA 출력) | **NFR-01** (크로스 플랫폼 실행) | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
 | **BR-03** (클라이언트 SDK 즉각 조치 처방) | **FR-03** (SDK 커스텀 Polling 코드 스니펫 자동 생성) | **NFR-01** (크로스 플랫폼 실행) | `diagnose.py` (`render_rca_and_prescription`) |
-| **BR-04** (엔터프라이즈 비동기 큐 분리 가이드) | **FR-04** (마크다운 진단 리포트 자동 생성) | **NFR-04** (리포트 절대 경로 저장) | `diagnose.py` (`build_markdown_report`, `save_markdown_report`) |
+| **BR-04** (엔터프라이즈 비동기 큐 분리 가이드 및 리포트 생성) | **FR-04** (비동기 큐 분리 가이드 및 마크다운 리포트 자동 생성) | **NFR-04** (리포트 절대 경로 저장) | `diagnose.py` (`build_markdown_report`, `save_markdown_report`) |
 | **BR-05** (사내 거버넌스 4대 필수 라벨링) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (자동 탐지 우선) | `README.md`, `diagnose.py` |
 
 ---
@@ -172,11 +172,11 @@ result = operation.result(polling=custom_polling, timeout=3600)
 
 ### FR-03: SDK 커스텀 Polling 코드 스니펫 자동 생성
 - **연관 BR**: `BR-03`
-- **구현 상세**: `google.api_core.polling.DEFAULT_POLLING.with_delay(initial=15.0, maximum=30.0, multiplier=1.5)` 적용 코드 및 `GetOperationRequest` 비동기 큐 분리 스니펫을 출력한다.
+- **구현 상세**: `google.api_core.polling.DEFAULT_POLLING.with_delay(initial=15.0, maximum=30.0, multiplier=1.5)` 적용 코드 스니펫을 서비스별로 즉시 출력한다.
 
-### FR-04: 마크다운 진단 리포트 (`report.md`) 자동 생성
+### FR-04: 비동기 큐 분리 가이드 및 마크다운 진단 리포트 (`report.md`) 자동 생성
 - **연관 BR**: `BR-04`
-- **구현 상세**: 진단 실행 시 터미널 출력과 동일한 평가 지표 및 코드 처방전을 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다.
+- **구현 상세**: Cloud Tasks/Pub/Sub 기반 `GetOperationRequest` 비동기 큐 분리 아키텍처 가이드와 평가 지표를 담은 `report.md` 파일을 스크립트 디렉터리 절대 경로에 자동 기록 및 갱신한다.
 
 ### FR-05: 사내 거버넌스 4대 필수 라벨링 적용
 - **연관 BR**: `BR-05`

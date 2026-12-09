@@ -24,7 +24,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 2. **반복적인 인프라 보일러플레이트 작성 부담**:
    - 커스텀 에이전트를 프로덕션에 배포하기 위해서는 Google ADK 연동 코드, 도구 함수 명세, Agent Engine 배포 스크립트 등 방대한 인프라 코드를 매번 수작업으로 작성해야 한다.
-   - 단 한 줄의 자연어 아키텍처 요구사항으로부터 표준 Python 에이전트 코드와 배포 매니페스트를 자동 생성해 주는 개발자 생산성 도구가 요구된다.
+   - 단 한 줄의 자연어 아키텍처 요구 사항으로부터 표준 Python 에이전트 코드와 배포 매니페스트를 자동 생성해 주는 개발자 생산성 도구가 요구된다.
 
 3. **Gemini Enterprise app 사내 갤러리 연동의 복잡성 해결**:
    - Agent Engine에 배포된 커스텀 에이전트를 전사 임직원이 사용하는 Gemini Enterprise app 웹 인터페이스에 노출시키려면, 프로젝트 간 IAM 권한 부여, 엔드포인트 바인딩, 조직 정책(Org Policy) 예외 처리가 수반되어 설정 오류가 빈번히 발생한다.
@@ -38,21 +38,21 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 핵심 비즈니스 요구 사항 목록 (Business Requirements)
+## 2. 핵심 비즈니스 요구 사항 목록 (1 BR = 1 Atomic Concern)
 
 | 요구 사항 ID | 구분 | 핵심 비즈니스 목표 및 요구 명세 |
 | :--- | :--- | :--- |
-| **BR-01** | 하이코드 에이전트 자동 구축 및 코드 생성 | 개발자의 요구사항(도메인, 데이터 소스, 목적)을 입력받아 즉시 실행 및 커스터마이징 가능한 표준 Python 에이전트 코드(`agent.py`)를 자동 생성해야 한다. |
+| **BR-01** | 하이코드 에이전트 자동 구축 및 코드 생성 | 개발자의 요구 사항(도메인, 데이터 소스, 목적)을 입력받아 즉시 실행 및 커스터마이징 가능한 표준 Python 에이전트 코드(`agent.py`)를 자동 생성해야 한다. |
 | **BR-02** | 엔터프라이즈 데이터 및 도구 템플릿 | BigQuery SQL 쿼리, 사내 REST API 호출, MCP 도구 연동을 위한 함수(`tools.py`)를 표준 규격으로 자동 도출해야 한다. |
 | **BR-03** | Agent Engine 런타임 배포 자동화 | 생성된 에이전트를 Agent Engine에 배포하기 위한 `deploy.py`와 의존성 명세를 완비해야 한다. |
-| **BR-04** | GitHub 저장소 직결 무인 배포 (Repo-driven) | 개발자가 대화창에 GitHub 저장소 URL을 제공하면 저장소 구조 검증, 런타임 빌드, 사내 갤러리 자동 등록을 원클릭으로 완결해야 한다. |
-| **BR-05** | Gemini Enterprise app 사내 갤러리 원클릭 연동 | 배포된 커스텀 에이전트를 사내 Gemini Enterprise app 포털의 카탈로그에 등록하고 연결성을 사전 검증해야 한다. |
-| **BR-06** | 실행 권한 및 환경 분리 | 서비스 계정 최소 권한 원칙(`roles/aiplatform.user`, `roles/discoveryengine.editor`)을 설계에 반영해야 한다. |
+| **BR-04** | GitHub 저장소 직결 무인 배포 (Repo-driven) | 개발자가 대화창 또는 CLI에 GitHub 저장소 URL(`--repo`)을 제공하면 저장소 구조 검증, 런타임 빌드, 사내 갤러리 자동 등록을 원클릭으로 완결해야 한다. |
+| **BR-05** | Gemini Enterprise app 사내 갤러리 원클릭 연동 | 배포된 커스텀 에이전트를 사내 Gemini Enterprise app 포털의 카탈로그에 `adkAgentDefinition`으로 등록하고 연결성을 사전 검증해야 한다. |
+| **BR-06** | 실행 권한 진단 및 환경 분리 | 서비스 계정 최소 권한 원칙(`roles/aiplatform.user`, `roles/discoveryengine.editor`)과 IAM 정책 정합성을 진단하고 리포트(`report.md`)를 생성해야 한다. |
 | **BR-07** | 표준 리소스 라벨링 적용 의무화 | 자원 추적성을 위해 생성되는 에이전트 서비스 및 관련 리소스에 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여야 한다. |
-| **BR-08** | 2단계 무인 고객 온보딩 여정 | 개발팀의 로컬 CLI 개입을 최초 1회(`python diagnose.py`)로 종결하고, 이후 에이전트 확장 및 배포는 전사 Gemini Enterprise app 웹 채팅창에서 완결되어야 한다. |
-| **BR-09** | Zero-Catalog 저장소·OpenAPI·요구사항 직결 하이코드 합성 | 정적 카탈로그에 의존하지 않고 임의의 GitHub 저장소 URL(`--repo-url`), OpenAPI 스펙(`--openapi-spec`), 또는 자연어 요구사항으로부터 하이코드 ADK 에이전트(`agent.py`, `tools.py`, `deploy.py`)를 즉시 합성 및 배포해야 한다. |
-| **BR-10** | 배치 식별자(`batch-id`) 및 `PRIVATE` 초안 격리 배포 | 대량 또는 다중 커스텀 에이전트 배포 시에도 `PRIVATE` 초안 및 `batch-id` 라벨로 격리 등록해 어드민 배치 거버넌스(일괄 승격/회수)와 연동되어야 한다. |
-| **BR-11** | 폐쇄망 및 오프라인 환경 회복 탄력성 확보 | 외부 인터넷 연결이 제한된 환경에서도 타임아웃(2.0초 이내)을 적용하고 결정론적 폴백으로 안정적인 동작을 유지하여야 한다. |
+| **BR-08** | 2단계 무인 사내 온보딩 및 ChatOps 4대 도구 | 개발팀의 로컬 CLI 개입을 최초 1회로 종결하고, 이후 에이전트 확장 및 배포는 GE App 웹 채팅창의 ChatOps 4대 도구와 추천 질문 칩으로 완결되어야 한다. |
+| **BR-09** | Zero-Catalog 저장소, OpenAPI 및 요구 사항 직결 합성 | 정적 카탈로그에 의존하지 않고 임의의 저장소 URL, OpenAPI 스펙 또는 자연어 요구 사항으로부터 소문자 케밥 케이스 규격의 하이코드 ADK 에이전트를 즉시 합성해야 한다. |
+| **BR-10** | 배치 식별자(`batch-id`) 및 `PRIVATE` 초안 격리 배포 | 대량 또는 다중 커스텀 에이전트 배포 시에도 `PRIVATE` 초안 및 `batch-id` 라벨로 격리 등록해 어드민 배치 거버넌스(일괄 승격 및 회수)와 연동되어야 한다. |
+| **BR-11** | 폐쇄망 및 오프라인 환경 회복 탄력성 확보 | 외부 인터넷 연결이 제한된 환경에서도 타임아웃(2.0초 이내)을 적용하고 4계층 캐스케이드 로더의 결정론적 폴백으로 안정적인 동작을 유지하여야 한다. |
 | **BR-12** | 사전 중복 검증 인터셉터 및 멱등성 보장 | 신규 커스텀 에이전트 등록 요청 시 사내 포털에 이미 등록되어 활성화된 기존 에이전트와의 슬러그 충돌을 사전 검증하여 중복 프로비저닝을 방지하여야 한다. |
 
 ---
