@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini Enterprise 하이코드 커스텀 에이전트 팩토리 (gemini-enterprise-factory-custom)
 
-본 문서는 `gemini-enterprise-factory-custom`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 2-Tier 보안 경계 및 환경 변수 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
+본 문서는 `gemini-enterprise-factory-custom`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 2-Tier 보안 경계 및 환경 변수 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -224,4 +224,4 @@ sequenceDiagram
 | `BQ_DATASET_ID` | 하이코드 에이전트가 참조할 기본 BigQuery 데이터셋 ID | 선택적 오버라이드 (미지정 시 대화형 또는 기본 템플릿 사용) |
 | `GITHUB_REPO_URL` | 직결 배포 대상 사내 GitHub 저장소 URL | `--repo` 미지정 시 참조 |
 
-모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.

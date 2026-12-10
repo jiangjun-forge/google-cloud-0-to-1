@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini Enterprise 공식 프롬프트/응답 로깅 및 계정별 사용량 분석기 (gemini-enterprise-usage-by-account)
 
-본 문서는 `gemini-enterprise-usage-by-account`의 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 `gemini-enterprise-usage-by-account`의 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -171,4 +171,4 @@ sequenceDiagram
 | `DAYS` | 분석 대상 최근 기간 일수 | `-d`/`--days` 미지정 시 참조, 기본값 `7` |
 
 ### 5단계 계층형 폴백 우선순위
-`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`

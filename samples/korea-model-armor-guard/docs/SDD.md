@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): 서울 리전 Model Armor 기능 제약 및 한국형 가드레일 하이브리드 보완 진단기 (korea-model-armor-guard)
 
-본 문서는 `korea-model-armor-guard` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 온소일(On-Soil) 하이브리드 가드레일 설계 원리, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 `korea-model-armor-guard` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 온소일(On-Soil) 하이브리드 가드레일 설계 원리, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -192,4 +192,4 @@ def sanitize_on_soil(prompt: str) -> tuple[str, bool]:
 | `TEMPLATE_ID` | 단일 집중 점검 대상 Model Armor 템플릿 ID | 미지정 시 대상 리전 내 전체 템플릿 목록 자동 탐색 |
 
 ### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
-`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (asia-northeast3)` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)
+`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (asia-northeast3)`

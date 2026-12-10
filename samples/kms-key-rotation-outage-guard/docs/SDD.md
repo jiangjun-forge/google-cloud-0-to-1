@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Cloud KMS CMEK 키 순환 및 구버전 비활성화 장애 예방기 (`kms-key-rotation-outage-guard`)
 
-본 문서는 `kms-key-rotation-outage-guard`의 4계층 시스템 런타임 토폴로지, 종단간 제어 시퀀스, CMEK 키 버전 종속성 및 무중단 재암호화 설계 원리, 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 `kms-key-rotation-outage-guard`의 4계층 시스템 런타임 토폴로지, 종단간 제어 시퀀스, CMEK 키 버전 종속성 및 무중단 재암호화 설계 원리, 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -177,4 +177,4 @@ sequenceDiagram
 | `GCS_BUCKET_NAME` | CMEK 객체 분포 점검 대상 Cloud Storage 버킷명 | `""` (KMS 연동 버킷 자동 탐색) |
 
 ### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
-`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`

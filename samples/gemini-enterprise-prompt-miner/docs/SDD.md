@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini Enterprise 프롬프트 마이너 (gemini-enterprise-prompt-miner)
 
-본 문서는 `gemini-enterprise-prompt-miner`의 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 임베딩 및 군집화 설계 원리, 프라이버시 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 `gemini-enterprise-prompt-miner`의 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 임베딩 및 군집화 설계 원리, 프라이버시 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -200,4 +200,4 @@ sequenceDiagram
 | `GROUP_MULTI_TURN` | 멀티 턴 세션 묶음 활성화 여부 | `--no-group-sessions` 미지정 시 기본 활성화 (`true`) |
 
 ### 5단계 계층형 폴백 우선순위
-`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)
+`CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`

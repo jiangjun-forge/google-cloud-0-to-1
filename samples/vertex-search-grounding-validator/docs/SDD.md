@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Vertex AI Search 데이터 저장소 색인 및 그라운딩 정합성 진단기 (vertex-search-grounding-validator)
 
-본 문서는 `vertex-search-grounding-validator` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, RAG 그라운딩 정합성 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~`FR-06`) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 `vertex-search-grounding-validator` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, RAG 그라운딩 정합성 보안 경계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~`FR-06`) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -180,4 +180,4 @@ sequenceDiagram
 | `TEST_QUERY` | 그라운딩 신뢰도 검증용 프로브 질의 문자열 | `'2026 클라우드 보안 정책 가이드라인'` |
 
 ### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
-`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (location=global)` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)
+`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (location=global)`

@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): FCM 대량 푸시 쿼터 고갈 방어 및 429 쓰로틀링 복원력 진단
 
-본 문서는 Firebase Cloud Messaging(FCM) HTTP v1 API의 분당 다운스트림 메시지 할당량 초과로 발생하는 429 쓰로틀링과 재시도 폭풍을 진단하고 복원력 패턴을 처방하기 위한 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
+본 문서는 Firebase Cloud Messaging(FCM) HTTP v1 API의 분당 다운스트림 메시지 할당량 초과로 발생하는 429 쓰로틀링과 재시도 폭풍을 진단하고 복원력 패턴을 처방하기 위한 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -168,4 +168,4 @@ sequenceDiagram
 | `PEAK_MESSAGES_PER_MINUTE` | 피크 시 분당 푸시 발송 시도량 | `--peak-msg-per-min` > `.env` > 기본값 `750000` |
 | `CURRENT_QUOTA_LIMIT_PER_MINUTE` | 현재 프로젝트의 분당 다운스트림 할당량 | `--quota-limit-per-min` > `.env` > 기본값 `600000` |
 
-모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.

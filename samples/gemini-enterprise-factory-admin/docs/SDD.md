@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini Enterprise 어드민 및 배치 거버넌스 모듈 (`gemini-enterprise-factory-admin`)
 
-본 문서는 사내 IT 어드민과 운영 담당자가 Gemini Enterprise app의 벌크 배치(`batch-id`) 일괄 검증, 승격(`ALL_USERS`), 선별 비공개(`PRIVATE`), 회수, 커넥터 동기화/ACL 헬스체크, 30/60일 미사용 ROI 감사 및 BigQuery 텔레메트리 분석을 통합 수행하기 위한 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
+본 문서는 사내 IT 어드민과 운영 담당자가 Gemini Enterprise app의 벌크 배치(`batch-id`) 일괄 검증, 승격(`ALL_USERS`), 선별 비공개(`PRIVATE`), 회수, 커넥터 동기화/ACL 헬스체크, 30/60일 미사용 ROI 감사 및 BigQuery 텔레메트리 분석을 통합 수행하기 위한 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -171,4 +171,4 @@ sequenceDiagram
 | `GE_APP_ID` | Gemini Enterprise app 인스턴스 ID | `--ge-app-id` > `.env` > Discovery Engine API 실시간 자동 탐지 |
 | `ADMIN_SERVICE_ACCOUNT` | 어드민 실행 대행 서비스 계정 이메일 | `--sa` > `.env` > 기본 대행 서비스 계정 템플릿 |
 
-모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.

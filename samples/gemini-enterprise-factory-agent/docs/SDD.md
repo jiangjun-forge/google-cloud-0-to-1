@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini Enterprise 노코드 에이전트 벌크 팩토리 (gemini-enterprise-factory-agent)
 
-본 문서는 `gemini-enterprise-factory-agent`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 2-Tier 보안 경계 및 환경 변수 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
+본 문서는 `gemini-enterprise-factory-agent`의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 2-Tier 보안 경계 및 환경 변수 규약을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -190,4 +190,4 @@ sequenceDiagram
 | `DELEGATED_SERVICE_ACCOUNT` | 에이전트 등록 대행 서비스 계정 이메일 | 미지정 시 `ge-agent-factory-sa@<PROJECT_ID>.iam.gserviceaccount.com` 자동 조합 |
 | `BQ_LOG_TABLE` | `--source=logs`용 BigQuery 감사 로그 테이블 경로 | `--bq-table` 미지정 시 참조 |
 
-모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.

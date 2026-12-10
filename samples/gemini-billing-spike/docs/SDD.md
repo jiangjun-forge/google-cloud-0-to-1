@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini API 비용 급증 원인 진단 (`gemini-billing-spike`)
 
-본 문서는 데이터 액세스 감사 로그(Audit Logs)가 비활성화된 상태에서도 Cloud Monitoring 기본 지표(`serviceruntime.googleapis.com`)를 통해 Gemini 호출 비용 급증 유발 자격 증명(API 키, 서비스 계정, OAuth)을 규명하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
+본 문서는 데이터 액세스 감사 로그(Audit Logs)가 비활성화된 상태에서도 Cloud Monitoring 기본 지표(`serviceruntime.googleapis.com`)를 통해 Gemini 호출 비용 급증 유발 자격 증명(API 키, 서비스 계정, OAuth)을 규명하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -172,4 +172,4 @@ sequenceDiagram
 | `PROJECT_ID` | 분석 대상 GCP 프로젝트 ID | `-p`/`--project` > `.env` > `gcloud config get-value project` > 대화형 선택 |
 | `LOOKBACK_DAYS` | 시계열 지표 조회 기간(일) | `-d`/`--days` > `.env` > 기본값 `90` |
 
-모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.

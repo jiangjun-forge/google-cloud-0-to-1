@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Google Workspace 마케팅 콘텐츠 파이프라인 (`gws-marketing-content-pipeline`)
 
-본 문서는 `gws-marketing-content-pipeline`의 4계층 시스템 런타임 토폴로지, 종단간 제어 시퀀스, Zero-GCP 보안 경계, 브라우저 타임아웃 방어 설계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~`FR-27`) 및 저장소/환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 로컬 테스트 러너(`test_pipeline.py`) 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 `gws-marketing-content-pipeline`의 4계층 시스템 런타임 토폴로지, 종단간 제어 시퀀스, Zero-GCP 보안 경계, 브라우저 타임아웃 방어 설계, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~`FR-27`) 및 저장소/환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를 참고한다.
 
 ---
 

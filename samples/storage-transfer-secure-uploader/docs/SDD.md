@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): 온프레미스 대용량 영상 STS 보안 전송 파이프라인 진단기 (storage-transfer-secure-uploader)
 
-본 문서는 `storage-transfer-secure-uploader` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 대용량 보안 전송 설계 원리, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~`FR-06`) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 테스트 케이스 및 세부 CLI 호출 옵션 명세는 [TDD](TDD.md)에서 다룬다.
+본 문서는 `storage-transfer-secure-uploader` 도구의 4계층 시스템 런타임 토폴로지, 종단간 상호작용 시퀀스, 대용량 보안 전송 설계 원리, 요구 사항 추적성(`BR-* -> FR-* / NFR-*`), 기능 요구 사항(`FR-01`~`FR-06`) 및 환경 변수 폴백 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -179,4 +179,4 @@ sequenceDiagram
 | `BANDWIDTH_LIMIT_MB` | 아웃바운드 전송 대역폭 상한 (MB/s) | `100` |
 
 ### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
-`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값` (세부 CLI 플래그 전체 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)
+`CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값`

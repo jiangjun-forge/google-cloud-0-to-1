@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): 서울 워크로드 대체 Compute Engine GPU 및 인프라 리전 레이턴시/가용성 프로브
 
-본 문서는 서울 리전(`asia-northeast3`) GPU 및 고성능 인스턴스 재고 부족 시 100ms 미만 왕복 지연 시간(RTT)을 충족하는 인접 APAC 대안 리전(도쿄, 오사카, 대만, 싱가포르)의 네트워크 지연과 GPU 가용성을 계측하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
+본 문서는 서울 리전(`asia-northeast3`) GPU 및 고성능 인스턴스 재고 부족 시 100ms 미만 왕복 지연 시간(RTT)을 충족하는 인접 APAC 대안 리전(도쿄, 오사카, 대만, 싱가포르)의 네트워크 지연과 GPU 가용성을 계측하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -189,4 +189,4 @@ sequenceDiagram
 | `MAX_LATENCY_THRESHOLD_MS` | 허용 최대 RTT 지연 임계치(ms) | `--threshold-ms` > `.env` > 기본값 `100.0` |
 | `TARGET_GPU_TYPE` | 필터링할 GPU 모델명 (`H100`, `A100`, `L4`, `G4`) | `--gpu-type` > `.env` > 기본값 전체(`None`) |
 
-모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.

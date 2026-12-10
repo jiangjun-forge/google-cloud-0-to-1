@@ -78,7 +78,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 5. 검증 및 인수 판정 기준 (Acceptance Criteria)
 
-비기능 요구 사항 및 아키텍처 설계 기준은 [SDD](SDD.md)에 정의한다.
 
 - [x] 준비도 점수 산출 공식이 4대 핵심 메타데이터 지표를 정확히 반영하는가?
 - [x] 진단 결과 표에서 FAIL 판정 시 원인 영역이 명확하게 식별되는가?

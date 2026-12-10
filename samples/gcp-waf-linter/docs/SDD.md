@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Google Cloud Well-Architected Framework(WAF) 명세 린터 (`gcp-waf-linter`)
 
-본 문서는 Spec-Driven Development 환경의 프로젝트 마크다운(`*.md`) 명세 문서를 대상으로 Google Cloud Well-Architected Framework(WAF) 7대 아키텍처 차원, 내부 논리 모순 교차 검증 및 가독성을 25개 항목 100점 만점 루브릭으로 정적 채점하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
+본 문서는 Spec-Driven Development 환경의 프로젝트 마크다운(`*.md`) 명세 문서를 대상으로 Google Cloud Well-Architected Framework(WAF) 7대 아키텍처 차원, 내부 논리 모순 교차 검증 및 가독성을 25개 항목 100점 만점 루브릭으로 정적 채점하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -164,4 +164,4 @@ sequenceDiagram
 | `PROJECT_ID` | 리포트 헤더 참고용 Google Cloud 프로젝트 ID | `-p`/`--project` > `.env` > `gcloud config get-value project` > `sample-project-id` |
 | `SPEC_PATH` | 평가 대상 마크다운 파일 또는 디렉터리 경로 | `--path` > `.env` > 현재 디렉터리 `docs/` 또는 루트 하위 `*.md` 자동 탐지 |
 
-모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.

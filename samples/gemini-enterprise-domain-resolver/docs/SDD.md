@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Gemini Enterprise 도입을 위한 도메인 충돌(`domain_in_use`) 진단기
 
-본 문서는 Gemini Enterprise 도입 시 비관리(Unmanaged) 계정으로 인해 발생하는 사내 도메인 선점 충돌(`domain_in_use`)을 진단하고 Cloud Identity Free 기반 테넌트 인수 및 안착 절차를 처방하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
+본 문서는 Gemini Enterprise 도입 시 비관리(Unmanaged) 계정으로 인해 발생하는 사내 도메인 선점 충돌(`domain_in_use`)을 진단하고 Cloud Identity Free 기반 테넌트 인수 및 안착 절차를 처방하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -169,4 +169,4 @@ sequenceDiagram
 | `TARGET_DOMAIN` | 점검 대상 기업 도메인명 | `-d`/`--domain` > `.env` > 기본값 `example.com` |
 | `DNS_HOST` | DNS TXT 레코드 검증 대상 호스트 접두사 | `.env` > 기본값 `@` (루트 도메인) |
 
-모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.

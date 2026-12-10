@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Compute Engine 및 GKE 인스턴스 유연성 및 스톡아웃 방어 설계기
 
-본 문서는 `ZONE_RESOURCE_POOL_EXHAUSTED` 하드웨어 용량 부족에 대응하기 위해 GKE Custom ComputeClass(CCC)와 Compute Engine Regional MIG `instanceSelections` 다중 머신 랭킹 정책을 설계하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
+본 문서는 `ZONE_RESOURCE_POOL_EXHAUSTED` 하드웨어 용량 부족에 대응하기 위해 GKE Custom ComputeClass(CCC)와 Compute Engine Regional MIG `instanceSelections` 다중 머신 랭킹 정책을 설계하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -191,4 +191,4 @@ sequenceDiagram
 | `TARGET_PLATFORM` | 유연성 설계 대상 플랫폼 (`all`, `gke`, `gce`) | `--platform` > `.env` > 기본값 `all` |
 | `BASE_MACHINE_TYPE` | 동등 사양 랭킹 기준 머신 타입 | `--base-machine` > `.env` > 기본값 `n2-standard-8` |
 
-모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.

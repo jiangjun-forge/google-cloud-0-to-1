@@ -60,4 +60,3 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 4. 비기능 요구 사항 참조
 
-비기능 요구 사항 및 아키텍처 설계 기준은 [SDD](SDD.md)에 정의한다.

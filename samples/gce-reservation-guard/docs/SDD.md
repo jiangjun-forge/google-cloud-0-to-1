@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Compute Engine 하드웨어 예약 및 CUD 용량 보장 통합 진단기
 
-본 문서는 Compute Engine 리전 용량 고갈(`ZONE_RESOURCE_POOL_EXHAUSTED`) 감사 로그를 역추적하고, CUD 약정 대비 물리적 Reservation 확보율과 Future Reservation(FR) 미제출(`DRAFTING`) 상태를 교차 진단하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)에서, 테스트 전략, 테스트 케이스(`FR/NFR -> TC`) 및 세부 CLI 호출 옵션은 [TDD](TDD.md)에서 다룬다.
+본 문서는 Compute Engine 리전 용량 고갈(`ZONE_RESOURCE_POOL_EXHAUSTED`) 감사 로그를 역추적하고, CUD 약정 대비 물리적 Reservation 확보율과 Future Reservation(FR) 미제출(`DRAFTING`) 상태를 교차 진단하는 시스템 아키텍처, 요구 사항 추적성(`BR -> FR/NFR`), 기능 및 비기능 설계, 환경 변수 규약을 정의한다. 비즈니스 배경은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -178,4 +178,4 @@ sequenceDiagram
 | `MACHINE_FAMILIES` | 점검 대상 머신 패밀리 목록(콤마 구분) | `-m`/`--machine-families` > `.env` > 기본값 `n4,n2,g2,a2` |
 | `INSPECT_DAYS` | 스톡아웃 감사 로그 조회 기간(일) | `-d`/`--days` > `.env` > 기본값 `14` |
 
-모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다. 기본 실행 모드 외의 세부 CLI 호출 옵션은 [TDD](TDD.md)를 참고한다.
+모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
