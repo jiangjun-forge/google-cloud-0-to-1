@@ -16,19 +16,19 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): FCM 대량 푸시 쿼터 고갈 방어 및 429 쓰로틀링 복원력 진단
 
-본 문서는 `fcm-push-quota-guard`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 1:1 원자적으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `fcm-push-quota-guard`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
 ## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-- **1:1 원자적 검증 원칙**: 모든 기능 요구 사항(`FR-01`~`FR-07`)은 1:1 대응하는 `TC-01`~`TC-07`로, 모든 비기능 요구 사항(`NFR-01`~`NFR-04`)은 `TC-NFR-01`~`TC-NFR-04`로 독립 검증한다.
+- **계층형 추적 검증 원칙 (`FR/NFR -> TC`, `1:N`)**: 모든 기능 요구 사항(`FR-01`~`FR-07`)은 `TC-01`~`TC-07`로, 모든 비기능 요구 사항(`NFR-01`~`NFR-04`)은 `TC-NFR-01`~`TC-NFR-04`로 독립 검증하며, `tests/` 스위트에서 전체 `TC` 집합 이상을 실행한다.
 - **결정론적 가상 실행 검증 (`--dry-run`)**: 외부 FCM/Cloud Monitoring 호출 없이 모의 데이터(피크 750,000건/분, 할당량 600,000건/분)로 소진율 계산, 4대 복원력 항목 평가, 코드 처방, `report.md` 생성 및 `--json` 출력을 각각 단언한다.
 - **읽기 전용 및 비대화형 호환성 검증**: 클라우드 할당량/자원 미변경, 비대화형 파이프 실행 무정지, 서울 리전 기본 배치 및 가명 프로젝트(`sample-project-id`) 유지를 확인한다.
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD, 1:1 Atomic)
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
 | SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |

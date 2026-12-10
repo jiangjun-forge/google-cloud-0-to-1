@@ -16,19 +16,19 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): 엔터프라이즈 AI 앱 생애 주기 및 콜드라인 냉동 거버넌스 진단기
 
-본 문서는 `app-lifecycle-manager`의 기능 요구 사항(`FR-01`~`FR-12`) 및 비기능 요구 사항(`NFR-01`~`NFR-06`)을 1:1 원자적으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-12`, `TC-NFR-01`~`TC-NFR-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `app-lifecycle-manager`의 기능 요구 사항(`FR-01`~`FR-12`) 및 비기능 요구 사항(`NFR-01`~`NFR-06`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-12`, `TC-NFR-01`~`TC-NFR-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
 ## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-- **1:1 원자적 검증 원칙**: 모든 기능 요구 사항(`FR-01`~`FR-12`)은 1:1 대응하는 `TC-01`~`TC-12`로, 모든 비기능 요구 사항(`NFR-01`~`NFR-06`)은 `TC-NFR-01`~`TC-NFR-06`로 독립 검증한다.
+- **계층형 추적 검증 원칙 (`FR/NFR -> TC`, `1:N`)**: 모든 기능 요구 사항(`FR-01`~`FR-12`)은 `TC-01`~`TC-12`로, 모든 비기능 요구 사항(`NFR-01`~`NFR-06`)은 `TC-NFR-01`~`TC-NFR-06`로 독립 검증하며, `tests/` 스위트에서 전체 `TC` 집합 이상을 실행한다.
 - **5단계 결정론적 가상 실행 검증 (`--dry-run`)**: 내장 7개 사내 앱 인벤토리로 시맨틱 중복 게이트, Aspect 등록, Hit/TTL 코호트 분류, GQL 블라스트 반경 분석, 업스트림/NHI 차단, Coldline 타임캡슐, `rehydrate.sh`, 자연어 복원 검색, 프로덕션 승격 및 영수증 출력을 각각 독립 단언한다.
 - **보안 및 블라스트 반경 가드 검증**: 평문 시크릿 4건 마스킹(`<REDACTED_SECRET_MANAGER_REF>`), 미차단 활성 호출자 거부(`ValueError`), 리전/모델 표준 및 비식별화 원칙을 확인한다.
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD, 1:1 Atomic)
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
 | SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |

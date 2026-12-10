@@ -16,19 +16,19 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Cloud Run Direct VPC Egress 구성 및 네트워크 연결성 진단기
 
-본 문서는 `cloud-run-direct-vpc-egress-checker`의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 1:1 원자적으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-08`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `cloud-run-direct-vpc-egress-checker`의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-08`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
 ## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-- **1:1 원자적 검증 원칙**: 모든 기능 요구 사항(`FR-01`~`FR-08`)은 1:1 대응하는 `TC-01`~`TC-08`로, 모든 비기능 요구 사항(`NFR-01`~`NFR-04`)은 `TC-NFR-01`~`TC-NFR-04`로 독립 검증한다.
+- **계층형 추적 검증 원칙 (`FR/NFR -> TC`, `1:N`)**: 모든 기능 요구 사항(`FR-01`~`FR-08`)은 `TC-01`~`TC-08`로, 모든 비기능 요구 사항(`NFR-01`~`NFR-04`)은 `TC-NFR-01`~`TC-NFR-04`로 독립 검증하며, `tests/` 스위트에서 전체 `TC` 집합 이상을 실행한다.
 - **결정론적 가상 실행 검증 (`--dry-run`)**: 외부 GCP API 호출 없이 내장 4개 서비스 시나리오(`CONNECTOR`, 서브넷 IP 고갈, PGA 미활성화, Cloud NAT 누락, 정상 구성)의 판정과 Direct VPC 전환 명령어, `report.md` 생성을 각각 단언한다.
 - **읽기 전용 보안 경계 및 비대화형 호환성 검증**: 비파괴 조회 원칙, `sample-project-id` 가명화, 서울 리전 기본 배치 및 파이프 환경 무정지 실행을 확인한다.
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD, 1:1 Atomic)
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
 | SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |

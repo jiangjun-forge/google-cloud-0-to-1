@@ -16,19 +16,19 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): BigQuery Conversational Analytics Data Agent 45분 완성 스타터 키트
 
-본 문서는 `bigquery-data-agent-starter`의 기능 요구 사항(`FR-01`~`FR-11`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 1:1 원자적으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-11`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `bigquery-data-agent-starter`의 기능 요구 사항(`FR-01`~`FR-11`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-11`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
 ## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-- **1:1 원자적 검증 원칙**: 모든 기능 요구 사항(`FR-01`~`FR-11`)은 1:1 대응하는 `TC-01`~`TC-11`로, 모든 비기능 요구 사항(`NFR-01`~`NFR-04`)은 `TC-NFR-01`~`TC-NFR-04`로 독립 검증한다.
+- **계층형 추적 검증 원칙 (`FR/NFR -> TC`, `1:N`)**: 모든 기능 요구 사항(`FR-01`~`FR-11`)은 `TC-01`~`TC-11`로, 모든 비기능 요구 사항(`NFR-01`~`NFR-04`)은 `TC-NFR-01`~`TC-NFR-04`로 독립 검증하며, `tests/` 스위트에서 전체 `TC` 집합 이상을 실행한다.
 - **결정론적 가상 실행 검증 (`--dry-run`)**: 외부 BigQuery/GDA/Discovery Engine 호출 없이 스몰셋 4개 테이블 DDL/DML, 시맨틱 뷰, GDA 페이로드, A2A Agent Card, GE App 등록 페이로드, 콘솔 지침 및 `report.md` 생성을 각각 독립 단언한다.
 - **Standalone 및 GE App 선택 연동 경계 검증**: `GE_APP_ID` 미지정 시 Standalone 모드 동작, 지정 시 A2A 직결 연동 페이로드 생성 및 4대 표준 라벨 주입을 확인한다.
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD, 1:1 Atomic)
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
 | SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |

@@ -16,19 +16,19 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Cloud Run Compute CUD 약정 할인 최적화 및 권장 엔진 과소 약정 분석
 
-본 문서는 `cloud-run-cud-optimizer`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 1:1 원자적으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `cloud-run-cud-optimizer`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
 ## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-- **1:1 원자적 검증 원칙**: 모든 기능 요구 사항(`FR-01`~`FR-07`)은 1:1 대응하는 `TC-01`~`TC-07`로, 모든 비기능 요구 사항(`NFR-01`~`NFR-04`)은 `TC-NFR-01`~`TC-NFR-04`로 독립 검증한다.
+- **계층형 추적 검증 원칙 (`FR/NFR -> TC`, `1:N`)**: 모든 기능 요구 사항(`FR-01`~`FR-07`)은 `TC-01`~`TC-07`로, 모든 비기능 요구 사항(`NFR-01`~`NFR-04`)은 `TC-NFR-01`~`TC-NFR-04`로 독립 검증하며, `tests/` 스위트에서 전체 `TC` 집합 이상을 실행한다.
 - **결정론적 가상 실행 검증 (`--dry-run`)**: 외부 GCP API 호출 없이 내장 시계열 데이터로 사전 최적화 점검, 최저 바닥선(Trough) 및 안전 마진 약정액, 콘솔 추천액 갭, 1년/3년 순 절감액, `report.md` 생성 및 `--json` 출력을 각각 단언한다.
 - **비식별화 및 읽기 전용 안전성 검증**: 실제 CUD 구매 미수행, 비대화형 실행 무정지, 서울 리전 배치 및 가명 결제 계정/프로젝트 ID 유지 여부를 확인한다.
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD, 1:1 Atomic)
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
 | SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |

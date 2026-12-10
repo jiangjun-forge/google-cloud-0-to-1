@@ -16,19 +16,19 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): BigQuery Data Agent 시맨틱 메타데이터 준비도 진단 및 지능형 보강 도구
 
-본 문서는 `bigquery-data-agent-semantic-enricher`의 기능 요구 사항(`FR-01`~`FR-10`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 1:1 원자적으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-10`, `TC-NFR-01`~`TC-NFR-05`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `bigquery-data-agent-semantic-enricher`의 기능 요구 사항(`FR-01`~`FR-10`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-10`, `TC-NFR-01`~`TC-NFR-05`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
 
 ---
 
 ## 1. 테스트 전략 및 범위 (Test Strategy & Scope)
 
-- **1:1 원자적 검증 원칙**: 모든 기능 요구 사항(`FR-01`~`FR-10`)은 1:1 대응하는 `TC-01`~`TC-10`으로, 모든 비기능 요구 사항(`NFR-01`~`NFR-05`)은 `TC-NFR-01`~`TC-NFR-05`로 독립 검증한다.
+- **계층형 추적 검증 원칙 (`FR/NFR -> TC`, `1:N`)**: 모든 기능 요구 사항(`FR-01`~`FR-10`)은 `TC-01`~`TC-10`으로, 모든 비기능 요구 사항(`NFR-01`~`NFR-05`)은 `TC-NFR-01`~`TC-NFR-05`로 독립 검증하며, `tests/` 스위트에서 전체 `TC` 집합 이상을 실행한다.
 - **비파괴 진단 및 보강 가상 실행 검증 (`--dry-run`)**: 외부 BigQuery/Knowledge Catalog 호출 없이 내장 `cymbal_gold` 4개 테이블로 4대 지표 개별 감사, 준비도 점수 산출, Gemini/휴리스틱 보강 계획, 용어집 YAML 생성 및 스키마 패치 경로를 각각 단언한다.
 - **비파괴 기본 경계 및 거버넌스 검증**: `--apply` 미지정 시 스키마 변경 API가 호출되지 않으며, 4대 표준 라벨, 리전/모델 표준 및 `sample-project-id` 가명화가 준수됨을 확인한다.
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD, 1:1 Atomic)
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
 | SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
