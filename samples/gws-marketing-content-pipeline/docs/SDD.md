@@ -295,4 +295,4 @@ sequenceDiagram
 | `ScriptProperties` (캠페인 폴더 ID) | 마케터 캠페인 루트 폴더 고유 ID 영구 바인딩 | 미설정 시 현재 Google Sheets 부모 폴더 자동 감지 |
 
 ### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
-`CLI 인자(--api-key) > .env / 환경 변수(GEMINI_API_KEY) > Apps Script UserProperties / ScriptProperties > 실시간 폴더 및 상태 자동 감지 > 결정론적 폴백 기본값` (로컬 테스트 러너 세부 CLI 플래그 및 진입점 명세는 [테스트 설계서 (TDD)](TDD.md)를 참고한다.)
+`CLI 인자(--api-key) > .env / 환경 변수(GEMINI_API_KEY) > Apps Script UserProperties / ScriptProperties > 실시간 폴더 및 상태 자동 감지 > 결정론적 폴백 기본값`
