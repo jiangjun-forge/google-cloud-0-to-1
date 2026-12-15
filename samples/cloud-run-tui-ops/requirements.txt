@@ -1,0 +1,5 @@
+# Copyright 2026 Google LLC. All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Python 3 표준 라이브러리 단독 실행 (추가 PyPI 의존성 없음)
+# 테스트 실행 시 pytest 필요
