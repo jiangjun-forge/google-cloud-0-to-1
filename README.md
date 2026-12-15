@@ -24,10 +24,10 @@ All contents, designs, and code examples are subject to change, modification, or
 ```text
 .
 ├── .agents/                                    # Antigravity(agy) 및 Jetski AI 에이전트 실습 스킬
-│   └── skills/                                 # 46개 시나리오별 Autopilot 및 핸즈온 가이드
+│   └── skills/                                 # 41개 시나리오별 Autopilot 및 핸즈온 가이드
 ├── LICENSE                                     # Apache-2.0 오픈소스 라이선스
 ├── README.md                                   # 프로젝트 전체 개요 및 아키텍처 안내서
-└── samples/                                    # 주요 시나리오별 진단 및 실습 샘플 (46개)
+└── samples/                                    # 주요 시나리오별 진단 및 실습 샘플 (41개)
     ├── antigravity-user-quota-cap/             # Antigravity 사용자별 토큰 소비량 모니터링 및 쿼터 캡 진단
     ├── app-lifecycle-manager/                  # 바이브 코딩 AI 앱 중복 방지, GQL 리니지 차단 및 Coldline 냉동 거버넌스
     ├── bigquery-data-agent-semantic-enricher/  # BigQuery Data Agent NL2SQL 정확도 극대화를 위한 메타데이터 준비도 진단 및 지능형 보강
@@ -46,11 +46,6 @@ All contents, designs, and code examples are subject to change, modification, or
     ├── gemini-billing-spike/                   # 감사 로그 부재 시 지표 기반 비용 급증 자격 증명 진단
     ├── gemini-enterprise-agent-resolver/       # 커스텀 에이전트 연동 권한 및 조직 정책 진단
     ├── gemini-enterprise-analytics-exporter/   # 사용자 채택률 및 유휴 라이선스 회수 분석
-    ├── gemini-enterprise-factory-admin/        # [GE In-Chat Factory] 어드민 및 7대 운영 거버넌스 모듈
-    ├── gemini-enterprise-factory-agent/        # [GE In-Chat Factory] 대화형 노코드 에이전트 팩토리 모듈
-    ├── gemini-enterprise-factory-connector/    # [GE In-Chat Factory] 기간계 데이터 및 사내 MCP 커넥터 모듈
-    ├── gemini-enterprise-factory-custom/       # [GE In-Chat Factory] 하이코드 커스텀 에이전트 및 Agent Engine 배포 모듈
-    ├── gemini-enterprise-factory-skill/        # [GE In-Chat Factory] 사내 도구(Tools) 및 OpenAPI 스킬 팩토리 모듈
     ├── gemini-enterprise-domain-resolver/      # 사내 도메인 선점 충돌 진단 및 Cloud Identity 배포
     ├── gemini-enterprise-fqdn-checker/         # 사내망 방화벽 허용용 Exact FQDN 및 443 연결성 진단
     ├── gemini-enterprise-governance-guard/     # 마켓플레이스 차단, 사내 승인 에이전트 통제 및 WIF SSO 진단
@@ -75,6 +70,9 @@ All contents, designs, and code examples are subject to change, modification, or
     ├── swg-tenant-access-guard/                # 사내 관문 SWG 헤더 주입 및 Context-Aware Access 인가 진단
     └── vertex-search-grounding-validator/      # RAG 데이터 저장소 색인 누락 및 그라운딩 정합성 진단
 ```
+
+> [!NOTE]
+> **독립 SSOT 저장소 이관 안내**: Gemini Enterprise In-Chat Factory 5대 모듈(`admin`, `agent`, `connector`, `custom`, `skill`)은 cloud-gtm/gemini-enterprise-factory ( https://github.com/cloud-gtm/gemini-enterprise-factory ) 로 단일화되었다.
 
 ---
 
@@ -103,7 +101,7 @@ agy --version
 ```
 
 ### 2.3 에이전트 가동 및 미니 프로젝트 자율 실행 예시
-저장소 루트(`google-cloud-0-to-1/`)에서 `agy`를 실행하면 `.agents/skills/`에 등록된 46개 실습 스킬을 에이전트가 자동으로 로드한다:
+저장소 루트(`google-cloud-0-to-1/`)에서 `agy`를 실행하면 `.agents/skills/`에 등록된 41개 실습 스킬을 에이전트가 자동으로 로드한다:
 ```bash
 # 저장소 루트에서 Antigravity CLI 가동 (스킬 자동 인식)
 agy
