@@ -24,10 +24,10 @@ All contents, designs, and code examples are subject to change, modification, or
 ```text
 .
 ├── .agents/                                    # Antigravity(agy) 및 Jetski AI 에이전트 실습 스킬
-│   └── skills/                                 # 50개 시나리오별 Autopilot 및 핸즈온 가이드
+│   └── skills/                                 # 46개 시나리오별 Autopilot 및 핸즈온 가이드
 ├── LICENSE                                     # Apache-2.0 오픈소스 라이선스
 ├── README.md                                   # 프로젝트 전체 개요 및 아키텍처 안내서
-└── samples/                                    # 주요 시나리오별 진단 및 실습 샘플 (50개)
+└── samples/                                    # 주요 시나리오별 진단 및 실습 샘플 (46개)
     ├── antigravity-user-quota-cap/             # Antigravity 사용자별 토큰 소비량 모니터링 및 쿼터 캡 진단
     ├── app-lifecycle-manager/                  # 바이브 코딩 AI 앱 중복 방지, GQL 리니지 차단 및 Coldline 냉동 거버넌스
     ├── bigquery-data-agent-semantic-enricher/  # BigQuery Data Agent NL2SQL 정확도 극대화를 위한 메타데이터 준비도 진단 및 지능형 보강
@@ -68,10 +68,6 @@ All contents, designs, and code examples are subject to change, modification, or
     ├── gws-marketing-content-pipeline/         # Google Workspace(Drive, Docs, Sheets) 기반 마케팅 콘텐츠 생성 및 25인 AI 페르소나 다면 평가
     ├── iam-permission-resolver/                # 403 권한 거부 감사 로그 분석 및 최소 권한 원클릭 처방
     ├── kms-key-rotation-outage-guard/          # CMEK 키 자동 순환 후 구버전 비활성화 장애 예방
-    ├── korea-ai-security-checklist/            # Gemini 도입 사내 보안성 심의 20대 체크리스트 소명서 진단
-    ├── korea-model-armor-guard/                # 서울 리전 Model Armor 기능 제약 진단 및 온소일 살균 처방
-    ├── korea-nct-compliance-checker/           # 국가 핵심 기술 서울 리전 Data Boundary 및 7대 통제 점검
-    ├── korea-regulatory-perimeter-guard/       # 금융 분야 망 분리 개선 및 9대 핵심 기술적 통제 전수 진단
     ├── lro-polling-quota-guard/                # LRO 비동기 작업 폴링 쿼터 고갈 및 429 에러 진단
     ├── org-policy-resolver/                    # 조직 정책 제약 조건 위반 역추적 및 정책 비활성화 처방
     ├── service-account-leak-investigator/      # 침해 의심 서비스 계정 감사 로그 역추적 및 WIF 전환 진단
@@ -107,7 +103,7 @@ agy --version
 ```
 
 ### 2.3 에이전트 가동 및 미니 프로젝트 자율 실행 예시
-저장소 루트(`google-cloud-0-to-1/`)에서 `agy`를 실행하면 `.agents/skills/`에 등록된 50개 실습 스킬을 에이전트가 자동으로 로드한다:
+저장소 루트(`google-cloud-0-to-1/`)에서 `agy`를 실행하면 `.agents/skills/`에 등록된 46개 실습 스킬을 에이전트가 자동으로 로드한다:
 ```bash
 # 저장소 루트에서 Antigravity CLI 가동 (스킬 자동 인식)
 agy
