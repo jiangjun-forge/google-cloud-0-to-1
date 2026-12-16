@@ -143,7 +143,7 @@ def test_suite_superset_matches_tdd_catalog() -> None:
         f"TC-NFR-{m.group(2)}" if m.group(1) else f"TC-{m.group(2)}"
         for m in re.finditer(r"^def test_tc_(nfr_)?(\d{2})_", this_text, re.M)
     }
-    impl_tcs |= set(re.findall(r"#\s*(TC-\d{2})\b", test_text))
+    impl_tcs |= set(re.findall(r"#\s*(TC-\d{2})\b", this_text))
     assert tdd_tcs.issubset(impl_tcs)
     total_tests = len(re.findall(r"^def test_", this_text, re.M))
     assert total_tests > len(tdd_tcs)
