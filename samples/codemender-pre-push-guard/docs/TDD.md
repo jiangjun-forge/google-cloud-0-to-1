@@ -28,29 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **FR-01** (`cm --version` 및 `cm health` 환경 인가 진단) | **TC-01** | CodeMender CLI 버전, 인증, 엔드포인트 도달성 4대 항목 진단 검증 |
-| **FR-02** (`.git/hooks/pre-push` 훅 자동 설치 및 실행 권한 부여) | **TC-02** | `--dry-run --install-hook` 훅 설치 경로 및 스크립트 생성 검증 |
-| **FR-03** (`--diff --quick` 경량 검수 명령 쉘 안전 합성) | **TC-03** | 커스텀 `--location`, `--model`, `--fail-on`, `--path` 안전 이스케이프 합성 검증 |
-| **FR-04** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **TC-04** | 스크립트 디렉터리 절대 경로 `report.md` 자동 생성 및 갱신 검증 |
-| **FR-05** (연계 CI/CD 가이드 내 4대 표준 라벨 주입) | **TC-05** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **NFR-01** (표준 라이브러리 단독 무의존 실행) | **TC-NFR-01** | 외부 PyPI 패키지 없이 `python diagnose.py --help` 8개 옵션 출력 검증 |
-| **NFR-02** (기본 진단 모드 로컬 Git 훅 비파괴 경계) | **TC-NFR-02** | `--install-hook` 미지정 및 비대화형 파이프 입력 시 로컬 훅 미변경 검증 |
-| **NFR-03** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-03** | 인증 미구성 환경에서 `--dry-run` 1초 이내 종료 코드 `0` 완주 검증 |
-| **NFR-04** (실환경 프로젝트 ID 및 PII 비식별화) | **TC-NFR-04** | `sample-project-id` 가명 유지 및 실환경 프로젝트 ID, PII 0건 검증 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: CodeMender CLI 및 인가 상태 4대 항목 진단 검증
@@ -143,3 +120,26 @@ python diagnose.py -p my-devsecops-project --location global --path src/
   1. **TC-01**~**TC-05** 및 **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
   3. `--install-hook` 미지정 시 로컬 `.git/hooks/pre-push` 미변경 보장.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | CodeMender CLI 버전, 인증, 엔드포인트 도달성 4대 항목 진단 검증 |
+| `FR-02` | `TC-02` | `--dry-run --install-hook` 훅 설치 경로 및 스크립트 생성 검증 |
+| `FR-03` | `TC-03` | 커스텀 `--location`, `--model`, `--fail-on`, `--path` 안전 이스케이프 합성 검증 |
+| `FR-04` | `TC-04` | 스크립트 디렉터리 절대 경로 `report.md` 자동 생성 및 갱신 검증 |
+| `FR-05` | `TC-05` | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| **NFR-01** (표준 라이브러리 단독 무의존 실행) | **TC-NFR-01** | 외부 PyPI 패키지 없이 `python diagnose.py --help` 8개 옵션 출력 검증 |
+| **NFR-02** (기본 진단 모드 로컬 Git 훅 비파괴 경계) | **TC-NFR-02** | `--install-hook` 미지정 및 비대화형 파이프 입력 시 로컬 훅 미변경 검증 |
+| **NFR-03** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-03** | 인증 미구성 환경에서 `--dry-run` 1초 이내 종료 코드 `0` 완주 검증 |
+| **NFR-04** (실환경 프로젝트 ID 및 PII 비식별화) | **TC-NFR-04** | `sample-project-id` 가명 유지 및 실환경 프로젝트 ID, PII 0건 검증 |

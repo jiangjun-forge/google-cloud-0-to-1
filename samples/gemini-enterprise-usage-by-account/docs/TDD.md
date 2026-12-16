@@ -30,29 +30,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **FR-01** (공식 내장 로깅 설정 안내) | **TC-01** | `diagnose.py`, `README.md`, `report.md` |
-| **FR-02** (BigQuery 공식 집계 SQL 생성 및 실행) | **TC-02** | `diagnose.py`, `report.md` |
-| **FR-03** (결정론적 가상 실행 스모크 테스트) | **TC-03** | `diagnose.py` |
-| **FR-04** (표준 마크다운 리포트 자동 생성 및 덮어쓰기) | **TC-04** | `diagnose.py`, `report.md` |
-| **FR-05** (사내 거버넌스 4대 필수 표준 라벨링 주입) | **TC-05** | `diagnose.py`, `README.md`, `report.md` |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **NFR-01** (순수 Python 단일 실행) | **TC-NFR-01** | `diagnose.py` |
-| **NFR-02** (최소 IAM 권한 준수) | **TC-NFR-02** | `diagnose.py` |
-| **NFR-03** (사내 식별 정보 비식별화) | **TC-NFR-03** | `diagnose.py`, `report.md` |
-| **NFR-04** (기본 리전 및 비대화형 호환성) | **TC-NFR-04** | `diagnose.py`, `report.md` |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
 ### TC-01: Gemini Enterprise app 공식 내장 로깅 설정 안내 검증
@@ -146,3 +123,26 @@ python diagnose.py --dry-run -d 14
   - `TC-01`~`TC-05`, `TC-NFR-01`~`TC-NFR-04` 전 항목 100% 통과 및 종료 코드 0 반환.
   - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 PII 잔존 0건.
   - 실환경 검증 환경 가용 시 `TC-02`, `TC-NFR-02` BigQuery 읽기 전용 집계 쿼리 정상 실행 확인.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `diagnose.py`, `README.md`, `report.md` |
+| `FR-02` | `TC-02` | `diagnose.py`, `report.md` |
+| `FR-03` | `TC-03` | `diagnose.py` |
+| `FR-04` | `TC-04` | `diagnose.py`, `report.md` |
+| `FR-05` | `TC-05` | `diagnose.py`, `README.md`, `report.md` |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| **NFR-01** (순수 Python 단일 실행) | **TC-NFR-01** | `diagnose.py` |
+| **NFR-02** (최소 IAM 권한 준수) | **TC-NFR-02** | `diagnose.py` |
+| **NFR-03** (사내 식별 정보 비식별화) | **TC-NFR-03** | `diagnose.py`, `report.md` |
+| **NFR-04** (기본 리전 및 비대화형 호환성) | **TC-NFR-04** | `diagnose.py`, `report.md` |

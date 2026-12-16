@@ -130,36 +130,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 대상 서비스 확정) | **FR-01** (계층형 환경 설정 탐색 및 점검 서비스 자동 확정) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-02** (Cloud Run 이그레스 구성 유형 분류) | **FR-02** (레거시 VPC Connector 대 Direct VPC Egress 분류) | `diagnose.py` (`classify_egress_mode`) |
-| **BR-03** (서브넷 CIDR 가용 IP 고갈 위험 진단) | **FR-03** (서브넷 CIDR 가용 IP 대비 `maxScale` 고갈 위험 평가) | `diagnose.py` (`check_subnet_ip_exhaustion`) |
-| **BR-04** (PGA 및 Cloud NAT 라우팅 정합성 점검) | **FR-04** (`privateIpGoogleAccess` 및 `all-traffic` NAT 매핑 점검) | `diagnose.py` (`check_nat_routing`) |
-| **BR-05** (가상 실행 기반 무중단 사전 검증) | **FR-05** (`--dry-run` 외부 무호출 스모크 테스트 모드) | `diagnose.py` (`get_mock_scenario`) |
-| **BR-06** (Direct VPC 전환 및 네트워크 복구 CLI) | **FR-06** (`--clear-vpc-connector`, PGA 및 NAT 복구 명령 생성) | `diagnose.py` (`build_remediation_commands`) |
-| **BR-07** (마크다운 진단 리포트 및 콘솔 경로 생성) | **FR-07** (`report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (서비스 전환 및 테스트 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 대상 서비스 확정) | **NFR-02**, **NFR-04** |
-| **BR-02** (Cloud Run 이그레스 구성 유형 분류) | **NFR-01**, **NFR-04** |
-| **BR-03** (서브넷 CIDR 가용 IP 고갈 위험 진단) | **NFR-01** |
-| **BR-04** (PGA 및 Cloud NAT 라우팅 정합성 점검) | **NFR-01** |
-| **BR-05** (가상 실행 기반 무중단 사전 검증) | **NFR-03** |
-| **BR-06** (Direct VPC 전환 및 네트워크 복구 CLI) | **NFR-01** |
-| **BR-07** (마크다운 진단 리포트 및 콘솔 경로 생성) | **NFR-03** |
-| **BR-08** (4대 표준 리소스 라벨링 준수) | **NFR-03** |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
 ### FR-01: 계층형 환경 설정 탐색 및 점검 서비스 자동 확정
@@ -207,3 +177,35 @@ sequenceDiagram
 | `SUBNET_NAME` | Direct VPC Egress 전환 처방용 권장 서브넷 이름 | 서비스 연결 서브넷 자동 감지 |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`get_default_project`, `parse_args`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`classify_egress_mode`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`check_subnet_ip_exhaustion`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`check_nat_routing`) |
+| `BR-05` | `FR-05` | `diagnose.py` (`get_mock_scenario`) |
+| `BR-06` | `FR-06` | `diagnose.py` (`build_remediation_commands`) |
+| `BR-07` | `FR-07` | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| `BR-08` | `FR-08` | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-01` | `NFR-04` |
+| `BR-02` | `NFR-01` |
+| `BR-02` | `NFR-04` |
+| `BR-03` | `NFR-01` |
+| `BR-04` | `NFR-01` |
+| `BR-05` | `NFR-03` |
+| `BR-06` | `NFR-01` |
+| `BR-07` | `NFR-03` |
+| `BR-08` | `NFR-03` |

@@ -28,32 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **FR-01** (계층형 환경 설정 탐색 및 정책 자동 확정) | **TC-01** | `--help` 6개 옵션 및 커스텀 `--policy`/`--backend-service` 파라미터 해석 검증 |
-| **FR-02** (Compute Engine, GKE, Cloud Run 노출 현황 진단) | **TC-02** | AVX-512 VBMI 머신 시리즈 및 `JDK_JAVA_OPTIONS` 미완화 워크로드 식별 검증 |
-| **FR-03** (External ALB 정책 연결 및 64KB 검사 상한 감사) | **TC-03** | Backend Service 선연결 및 `request-body-inspection-size=64KB` 감사 검증 |
-| **FR-04** (Custom CEL 4대 함정 패턴 정적 검출) | **TC-04** | `base64Decode` 우회, `.urlDecode()` 오탐, Form 미분리, 캡처 그룹 검출 검증 |
-| **FR-05** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **TC-05** | 외부 GCP API 호출 없이 1초 이내 종료 코드 `0` 완주 검증 |
-| **FR-06** (`--preview` 선배포, Enforce 전환 및 `UseAVX=2` 처방) | **TC-06** | 단계별 WAF 배포 CLI(`--preview`/`--no-preview`) 및 `UseAVX=2` 처방 출력 검증 |
-| **FR-07** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **TC-07** | 스크립트 디렉터리 절대 경로 `report.md` 자동 생성 및 갱신 검증 |
-| **FR-08** (테스트 리소스 가이드 내 4대 표준 라벨 주입) | **TC-08** | Cloud Armor 및 백엔드 테스트 명령어 내 4대 표준 라벨 포함 검증 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 Cloud Armor 정책 및 워크로드 미변경 검증 |
-| **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
-| **NFR-03** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-03** | `sample-project-id` 가명 적용 및 실환경 프로젝트 ID, IP, PII 0건 검증 |
-| **NFR-04** (서울 리전 기본 워크로드 점검 배치) | **TC-NFR-04** | `-r asia-northeast3` 기본 리전 적용 및 출력 반영 검증 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 계층형 CLI 옵션 계약 및 정책 파라미터 해석 검증
@@ -162,3 +136,29 @@ python diagnose.py -p my-prod-project --policy prod-java-waf-policy --backend-se
   1. **TC-01**~**TC-08** 및 **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `--help` 6개 옵션 및 커스텀 `--policy`/`--backend-service` 파라미터 해석 검증 |
+| `FR-02` | `TC-02` | AVX-512 VBMI 머신 시리즈 및 `JDK_JAVA_OPTIONS` 미완화 워크로드 식별 검증 |
+| `FR-03` | `TC-03` | Backend Service 선연결 및 `request-body-inspection-size=64KB` 감사 검증 |
+| `FR-04` | `TC-04` | `base64Decode` 우회, `.urlDecode()` 오탐, Form 미분리, 캡처 그룹 검출 검증 |
+| `FR-05` | `TC-05` | 외부 GCP API 호출 없이 1초 이내 종료 코드 `0` 완주 검증 |
+| `FR-06` | `TC-06` | 단계별 WAF 배포 CLI(`--preview`/`--no-preview`) 및 `UseAVX=2` 처방 출력 검증 |
+| `FR-07` | `TC-07` | 스크립트 디렉터리 절대 경로 `report.md` 자동 생성 및 갱신 검증 |
+| `FR-08` | `TC-08` | Cloud Armor 및 백엔드 테스트 명령어 내 4대 표준 라벨 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 Cloud Armor 정책 및 워크로드 미변경 검증 |
+| **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
+| **NFR-03** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-03** | `sample-project-id` 가명 적용 및 실환경 프로젝트 ID, IP, PII 0건 검증 |
+| **NFR-04** (서울 리전 기본 워크로드 점검 배치) | **TC-NFR-04** | `-r asia-northeast3` 기본 리전 적용 및 출력 반영 검증 |

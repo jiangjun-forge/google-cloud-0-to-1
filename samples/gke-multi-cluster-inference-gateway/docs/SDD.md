@@ -131,34 +131,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (글로벌 L7 로드 밸런서 및 URL Map 라우팅 토폴로지 진단) | **FR-01** (글로벌 L7 로드 밸런서 및 URL Map 라우팅 규칙 감사) | `diagnose.py` (`audit_alb_and_url_maps`) |
-| **BR-02** (GPU 백엔드 부하 분산, KV-Cache 및 타임아웃 점검) | **FR-02** (백엔드 서비스 및 로드 밸런싱 알고리즘 검사) | `diagnose.py` (`audit_backend_services`) |
-| **BR-03** (서킷 브레이커 및 이상치 탐지 정책 감사) | **FR-03** (서킷 브레이커 및 이상치 탐지 감사) | `diagnose.py` (`audit_backend_services`) |
-| **BR-04** (하이브리드 및 인터넷 NEG 멀티 클라우드 직결 검증) | **FR-04** (하이브리드 및 인터넷 NEG 구성 무결성 검증) | `diagnose.py` (`audit_neg_endpoints`) |
-| **BR-05** (지연 단축 및 비용 비교 완제품 리포트 자동 생성) | **FR-05** (원클릭 완제품 리포트 및 복구 처방 생성) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-06** (공식 GKE Inference Gateway 3대 제약 준수 및 우회 처방) | **FR-06** (공식 3대 제약 조건 감사) | `diagnose.py` (`audit_official_constraints`) |
-| **BR-07** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-07** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (글로벌 L7 로드 밸런서 및 URL Map 라우팅 토폴로지 진단) | **NFR-01** (최소 IAM 권한 준수) |
-| **BR-02** (GPU 백엔드 부하 분산, KV-Cache 및 타임아웃 점검) | **NFR-01** (최소 IAM 권한 준수) |
-| **BR-03** (서킷 브레이커 및 이상치 탐지 정책 감사) | **NFR-01** (최소 IAM 권한 준수) |
-| **BR-04** (하이브리드 및 인터넷 NEG 멀티 클라우드 직결 검증) | **NFR-02** (가상 실행 모드) |
-| **BR-05** (지연 단축 및 비용 비교 완제품 리포트 자동 생성) | **NFR-04** (리포트 절대 경로 저장 보장) |
-| **BR-06** (공식 GKE Inference Gateway 3대 제약 준수 및 우회 처방) | **NFR-03** (크로스 플랫폼 단일 실행 및 보안 규약) |
-| **BR-07** (사내 거버넌스 4대 필수 라벨링 준수) | **NFR-03** (크로스 플랫폼 단일 실행 및 보안 규약) |
-
----
-
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 ### FR-01: 글로벌 L7 로드 밸런서 및 URL Map 라우팅 규칙 감사
@@ -201,3 +173,31 @@ sequenceDiagram
 
 ### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`audit_alb_and_url_maps`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`audit_backend_services`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`audit_backend_services`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`audit_neg_endpoints`) |
+| `BR-05` | `FR-05` | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| `BR-06` | `FR-06` | `diagnose.py` (`audit_official_constraints`) |
+| `BR-07` | `FR-07` | `README.md`, `diagnose.py` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-01` |
+| `BR-02` | `NFR-01` |
+| `BR-03` | `NFR-01` |
+| `BR-04` | `NFR-02` |
+| `BR-05` | `NFR-04` |
+| `BR-06` | `NFR-03` |
+| `BR-07` | `NFR-03` |

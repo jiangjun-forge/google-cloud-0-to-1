@@ -104,36 +104,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (지정 경로 `*.md` 전수 수집 및 계층형 설정) | **FR-01** (`*.md` 전수 스캔 및 계층형 설정) | `diagnose.py` (`collect_markdown_files`, `auto_detect_docs`) |
-| **BR-02** (요구 사항 ID 교차 참조 정적 검증) | **FR-02** (요구 사항 ID 교차 참조 검증) | `diagnose.py` (`evaluate_rubric` `R-01`) |
-| **BR-03** (명세 내부 논리 모순 교차 검출) | **FR-03** (내부 논리 모순 교차 검출) | `diagnose.py` (`detect_internal_contradictions`) |
-| **BR-04** (수치 근거성 및 가독성 평가) | **FR-04** (`(Proposed)` 태깅 및 가독성 분석) | `diagnose.py` (`evaluate_rubric`, `analyze_readability`) |
-| **BR-05** (WAF 7대 차원 25개 루브릭 채점) | **FR-05** (7대 차원 25개 항목 100점 채점) | `diagnose.py` (`evaluate_rubric`) |
-| **BR-06** (최신 스택 업그레이드 및 보안 잔존 감사) | **FR-06** (PII, 시크릿, 최신 GCP 스택 감사) | `diagnose.py` (`detect_gcp_upgrade_recommendations`) |
-| **BR-07** (가상 실행 스모크 테스트 지원) | **FR-07** (`--dry-run` 모의 명세 채점 모드) | `diagnose.py` (`get_mock_bundle`) |
-| **BR-08** (평가 리포트 산출 및 4대 라벨링 감사) | **FR-08** (`report.md`, JSON 출력 및 4대 라벨 점검) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (지정 경로 `*.md` 전수 수집 및 계층형 설정) | **NFR-01** (무의존성 결정론적 실행) |
-| **BR-02** (요구 사항 ID 교차 참조 정적 검증) | **NFR-01** (무의존성 결정론적 실행) |
-| **BR-03** (명세 내부 논리 모순 교차 검출) | **NFR-01** (무의존성 결정론적 실행) |
-| **BR-04** (수치 근거성 및 가독성 평가) | **NFR-01** (무의존성 결정론적 실행) |
-| **BR-05** (WAF 7대 차원 25개 루브릭 채점) | **NFR-02** (비대화형 CI/CD 게이트 호환) |
-| **BR-06** (최신 스택 업그레이드 및 보안 잔존 감사) | **NFR-03** (민감 정보 비식별화) |
-| **BR-07** (가상 실행 스모크 테스트 지원) | **NFR-03** (민감 정보 비식별화) |
-| **BR-08** (평가 리포트 산출 및 4대 라벨링 감사) | **NFR-04** (기본 리전 및 거버넌스 규약) |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
 ### FR-01: 계층형 환경 설정 및 지정 경로 `*.md` 전수 스캔
@@ -178,3 +148,33 @@ sequenceDiagram
 | `SPEC_PATH` | 평가 대상 마크다운 파일 또는 디렉터리 경로 | `--path` > `.env` > 현재 디렉터리 `docs/` 또는 루트 하위 `*.md` 자동 탐지 |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`collect_markdown_files`, `auto_detect_docs`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`evaluate_rubric` `R-01`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`detect_internal_contradictions`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`evaluate_rubric`, `analyze_readability`) |
+| `BR-05` | `FR-05` | `diagnose.py` (`evaluate_rubric`) |
+| `BR-06` | `FR-06` | `diagnose.py` (`detect_gcp_upgrade_recommendations`) |
+| `BR-07` | `FR-07` | `diagnose.py` (`get_mock_bundle`) |
+| `BR-08` | `FR-08` | `diagnose.py` (`generate_markdown_report`), `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-01` |
+| `BR-02` | `NFR-01` |
+| `BR-03` | `NFR-01` |
+| `BR-04` | `NFR-01` |
+| `BR-05` | `NFR-02` |
+| `BR-06` | `NFR-03` |
+| `BR-07` | `NFR-03` |
+| `BR-08` | `NFR-04` |

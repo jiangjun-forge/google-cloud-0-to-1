@@ -114,36 +114,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 대상 정책 확정) | **FR-01** (계층형 환경 설정 탐색 및 정책 자동 확정) | `diagnose.py` (`parse_args`, `resolve_target_policy`) |
-| **BR-02** (AVX-512 VBMI 노출 워크로드 식별) | **FR-02** (Compute Engine, GKE, Cloud Run 노출 현황 진단) | `diagnose.py` (`scan_exposed_workloads`) |
-| **BR-03** (Backend Service 정책 연결 및 64KB 점검) | **FR-03** (External ALB 정책 연결 및 64KB 검사 상한 감사) | `diagnose.py` (`audit_security_policies`) |
-| **BR-04** (Cloud Armor CEL 4대 실환경 함정 감사) | **FR-04** (Custom CEL 4대 함정 패턴 정적 검출) | `diagnose.py` (`inspect_cel_pitfalls`) |
-| **BR-05** (가상 실행 기반 무중단 사전 검증) | **FR-05** (`--dry-run` 외부 무호출 스모크 테스트 모드) | `diagnose.py` (`get_mock_diagnostics`) |
-| **BR-06** (순서 보장 배포 CLI 및 근본 조치 가이드) | **FR-06** (`--preview` 선배포, Enforce 전환 및 `UseAVX=2` 처방) | `diagnose.py` (`build_remediation_commands`) |
-| **BR-07** (마크다운 진단 리포트 자동 생성) | **FR-07** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (테스트 리소스 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 대상 정책 확정) | **NFR-02**, **NFR-04** |
-| **BR-02** (AVX-512 VBMI 노출 워크로드 식별) | **NFR-01**, **NFR-04** |
-| **BR-03** (Backend Service 정책 연결 및 64KB 점검) | **NFR-01** |
-| **BR-04** (Cloud Armor CEL 4대 실환경 함정 감사) | **NFR-01** |
-| **BR-05** (가상 실행 기반 무중단 사전 검증) | **NFR-03** |
-| **BR-06** (순서 보장 배포 CLI 및 근본 조치 가이드) | **NFR-01** |
-| **BR-07** (마크다운 진단 리포트 자동 생성) | **NFR-03** |
-| **BR-08** (4대 표준 리소스 라벨링 준수) | **NFR-03** |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
 ### FR-01: 계층형 환경 설정 탐색 및 정책 자동 확정
@@ -190,3 +160,35 @@ sequenceDiagram
 | `BACKEND_SERVICE` | 점검 대상 External ALB Backend Service 이름 | 프로젝트 내 Backend Service 목록 자동 조회 |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`parse_args`, `resolve_target_policy`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`scan_exposed_workloads`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`audit_security_policies`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`inspect_cel_pitfalls`) |
+| `BR-05` | `FR-05` | `diagnose.py` (`get_mock_diagnostics`) |
+| `BR-06` | `FR-06` | `diagnose.py` (`build_remediation_commands`) |
+| `BR-07` | `FR-07` | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| `BR-08` | `FR-08` | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-01` | `NFR-04` |
+| `BR-02` | `NFR-01` |
+| `BR-02` | `NFR-04` |
+| `BR-03` | `NFR-01` |
+| `BR-04` | `NFR-01` |
+| `BR-05` | `NFR-03` |
+| `BR-06` | `NFR-01` |
+| `BR-07` | `NFR-03` |
+| `BR-08` | `NFR-03` |

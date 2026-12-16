@@ -28,32 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **FR-01** (사용자별 인퍼런스 로그 수집 및 메트릭 파싱) | **TC-01** | 사용자별 프롬프트/응답 토큰, 요청 수 및 클라이언트 집계 검증 |
-| **FR-02** (기간별 토큰 및 요청 수 캡 임계치 평가) | **TC-02** | 커스텀 기간(`--period`) 및 캡(`--cap-tokens`, `--cap-requests`) 초과자 식별 검증 |
-| **FR-03** (IAM 바인딩 통제성 분류 및 커버리지 산출) | **TC-03** | `ENFORCEABLE_ALLOWED` 대 `NOT_ENFORCEABLE` 분류 및 커버리지 산출 검증 |
-| **FR-04** (`CustomAntigravityCapBlocked` 조건부 만료 처방) | **TC-04** | 익일 자정(`00:00 UTC`) 자동 만료 조건식 IAM 차단 명령어 출력 검증 |
-| **FR-05** (BigQuery Log Analytics SQL 및 배치 가이드) | **TC-05** | Log Analytics 표준 집계 SQL 및 정기 배치 연계 가이드 출력 검증 |
-| **FR-06** (`report.md` 표준 마크다운 리포트 덮어쓰기) | **TC-06** | 스크립트 디렉터리 절대 경로 `report.md` 자동 생성 및 갱신 검증 |
-| **FR-07** (`--json` 구조화 JSON 표준 출력) | **TC-07** | `--json` 표준 출력 유효 JSON 파싱 및 핵심 필드 포함 검증 |
-| **FR-08** (배치 리소스 4대 표준 라벨 주입) | **TC-08** | 배치 가이드 명령어 내 4대 표준 라벨 플래그 포함 검증 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 IAM 정책 변경 API 미호출 및 읽기 전용 동작 검증 |
-| **NFR-02** (순수 Python 크로스 플랫폼 실행) | **TC-NFR-02** | `python diagnose.py --help` 단일 명령 정상 실행 및 7개 옵션 출력 검증 |
-| **NFR-03** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-03** | 인증 미구성 환경에서 `--dry-run` 1초 이내 종료 코드 `0` 완주 검증 |
-| **NFR-04** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-04** | 출력 및 `report.md` 내 `sample-project-id` 가명 적용 및 실명 PII 0건 검증 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 사용자별 인퍼런스 로그 메트릭 집계 검증
@@ -153,3 +127,29 @@ All contents, designs, and code examples are subject to change, modification, or
   1. **TC-01**~**TC-08** 및 **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. 생성된 `report.md`에 실제 프로젝트 ID, 개인 식별 정보(PII), API 키가 잔존하지 않음.
   3. 실환경 검증 시(`python diagnose.py --project-id <PROJECT_ID>`) `roles/logging.viewer`, `roles/serviceusage.serviceUsageViewer`, `roles/resourcemanager.viewer` 최소 권한만으로 정상 완료됨.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | 사용자별 프롬프트/응답 토큰, 요청 수 및 클라이언트 집계 검증 |
+| `FR-02` | `TC-02` | 커스텀 기간(`--period`) 및 캡(`--cap-tokens`, `--cap-requests`) 초과자 식별 검증 |
+| `FR-03` | `TC-03` | `ENFORCEABLE_ALLOWED` 대 `NOT_ENFORCEABLE` 분류 및 커버리지 산출 검증 |
+| `FR-04` | `TC-04` | 익일 자정(`00:00 UTC`) 자동 만료 조건식 IAM 차단 명령어 출력 검증 |
+| `FR-05` | `TC-05` | Log Analytics 표준 집계 SQL 및 정기 배치 연계 가이드 출력 검증 |
+| `FR-06` | `TC-06` | 스크립트 디렉터리 절대 경로 `report.md` 자동 생성 및 갱신 검증 |
+| `FR-07` | `TC-07` | `--json` 표준 출력 유효 JSON 파싱 및 핵심 필드 포함 검증 |
+| `FR-08` | `TC-08` | 배치 가이드 명령어 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 IAM 정책 변경 API 미호출 및 읽기 전용 동작 검증 |
+| **NFR-02** (순수 Python 크로스 플랫폼 실행) | **TC-NFR-02** | `python diagnose.py --help` 단일 명령 정상 실행 및 7개 옵션 출력 검증 |
+| **NFR-03** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-03** | 인증 미구성 환경에서 `--dry-run` 1초 이내 종료 코드 `0` 완주 검증 |
+| **NFR-04** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-04** | 출력 및 `report.md` 내 `sample-project-id` 가명 적용 및 실명 PII 0건 검증 |

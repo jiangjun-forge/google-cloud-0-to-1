@@ -126,34 +126,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 분석 파라미터 확정) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-02** (Cloud Run 사전 인프라 최적화 진단) | **FR-02** (CPU 상시 할당, `min-instances`, 동시성 사전 최적화 점검) | `diagnose.py` (`check_pre_optimization`) |
-| **BR-03** (최저 바닥선 기반 최적 CUD 약정액 산출) | **FR-03** (시계열 Trough 및 안전 마진 기반 최적 CUD 약정액 산출) | `diagnose.py` (`analyze_cloud_run_usage`) |
-| **BR-04** (가상 실행 기반 무중단 사전 검증) | **FR-04** (`--dry-run` 외부 무호출 스모크 테스트 모드) | `diagnose.py` (`get_mock_metrics`) |
-| **BR-05** (마크다운 리포트 및 결제 콘솔 가이드) | **FR-05** (`report.md` 자동 덮어쓰기 및 결제 콘솔 Bare URL 출력) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 JSON 표준 출력) | `diagnose.py` (`emit_json_output`) |
-| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (Cloud Run 최적화 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **NFR-02**, **NFR-04** |
-| **BR-02** (Cloud Run 사전 인프라 최적화 진단) | **NFR-01**, **NFR-04** |
-| **BR-03** (최저 바닥선 기반 최적 CUD 약정액 산출) | **NFR-01** |
-| **BR-04** (가상 실행 기반 무중단 사전 검증) | **NFR-03** |
-| **BR-05** (마크다운 리포트 및 결제 콘솔 가이드) | **NFR-03** |
-| **BR-06** (자동화 파이프라인용 JSON 출력) | **NFR-02** |
-| **BR-07** (4대 표준 리소스 라벨링 준수) | **NFR-03** |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
 ### FR-01: 계층형 환경 설정 탐색 및 분석 파라미터 확정
@@ -196,3 +168,33 @@ sequenceDiagram
 | `SAFETY_MARGIN` | 최저 바닥선 안전 마진 계수 | 기본값 `0.85` 적용 |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`get_default_project`, `parse_args`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`check_pre_optimization`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`analyze_cloud_run_usage`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`get_mock_metrics`) |
+| `BR-05` | `FR-05` | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| `BR-06` | `FR-06` | `diagnose.py` (`emit_json_output`) |
+| `BR-07` | `FR-07` | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-01` | `NFR-04` |
+| `BR-02` | `NFR-01` |
+| `BR-02` | `NFR-04` |
+| `BR-03` | `NFR-01` |
+| `BR-04` | `NFR-03` |
+| `BR-05` | `NFR-03` |
+| `BR-06` | `NFR-02` |
+| `BR-07` | `NFR-03` |

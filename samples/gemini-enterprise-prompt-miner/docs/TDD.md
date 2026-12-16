@@ -31,30 +31,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **FR-01** (`cloudaudit_googleapis_com_data_access` 세션 병합 쿼리) | **TC-01** | `diagnose.py` (`--no-group-sessions` 분기 및 세션 병합) |
-| **FR-02** (6대 PII 정규식 살균 및 `emp-xxxx` 솔트 해시) | **TC-02** | `diagnose.py`, `report.md` |
-| **FR-03** (`ML.GENERATE_EMBEDDING` + `gemini-embedding-001`) | **TC-03** | `diagnose.py` (원격 모델 및 직교 벡터 폴백) |
-| **FR-04** (Auto-K 결정식 및 K-Means++ 코사인 군집화) | **TC-04** | `diagnose.py`, `report.md` (`--clusters auto` 및 고정 K) |
-| **FR-05** (자산 유형 매핑 및 `report.md` 생성) | **TC-05** | `diagnose.py`, `report.md` (`--output` 저장) |
-| **FR-06** (BigQuery 데이터셋 및 가이드 4대 표준 라벨 주입) | **TC-06** | `diagnose.py`, `report.md` |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **NFR-01** (순수 Python 단일 실행 및 최소 권한 준수) | **TC-NFR-01** | `diagnose.py` (`--help` 12개 옵션 및 읽기 전용) |
-| **NFR-02** (인라인 PII 보호 및 임직원 가명화) | **TC-NFR-02** | `diagnose.py`, `report.md` (원문 PII 0건) |
-| **NFR-03** (결정론적 가상 실행 및 미구성 폴백) | **TC-NFR-03** | `diagnose.py`, `report.md` (`sample-project-id`) |
-| **NFR-04** (기본 임베딩 모델 및 리전 규약 준수) | **TC-NFR-04** | `diagnose.py` (`gemini-embedding-001`, `asia-northeast3`) |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 멀티 턴 세션 묶음 및 단일 질의 분기 검증
@@ -161,3 +137,27 @@ python diagnose.py --dry-run --no-group-sessions --clusters 10
   - **TC-01**~**TC-06**, **TC-NFR-01**~**TC-NFR-04** 전 항목 100% 통과 및 종료 코드 `0` 반환.
   - 생성된 `report.md`에 PII 원문, 실환경 프로젝트 ID, 자격 증명 잔존 0건.
   - BigQuery 감사 테이블 가용 시 실환경 연동 또는 원격 모델 부재 시 정상 폴백 동작 확인.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `diagnose.py` (`--no-group-sessions` 분기 및 세션 병합) |
+| `FR-02` | `TC-02` | `diagnose.py`, `report.md` |
+| `FR-03` | `TC-03` | `diagnose.py` (원격 모델 및 직교 벡터 폴백) |
+| `FR-04` | `TC-04` | `diagnose.py`, `report.md` (`--clusters auto` 및 고정 K) |
+| `FR-05` | `TC-05` | `diagnose.py`, `report.md` (`--output` 저장) |
+| `FR-06` | `TC-06` | `diagnose.py`, `report.md` |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| **NFR-01** (순수 Python 단일 실행 및 최소 권한 준수) | **TC-NFR-01** | `diagnose.py` (`--help` 12개 옵션 및 읽기 전용) |
+| **NFR-02** (인라인 PII 보호 및 임직원 가명화) | **TC-NFR-02** | `diagnose.py`, `report.md` (원문 PII 0건) |
+| **NFR-03** (결정론적 가상 실행 및 미구성 폴백) | **TC-NFR-03** | `diagnose.py`, `report.md` (`sample-project-id`) |
+| **NFR-04** (기본 임베딩 모델 및 리전 규약 준수) | **TC-NFR-04** | `diagnose.py` (`gemini-embedding-001`, `asia-northeast3`) |

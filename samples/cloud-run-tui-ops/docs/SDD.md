@@ -113,32 +113,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (`BR -> FR (1:N)`, `BR/FR <-> NFR (M:N / N:1)`)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (환경 설정 및 `gcrun` 탐지) | **FR-01** (계층형 설정 확정), **FR-02** (`gcrun` 바이너리 탐지) | `diagnose.py` (`resolve_runtime_config`, `detect_gcrun_binary`) |
-| **BR-02** (플릿 및 Advisor 일괄 점검) | **FR-03** (Cloud Run 플릿 상태 및 Advisor 진단) | `diagnose.py` (`simulate_dry_run_diagnostic`, `run_live_diagnostic`) |
-| **BR-03** (카나리 단계 및 롤백 계획) | **FR-04** (카나리 트래픽 단계 및 자동 롤백 기준 생성) | `diagnose.py` (`simulate_dry_run_diagnostic`) |
-| **BR-04** (5xx 임계치 경보 평가) | **FR-05** (서비스별 5xx 오류율 경보 판정) | `diagnose.py` (`simulate_dry_run_diagnostic`) |
-| **BR-05** (가상 실행 및 리포트 생성) | **FR-06** (`report.md` 저장 및 `--json` 구조화 출력) | `diagnose.py` (`render_markdown_report`, `main`) |
-| **BR-06** (4대 표준 라벨 거버넌스) | **FR-07** (`gcloud` 처방 명령 내 4대 표준 라벨 주입) | `diagnose.py` (`STANDARD_LABELS`, `labels_cli_flag`) |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (환경 설정 및 `gcrun` 탐지) | **NFR-02**, **NFR-03** |
-| **BR-02** (플릿 및 Advisor 일괄 점검) | **NFR-01** |
-| **BR-03** (카나리 단계 및 롤백 계획) | **NFR-01** |
-| **BR-04** (5xx 임계치 경보 평가) | **NFR-01**, **NFR-03** |
-| **BR-05** (가상 실행 및 리포트 생성) | **NFR-03**, **NFR-04** |
-| **BR-06** (4대 표준 라벨 거버넌스) | **NFR-04** |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (`FR-01`~`FR-07`)
 
 ### FR-01: 계층형 환경 설정 및 기본 리전 확정
@@ -176,3 +150,33 @@ sequenceDiagram
 - **Tier 1 공통 인프라**: `PROJECT_ID` (미입력 시 `gcloud` 활성 프로젝트 자동 탐지), `REGION` (기본값 `asia-northeast3`).
 - **Tier 2 도메인 변수**: `CLOUD_RUN_SERVICE` (특정 서비스 필터, 비워 두면 전체 스캔), `GCRUN_BIN` (사용자 지정 `gcrun` 바이너리 경로).
 - **4대 표준 라벨**: `--labels=managed-by=google-cloud-0-to-1,scenario=cloud-run-tui-ops,env=sample,created-by=customer-engineer`
+
+---
+
+## 5. 요구 사항 추적성 매핑 (`BR -> FR (1:N)`, `BR/FR <-> NFR (M:N / N:1)`)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`resolve_runtime_config`, `detect_gcrun_binary`) |
+| `BR-01` | `FR-02` | `diagnose.py` (`resolve_runtime_config`, `detect_gcrun_binary`) |
+| `BR-02` | `FR-03` | `diagnose.py` (`simulate_dry_run_diagnostic`, `run_live_diagnostic`) |
+| `BR-03` | `FR-04` | `diagnose.py` (`simulate_dry_run_diagnostic`) |
+| `BR-04` | `FR-05` | `diagnose.py` (`simulate_dry_run_diagnostic`) |
+| `BR-05` | `FR-06` | `diagnose.py` (`render_markdown_report`, `main`) |
+| `BR-06` | `FR-07` | `diagnose.py` (`STANDARD_LABELS`, `labels_cli_flag`) |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-01` | `NFR-03` |
+| `BR-02` | `NFR-01` |
+| `BR-03` | `NFR-01` |
+| `BR-04` | `NFR-01` |
+| `BR-04` | `NFR-03` |
+| `BR-05` | `NFR-03` |
+| `BR-05` | `NFR-04` |
+| `BR-06` | `NFR-04` |

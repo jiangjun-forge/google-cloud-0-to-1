@@ -28,33 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **FR-01** (단일 머신 의존성 및 스톡아웃 취약점 스캔) | **TC-01** | 단일 머신 GKE 노드 풀 및 MIG 취약점 목록 식별 검증 |
-| **FR-02** (`SHAPE_CATALOG` 기반 5단계 대체 머신 랭킹 산출) | **TC-02** | 커스텀 `--platform gke --base-machine n4-standard-16` 5단계 랭킹 검증 |
-| **FR-03** (`activeMigration` 내장 `ComputeClass` YAML 생성) | **TC-03** | `autoscaling.gke.io/v1` 및 `activeMigration` 포함 CCC YAML 생성 검증 |
-| **FR-04** (Regional MIG `instanceSelections` 및 `bulkInsert` 생성) | **TC-04** | MIG `instanceSelections` 정책 및 `bulkInsert` JSON 생성 검증 |
-| **FR-05** (금액 기반 Compute Flexible CUD 최적화 가이드 출력) | **TC-05** | Flex CUD 포트폴리오 최적화 가이드 출력 검증 |
-| **FR-06** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **TC-06** | 스크립트 디렉터리 절대 경로 `report.md` 자동 생성 및 갱신 검증 |
-| **FR-07** (`--json` 구조화 JSON 표준 출력) | **TC-07** | `--json` 표준 출력 유효 JSON 파싱 및 핵심 필드 검증 |
-| **FR-08** (GKE 노드 풀 및 MIG 가이드 내 4대 표준 라벨 주입) | **TC-08** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 GKE 클러스터 및 MIG 리소스 미변경 검증 |
-| **NFR-02** (순수 Python 단일 실행 및 비대화형 호환) | **TC-NFR-02** | `--help` 7개 옵션 출력 및 비대화형 파이프(`echo ""`) 무정지 종료 검증 |
-| **NFR-03** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-03** | GCP 인증 없이 `--dry-run` 1초 이내 종료 코드 `0` 완주 검증 |
-| **NFR-04** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-04** | `sample-project-id` 가명 유지 및 실환경 프로젝트 ID, PII 0건 검증 |
-| **NFR-05** (서울 리전 기본 인프라 배치 준수) | **TC-NFR-05** | 기본 배치 리전 `asia-northeast3` 반영 검증 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 단일 머신 고착 취약점 스캔 검증
@@ -170,3 +143,30 @@ python diagnose.py --platform gce --base-machine n4-standard-16 --json
   1. **TC-01**~**TC-08** 및 **TC-NFR-01**~**TC-NFR-05** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | 단일 머신 GKE 노드 풀 및 MIG 취약점 목록 식별 검증 |
+| `FR-02` | `TC-02` | 커스텀 `--platform gke --base-machine n4-standard-16` 5단계 랭킹 검증 |
+| `FR-03` | `TC-03` | `autoscaling.gke.io/v1` 및 `activeMigration` 포함 CCC YAML 생성 검증 |
+| `FR-04` | `TC-04` | MIG `instanceSelections` 정책 및 `bulkInsert` JSON 생성 검증 |
+| `FR-05` | `TC-05` | Flex CUD 포트폴리오 최적화 가이드 출력 검증 |
+| `FR-06` | `TC-06` | 스크립트 디렉터리 절대 경로 `report.md` 자동 생성 및 갱신 검증 |
+| `FR-07` | `TC-07` | `--json` 표준 출력 유효 JSON 파싱 및 핵심 필드 검증 |
+| `FR-08` | `TC-08` | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 GKE 클러스터 및 MIG 리소스 미변경 검증 |
+| **NFR-02** (순수 Python 단일 실행 및 비대화형 호환) | **TC-NFR-02** | `--help` 7개 옵션 출력 및 비대화형 파이프(`echo ""`) 무정지 종료 검증 |
+| **NFR-03** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-03** | GCP 인증 없이 `--dry-run` 1초 이내 종료 코드 `0` 완주 검증 |
+| **NFR-04** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-04** | `sample-project-id` 가명 유지 및 실환경 프로젝트 ID, PII 0건 검증 |
+| **NFR-05** (서울 리전 기본 인프라 배치 준수) | **TC-NFR-05** | 기본 배치 리전 `asia-northeast3` 반영 검증 |

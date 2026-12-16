@@ -123,36 +123,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (사용자별 토큰 및 요청 사용량 집계) | **FR-01** (사용자별 인퍼런스 로그 수집 및 메트릭 파싱) | `diagnose.py` (`fetch_inference_logs`, `parse_usage_data`) |
-| **BR-02** (기간별 쿼터 캡 초과자 식별) | **FR-02** (기간별 토큰 및 요청 수 캡 임계치 평가) | `diagnose.py` (`evaluate_quota_caps`) |
-| **BR-03** (IAM 바인딩 기반 통제 가능 여부 분류) | **FR-03** (IAM 바인딩 통제성 분류 및 커버리지 산출) | `diagnose.py` (`classify_iam_enforceability`) |
-| **BR-04** (조건부 만료 IAM 마커 역할 차단 처방) | **FR-04** (`CustomAntigravityCapBlocked` 조건부 만료 처방 생성) | `diagnose.py` (`prescribe_iam_actions`) |
-| **BR-05** (Log Analytics SQL 및 정기 배치 가이드) | **FR-05** (BigQuery Log Analytics 집계 SQL 및 배치 가이드 출력) | `diagnose.py` (`render_batch_and_sql_guide`) |
-| **BR-06** (마크다운 진단 리포트 자동 생성) | **FR-06** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-07** (자동화 파이프라인용 JSON 출력) | **FR-07** (`--json` 구조화 JSON 표준 출력) | `diagnose.py` (`emit_json_output`) |
-| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (배치 리소스 처방 명령 내 4대 표준 라벨 주입) | `diagnose.py` (`STANDARD_LABELS`) |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) | 통제 기준 |
-| :--- | :--- | :--- |
-| **BR-01** (사용자별 토큰 및 요청 사용량 집계) | **NFR-01** | 읽기 전용 최소 IAM 권한 준수 |
-| **BR-02** (기간별 쿼터 캡 초과자 식별) | **NFR-02** | 순수 Python 크로스 플랫폼 실행 |
-| **BR-03** (IAM 바인딩 기반 통제 가능 여부 분류) | **NFR-01** | IAM 정책 비변경 및 조회 전용 |
-| **BR-04** (조건부 만료 IAM 마커 역할 차단 처방) | **NFR-01** | 관리자 검토용 처방 출력 전용 |
-| **BR-05** (Log Analytics SQL 및 정기 배치 가이드) | **NFR-02** | 쉘 래퍼 없는 단일 명령 실행 |
-| **BR-06** (마크다운 진단 리포트 자동 생성) | **NFR-03**, **NFR-04** | 결정론적 가상 실행 및 `sample-project-id` 비식별화 |
-| **BR-07** (자동화 파이프라인용 JSON 출력) | **NFR-02**, **NFR-03** | 크로스 플랫폼 표준 출력 및 1초 이내 완주 |
-| **BR-08** (4대 표준 리소스 라벨링 준수) | **NFR-04** | 비식별화 및 4대 표준 라벨 거버넌스 |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
 ### FR-01: 사용자별 인퍼런스 로그 수집 및 메트릭 파싱
@@ -199,3 +169,35 @@ sequenceDiagram
 | `CAP_REQUESTS` | 사용자당 요청 수 상한 임계치 | 기본값 `1000` 적용 |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`fetch_inference_logs`, `parse_usage_data`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`evaluate_quota_caps`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`classify_iam_enforceability`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`prescribe_iam_actions`) |
+| `BR-05` | `FR-05` | `diagnose.py` (`render_batch_and_sql_guide`) |
+| `BR-06` | `FR-06` | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| `BR-07` | `FR-07` | `diagnose.py` (`emit_json_output`) |
+| `BR-08` | `FR-08` | `diagnose.py` (`STANDARD_LABELS`) |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) | 통제 기준 |
+| :--- | :--- | :--- |
+| `BR-01` | `NFR-01` | 읽기 전용 최소 IAM 권한 준수 |
+| `BR-02` | `NFR-02` | 순수 Python 크로스 플랫폼 실행 |
+| `BR-03` | `NFR-01` | IAM 정책 비변경 및 조회 전용 |
+| `BR-04` | `NFR-01` | 관리자 검토용 처방 출력 전용 |
+| `BR-05` | `NFR-02` | 쉘 래퍼 없는 단일 명령 실행 |
+| `BR-06` | `NFR-03` | 결정론적 가상 실행 및 `sample-project-id` 비식별화 |
+| `BR-06` | `NFR-04` | 결정론적 가상 실행 및 `sample-project-id` 비식별화 |
+| `BR-07` | `NFR-02` | 크로스 플랫폼 표준 출력 및 1초 이내 완주 |
+| `BR-07` | `NFR-03` | 크로스 플랫폼 표준 출력 및 1초 이내 완주 |
+| `BR-08` | `NFR-04` | 비식별화 및 4대 표준 라벨 거버넌스 |

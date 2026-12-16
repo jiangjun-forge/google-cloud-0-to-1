@@ -28,31 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :---: | :--- |
-| **FR-01** (GE Overage 토글, 일일 쿼터 및 Spend Cap 분석) | **TC-01** | `--spend-cap-usd 2500 --alert-threshold 70` Overage 진단 확인 |
-| **FR-02** (`restrictServiceUsage` API 키 제한 점검) | **TC-02** | `apikeys.googleapis.com` 제한 여부 판정 확인 |
-| **FR-03** (`generativelanguage.googleapis.com` 활성 점검) | **TC-03** | Generative Language API 비활성화 판정 확인 |
-| **FR-04** (결제 계정 IAM 과다 권한 검증) | **TC-04** | `billing.admin`/`billing.user` 탐지 및 OU 역할 처방 확인 |
-| **FR-05** (복구 CLI 합성 및 `report.md` 저장) | **TC-05** | `report.md` 생성 및 4단계 방어 `gcloud` 명령 포함 확인 |
-| **FR-06** (`--json` 구조화 표준 출력) | **TC-06** | `--dry-run --json` 유효한 JSON 파싱 및 4대 항목 확인 |
-| **FR-07** (예산 알림 및 리소스 4대 표준 라벨 주입) | **TC-07** | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :---: | :--- |
-| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 조직 정책, API 미변경 확인 |
-| **NFR-02** (크로스 플랫폼 단일 실행 및 비대화형 호환) | **TC-NFR-02** | `--help` 7개 옵션 출력 및 빈 파이프 무정지 종료 확인 |
-| **NFR-03** (가상 실행 및 민감 정보 비식별화) | **TC-NFR-03** | 가명(`sample-project-id`, `012345-6789AB-CDEF01`) 및 PII 0건 확인 |
-| **NFR-04** (기본 리전 및 Bare URL 규약 준수) | **TC-NFR-04** | Bare URL 괄호 병기 및 `asia-northeast3` 표준 확인 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: Gemini Enterprise Overage, 일일 쿼터 및 Spend Cap 분석 검증
@@ -156,3 +131,28 @@ python diagnose.py --alert-threshold 70 --json
   1. **TC-01**~**TC-07**, **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 결제 계정 ID, 프로젝트 ID, PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `--spend-cap-usd 2500 --alert-threshold 70` Overage 진단 확인 |
+| `FR-02` | `TC-02` | `apikeys.googleapis.com` 제한 여부 판정 확인 |
+| `FR-03` | `TC-03` | Generative Language API 비활성화 판정 확인 |
+| `FR-04` | `TC-04` | `billing.admin`/`billing.user` 탐지 및 OU 역할 처방 확인 |
+| `FR-05` | `TC-05` | `report.md` 생성 및 4단계 방어 `gcloud` 명령 포함 확인 |
+| `FR-06` | `TC-06` | `--dry-run --json` 유효한 JSON 파싱 및 4대 항목 확인 |
+| `FR-07` | `TC-07` | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 조직 정책, API 미변경 확인 |
+| **NFR-02** (크로스 플랫폼 단일 실행 및 비대화형 호환) | **TC-NFR-02** | `--help` 7개 옵션 출력 및 빈 파이프 무정지 종료 확인 |
+| **NFR-03** (가상 실행 및 민감 정보 비식별화) | **TC-NFR-03** | 가명(`sample-project-id`, `012345-6789AB-CDEF01`) 및 PII 0건 확인 |
+| **NFR-04** (기본 리전 및 Bare URL 규약 준수) | **TC-NFR-04** | Bare URL 괄호 병기 및 `asia-northeast3` 표준 확인 |

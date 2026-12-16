@@ -146,30 +146,6 @@ result = operation.result(polling=custom_polling, timeout=3600)
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (다중 LRO 서비스 백그라운드 폴링 모델링) | **FR-01** (동시성 기반 LRO 폴링 트래픽 모델링) | `diagnose.py` (`simulate_lro_polling_load`) |
-| **BR-02** (대시보드 지표 착시 규명 및 RCA) | **FR-02** (진단 리포트 및 RCA 출력) | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
-| **BR-03** (클라이언트 SDK 즉각 조치 처방) | **FR-03** (SDK 커스텀 Polling 코드 스니펫 자동 생성) | `diagnose.py` (`render_rca_and_prescription`) |
-| **BR-04** (엔터프라이즈 비동기 큐 분리 가이드 및 리포트 생성) | **FR-04** (비동기 큐 분리 가이드 및 마크다운 리포트 자동 생성) | `diagnose.py` (`build_markdown_report`, `save_markdown_report`) |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (다중 LRO 서비스 백그라운드 폴링 모델링) | **NFR-02** (가상 실행 모드) |
-| **BR-02** (대시보드 지표 착시 규명 및 RCA) | **NFR-01** (크로스 플랫폼 실행) |
-| **BR-03** (클라이언트 SDK 즉각 조치 처방) | **NFR-01** (크로스 플랫폼 실행) |
-| **BR-04** (엔터프라이즈 비동기 큐 분리 가이드 및 리포트 생성) | **NFR-04** (리포트 절대 경로 저장) |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **NFR-03** (자동 탐지 우선) |
-
----
-
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 ### FR-01: 동시성 기반 LRO 폴링 트래픽 모델링
@@ -205,3 +181,27 @@ result = operation.result(polling=custom_polling, timeout=3600)
 
 ### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
 `CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값`
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`simulate_lro_polling_load`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`render_rca_and_prescription`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`build_markdown_report`, `save_markdown_report`) |
+| `BR-05` | `FR-05` | `README.md`, `diagnose.py` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-02` | `NFR-01` |
+| `BR-03` | `NFR-01` |
+| `BR-04` | `NFR-04` |
+| `BR-05` | `NFR-03` |

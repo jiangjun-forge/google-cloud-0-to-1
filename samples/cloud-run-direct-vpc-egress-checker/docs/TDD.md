@@ -28,32 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **FR-01** (계층형 환경 설정 탐색 및 점검 서비스 자동 확정) | **TC-01** | `--help` 5개 옵션 및 커스텀 `-r`/`-s` 파라미터 해석 검증 |
-| **FR-02** (레거시 VPC Connector 대 Direct VPC Egress 분류) | **TC-02** | `CONNECTOR` 대 `DIRECT_VPC` 이그레스 유형 분류 정확도 검증 |
-| **FR-03** (서브넷 CIDR 가용 IP 대비 `maxScale` 고갈 위험 평가) | **TC-03** | 소규모 서브넷 CIDR 대비 `maxScale` IP 고갈 위험 판정 검증 |
-| **FR-04** (`privateIpGoogleAccess` 및 `all-traffic` NAT 매핑 점검) | **TC-04** | PGA 비활성화 및 Cloud NAT 미매핑 결함 검출 검증 |
-| **FR-05** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **TC-05** | 외부 GCP API 호출 없이 1초 이내 종료 코드 `0` 완주 검증 |
-| **FR-06** (`--clear-vpc-connector`, PGA 및 NAT 복구 명령 생성) | **TC-06** | 3종 복구 CLI 명령어 정상 출력 검증 |
-| **FR-07** (`report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력) | **TC-07** | 스크립트 디렉터리 `report.md` 생성 및 콘솔 Bare URL 포함 검증 |
-| **FR-08** (서비스 전환 및 테스트 가이드 내 4대 표준 라벨 주입) | **TC-08** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 Cloud Run 서비스 및 VPC 서브넷 미변경 검증 |
-| **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
-| **NFR-03** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-03** | `sample-project-id` 가명 유지 및 실환경 프로젝트 ID, PII 0건 검증 |
-| **NFR-04** (서울 리전 기본 Cloud Run 점검 배치) | **TC-NFR-04** | `-r asia-northeast3` 기본 리전 적용 및 출력 반영 검증 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 계층형 CLI 옵션 계약 및 단일 서비스 필터 검증
@@ -161,3 +135,29 @@ python diagnose.py -p my-prod-project -r asia-northeast3 -s payment-gateway-prod
   1. **TC-01**~**TC-08** 및 **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `--help` 5개 옵션 및 커스텀 `-r`/`-s` 파라미터 해석 검증 |
+| `FR-02` | `TC-02` | `CONNECTOR` 대 `DIRECT_VPC` 이그레스 유형 분류 정확도 검증 |
+| `FR-03` | `TC-03` | 소규모 서브넷 CIDR 대비 `maxScale` IP 고갈 위험 판정 검증 |
+| `FR-04` | `TC-04` | PGA 비활성화 및 Cloud NAT 미매핑 결함 검출 검증 |
+| `FR-05` | `TC-05` | 외부 GCP API 호출 없이 1초 이내 종료 코드 `0` 완주 검증 |
+| `FR-06` | `TC-06` | 3종 복구 CLI 명령어 정상 출력 검증 |
+| `FR-07` | `TC-07` | 스크립트 디렉터리 `report.md` 생성 및 콘솔 Bare URL 포함 검증 |
+| `FR-08` | `TC-08` | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 Cloud Run 서비스 및 VPC 서브넷 미변경 검증 |
+| **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
+| **NFR-03** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-03** | `sample-project-id` 가명 유지 및 실환경 프로젝트 ID, PII 0건 검증 |
+| **NFR-04** (서울 리전 기본 Cloud Run 점검 배치) | **TC-NFR-04** | `-r asia-northeast3` 기본 리전 적용 및 출력 반영 검증 |

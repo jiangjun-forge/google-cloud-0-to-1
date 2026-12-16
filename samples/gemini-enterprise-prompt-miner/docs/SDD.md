@@ -128,32 +128,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (프롬프트 로그 수집 및 멀티 턴 세션 묶음) | **FR-01** (`cloudaudit_googleapis_com_data_access` 세션 병합 쿼리) | `diagnose.py` |
-| **BR-02** (인라인 PII 마스킹 및 임직원 비식별화) | **FR-02** (6대 PII 정규식 살균 및 `emp-xxxx` 솔트 해시) | `diagnose.py` |
-| **BR-03** (BigQuery 단일 내장 임베딩 파이프라인) | **FR-03** (`ML.GENERATE_EMBEDDING` + `gemini-embedding-001`) | `diagnose.py` |
-| **BR-04** (자율 적응형 Auto-K 마이크로 업무 군집화) | **FR-04** (Auto-K 결정식 및 K-Means++ 코사인 군집화) | `diagnose.py` |
-| **BR-05** (3R 기반 에이전트/스킬 전환 대시보드) | **FR-05** (자산 유형 매핑 및 `report.md` 생성) | `diagnose.py`, `report.md` |
-| **BR-06** (BigQuery 데이터셋 4대 표준 라벨링) | **FR-06** (BigQuery 데이터셋 및 가이드 4대 표준 라벨 주입) | `diagnose.py`, `report.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (프롬프트 로그 수집 및 멀티 턴 세션 묶음) | **NFR-01** (순수 Python 단일 실행 및 최소 권한) |
-| **BR-02** (인라인 PII 마스킹 및 임직원 비식별화) | **NFR-02** (인라인 PII 보호 및 임직원 가명화) |
-| **BR-03** (BigQuery 단일 내장 임베딩 파이프라인) | **NFR-04** (기본 임베딩 모델 및 리전 규약) |
-| **BR-04** (자율 적응형 Auto-K 마이크로 업무 군집화) | **NFR-03** (결정론적 가상 실행 및 미구성 폴백) |
-| **BR-05** (3R 기반 에이전트/스킬 전환 대시보드) | **NFR-03** (결정론적 가상 실행 및 미구성 폴백) |
-| **BR-06** (BigQuery 데이터셋 4대 표준 라벨링) | **NFR-04** (기본 임베딩 모델 및 리전 규약) |
-
----
-
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 ### FR-01: BigQuery 감사 로그 수집 및 멀티 턴 세션 묶음 쿼리
@@ -212,3 +186,29 @@ sequenceDiagram
 
 ### 5단계 계층형 폴백 우선순위
 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값`
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` |
+| `BR-02` | `FR-02` | `diagnose.py` |
+| `BR-03` | `FR-03` | `diagnose.py` |
+| `BR-04` | `FR-04` | `diagnose.py` |
+| `BR-05` | `FR-05` | `diagnose.py`, `report.md` |
+| `BR-06` | `FR-06` | `diagnose.py`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-01` |
+| `BR-02` | `NFR-02` |
+| `BR-03` | `NFR-04` |
+| `BR-04` | `NFR-03` |
+| `BR-05` | `NFR-03` |
+| `BR-06` | `NFR-04` |

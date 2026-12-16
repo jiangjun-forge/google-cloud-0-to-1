@@ -30,30 +30,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **TC-01** | `diagnose.py` |
-| **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **TC-02** | `diagnose.py`, `report.md` |
-| **FR-03** (가상 실행 스모크 테스트 모드) | **TC-03** | `diagnose.py`, `report.md` |
-| **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리 안내) | **TC-04** | `diagnose.py`, `report.md` |
-| **FR-05** (마크다운 진단 리포트 자동 생성 및 덮어쓰기) | **TC-05** | `diagnose.py`, `report.md` |
-| **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | **TC-06** | `diagnose.py`, `README.md` |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | `diagnose.py` |
-| **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | `diagnose.py` |
-| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | `diagnose.py`, `report.md` |
-| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-NFR-04** | `diagnose.py`, `report.md` |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
 ### TC-01: 계층형 환경 설정 및 데이터 저장소/버킷 자동 탐지 검증
@@ -155,3 +131,27 @@ python diagnose.py --config && python diagnose.py
   - `TC-01`~`TC-06`, `TC-NFR-01`~`TC-NFR-04` 전 항목 100% 통과 및 종료 코드 0 반환.
   - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 내부 문서 원문 잔존 0건.
   - 실환경 검증 환경 가용 시 `TC-02`, `TC-NFR-01` 읽기 전용 감사 정상 동작 확인.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `diagnose.py` |
+| `FR-02` | `TC-02` | `diagnose.py`, `report.md` |
+| `FR-03` | `TC-03` | `diagnose.py`, `report.md` |
+| `FR-04` | `TC-04` | `diagnose.py`, `report.md` |
+| `FR-05` | `TC-05` | `diagnose.py`, `report.md` |
+| `FR-06` | `TC-06` | `diagnose.py`, `README.md` |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | `diagnose.py` |
+| **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | `diagnose.py` |
+| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | `diagnose.py`, `report.md` |
+| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-NFR-04** | `diagnose.py`, `report.md` |

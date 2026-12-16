@@ -30,29 +30,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **FR-01** (동시성 기반 LRO 폴링 트래픽 모델링) | **TC-01** | `diagnose.py` (`simulate_lro_polling_load`) |
-| **FR-02** (진단 리포트 및 RCA 출력) | **TC-02** | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
-| **FR-03** (SDK 커스텀 Polling 코드 스니펫 자동 생성) | **TC-03** | `diagnose.py` (`render_rca_and_prescription`) |
-| **FR-04** (비동기 큐 분리 가이드 및 마크다운 리포트 자동 생성) | **TC-04** | `diagnose.py`, `report.md` |
-| **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **TC-05** | `diagnose.py`, `README.md` |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **NFR-01** (크로스 플랫폼 순수 Python 직접 실행) | **TC-NFR-01** | `diagnose.py` |
-| **NFR-02** (가상 실행 모드 `--dry-run`) | **TC-NFR-02** | `diagnose.py`, `report.md` |
-| **NFR-03** (자동 탐지 우선) | **TC-NFR-03** | `diagnose.py` |
-| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-NFR-04** | `diagnose.py`, `report.md` |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
 ### TC-01: 동시성 기반 LRO 폴링 트래픽 모델링 및 등급 판정 검증
@@ -146,3 +123,26 @@ python diagnose.py -p my-prod-project -s translation -l asia-northeast3 -c 15
 - **합격 기준 (Exit Criteria)**:
   - `TC-01`~`TC-05`, `TC-NFR-01`~`TC-NFR-04` 전 항목 100% 통과 및 종료 코드 0 반환.
   - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 PII 잔존 0건.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `diagnose.py` (`simulate_lro_polling_load`) |
+| `FR-02` | `TC-02` | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
+| `FR-03` | `TC-03` | `diagnose.py` (`render_rca_and_prescription`) |
+| `FR-04` | `TC-04` | `diagnose.py`, `report.md` |
+| `FR-05` | `TC-05` | `diagnose.py`, `README.md` |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| **NFR-01** (크로스 플랫폼 순수 Python 직접 실행) | **TC-NFR-01** | `diagnose.py` |
+| **NFR-02** (가상 실행 모드 `--dry-run`) | **TC-NFR-02** | `diagnose.py`, `report.md` |
+| **NFR-03** (자동 탐지 우선) | **TC-NFR-03** | `diagnose.py` |
+| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-NFR-04** | `diagnose.py`, `report.md` |

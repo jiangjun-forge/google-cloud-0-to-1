@@ -126,32 +126,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 데이터 저장소/버킷 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | `diagnose.py` (`parse_args`, `detect_project_id`) |
-| **BR-02** (원본 대 색인 정합성, 파서, SA 권한 및 그라운딩 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | `diagnose.py` (`check_datastore_health`, `validate_grounding_query`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` (`get_mock_data`) |
-| **BR-04** (델타 재색인, Layout Parser 전환 명령 및 콘솔 가이드) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리 안내) | `diagnose.py` (`print_report`, `build_markdown_report`) |
-| **BR-05** (표준 마크다운 리포트 자동 생성 및 덮어쓰기) | **FR-05** (마크다운 진단 리포트 자동 생성 및 덮어쓰기) | `diagnose.py` (`save_markdown_report`), `report.md` |
-| **BR-06** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 데이터 저장소/버킷 자동 탐지) | **NFR-02** (비대화형 환경 호환성) |
-| **BR-02** (원본 대 색인 정합성, 파서, SA 권한 및 그라운딩 진단) | **NFR-01** (최소 IAM 권한 준수) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-02** (비대화형 환경 호환성) |
-| **BR-04** (델타 재색인, Layout Parser 전환 명령 및 콘솔 가이드) | **NFR-03** (민감 정보 비식별화 및 보안 규약) |
-| **BR-05** (표준 마크다운 리포트 자동 생성 및 덮어쓰기) | **NFR-04** (리포트 절대 경로 저장 보장) |
-| **BR-06** (사내 거버넌스 4대 필수 라벨링 준수) | **NFR-03** (민감 정보 비식별화 및 보안 규약) |
-
----
-
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~)
 
 ### FR-01: 계층형 환경 설정 및 리소스 자동 탐지
@@ -192,3 +166,29 @@ sequenceDiagram
 
 ### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
 `CLI 인자` > `.env / 환경 변수` > `gcloud config 활성 설정` > `실시간 자동 탐지` > `기본값 (location=global)`
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`parse_args`, `detect_project_id`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`check_datastore_health`, `validate_grounding_query`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`get_mock_data`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`print_report`, `build_markdown_report`) |
+| `BR-05` | `FR-05` | `diagnose.py` (`save_markdown_report`), `report.md` |
+| `BR-06` | `FR-06` | `README.md`, `diagnose.py` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-02` | `NFR-01` |
+| `BR-03` | `NFR-02` |
+| `BR-04` | `NFR-03` |
+| `BR-05` | `NFR-04` |
+| `BR-06` | `NFR-03` |

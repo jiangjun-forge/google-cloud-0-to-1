@@ -31,54 +31,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **FR-01** (Zero-GCP 런타임 및 API Key 인증) | **TC-01** | `Code_Gemini.js`, `tests/test_gas_units.js`, `tests/test_live_api.py` |
-| **FR-02** (Google Drive 작업 폴더 및 9대 프롬프트 시딩) | **TC-02** | `Code_Workspace.js`, `tests/test_gas_units.js` |
-| **FR-03** (명세 주도 PLAN 및 SPEC 자동 도출) | **TC-03** | `Code_Content.js`, `tests/test_scenario.py` |
-| **FR-04** (멀티 채널 카피, 이미지, 9:16 숏폼 영상 생성) | **TC-04** | `Code_Content.js`, `tests/test_scenario.py`, `tests/test_live_api.py` |
-| **FR-05** (타깃 AI 페르소나 패널 맞춤 합성 및 동적 갱신) | **TC-05** | `Code_Feedback.js`, `tests/test_scenario.py` |
-| **FR-06** (Google Forms 자동 생성 및 모바일 QR 바인딩) | **TC-06** | `Code_Workspace.js`, `tests/test_gas_units.js` |
-| **FR-07** (AI 페르소나 다면 평가 및 VLM 비디오 VoC 요약) | **TC-07** | `Code_Feedback.js`, `tests/test_edge_cases.py` |
-| **FR-08** (인간 참여형 HITL 직접 검토 및 반자율 보정) | **TC-08** | `Code_Content.js`, `tests/test_scenario.py` |
-| **FR-09** (실시간 실행 내역 Plain Sheet 기록 및 갱신) | **TC-09** | `Code_Utils.js`, `tests/test_gas_units.js` |
-| **FR-10** (고객 이미지 VLM 시각 분석 및 수작업 자료 스캔) | **TC-10** | `Code_Feedback.js`, `tests/test_gas_units.js` |
-| **FR-11** (다이나믹 N차 회차 탐지 및 99차 무제한 루프) | **TC-11** | `Code_Utils.js`, `tests/test_gas_units.js` |
-| **FR-12** (모달 팝업 배제 및 정돈된 사이드바 상태 안내) | **TC-12** | `Code_Sidebar.js`, `Code_Menu.js`, `tests/test_gas_units.js` |
-| **FR-13** (개발자 사전 검증용 로컬 모듈러 테스트 수이트) | **TC-13** | `test_pipeline.py`, `build_bundle.py`, `tests/` |
-| **FR-14** (9대 프롬프트 Google Docs 외부화 및 스마트 캐싱) | **TC-14** | `Code_Prompts.js`, `tests/test_gas_units.js` |
-| **FR-15** (실사용 액션 중심 메뉴 및 선결 가드레일 체계) | **TC-15** | `Code_Menu.js`, `Code_Sidebar.js`, `tests/test_gas_units.js` |
-| **FR-16** (캠페인 작업 공간, 페르소나, Forms 올인원 세팅) | **TC-16** | `Code_Workspace.js`, `tests/test_gas_units.js` |
-| **FR-17** (GitHub Raw 기반 9대 프롬프트 실시간 인출) | **TC-17** | `Code_Prompts.js`, `tests/test_gas_units.js` |
-| **FR-18** (경량 자동 갱신 부트스트랩 로더 및 90KB 청크 캐싱) | **TC-18** | `bootstrap.js`, `build_bundle.py` |
-| **FR-19** (폴더 우선 시작 UX 및 고유 폴더 ID 영구 바인딩) | **TC-19** | `Code_Workspace.js`, `tests/test_gas_units.js` |
-| **FR-20** (영문 원형 보존 및 한글 슬러그 자동 변환) | **TC-20** | `Code_Utils.js`, `tests/test_gas_units.js` |
-| **FR-21** (스마트 자산 무손실 보존 및 결측 핀포인트 복구) | **TC-21** | `Code_Workspace.js`, `tests/test_gas_units.js` |
-| **FR-22** (사이드바 3단 섹션 레이아웃) | **TC-22** | `Code_Sidebar.js`, `tests/test_gas_units.js` |
-| **FR-23** (사이드바 온보딩 가이드 배너 및 인라인 입력 엔진) | **TC-23** | `Code_Sidebar.js`, `tests/test_gas_units.js` |
-| **FR-24** (실시간 경과 타이머, 회전 스피너 및 스마트 표시줄) | **TC-24** | `Code_Sidebar.js`, `tests/test_gas_units.js` |
-| **FR-25** (AI 코파일럿 대화창 및 실시간 드라이브 스캔 엔진) | **TC-25** | `Code_Sidebar.js`, `tests/test_gas_units.js` |
-| **FR-26** (자연어 SPEC 기반 미디어 스펙 지능형 컴파일) | **TC-26** | `Code_Content.js`, `tests/test_scenario.py`, `tests/test_gas_units.js` |
-| **FR-27** (사내 거버넌스 4대 필수 라벨링 적용) | **TC-27** | `README.md`, `docs/SDD.md` |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **NFR-01** (브라우저 실행 성능 및 타임아웃 방어) | **TC-NFR-01** | `Code_Gemini.js`, `tests/test_edge_cases.py` |
-| **NFR-02** (보안 및 자격 증명 안전성) | **TC-NFR-02** | `Code_Config.js`, `bundle_apps_script.js` |
-| **NFR-03** (한글 맞춤법 복합어 띄어쓰기 및 문서 표준 준수) | **TC-NFR-03** | `prompts/*.md`, `docs/*.md` |
-| **NFR-04** (자원 격리 및 원클릭 무잔재 정리) | **TC-NFR-04** | `Code_Workspace.js`, `README.md` |
-| **NFR-05** (비디오 처리 제약 방어 및 엔터프라이즈 확장 경로) | **TC-NFR-05** | `Code_Feedback.js`, `tests/test_edge_cases.py` |
-| **NFR-06** (AI 코파일럿 대화 톤앤매너 일관성) | **TC-NFR-06** | `Code_Sidebar.js`, `tests/test_gas_units.js` |
-| **NFR-07** (리포트 절대 경로 저장 보장) | **TC-NFR-07** | `build_bundle.py`, `test_pipeline.py` |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
 ### TC-01: Zero-GCP 런타임 및 Google AI Studio API Key 인증 검증
@@ -339,3 +291,51 @@ python3 test_pipeline.py --live --api-key "<YOUR_GEMINI_API_KEY>"
   - `TC-01`~`TC-27`, `TC-NFR-01`~`TC-NFR-07` 전 항목 100% 통과 및 종료 코드 0 반환.
   - 소스 코드, 번들 및 문서 내 실제 API Key 및 PII 잔존 0건.
   - API Key 가용 시 `TC-01`, `TC-04` 라이브 엔드포인트 응답 정상 확인.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `Code_Gemini.js`, `tests/test_gas_units.js`, `tests/test_live_api.py` |
+| `FR-02` | `TC-02` | `Code_Workspace.js`, `tests/test_gas_units.js` |
+| `FR-03` | `TC-03` | `Code_Content.js`, `tests/test_scenario.py` |
+| `FR-04` | `TC-04` | `Code_Content.js`, `tests/test_scenario.py`, `tests/test_live_api.py` |
+| `FR-05` | `TC-05` | `Code_Feedback.js`, `tests/test_scenario.py` |
+| `FR-06` | `TC-06` | `Code_Workspace.js`, `tests/test_gas_units.js` |
+| `FR-07` | `TC-07` | `Code_Feedback.js`, `tests/test_edge_cases.py` |
+| `FR-08` | `TC-08` | `Code_Content.js`, `tests/test_scenario.py` |
+| `FR-09` | `TC-09` | `Code_Utils.js`, `tests/test_gas_units.js` |
+| `FR-10` | `TC-10` | `Code_Feedback.js`, `tests/test_gas_units.js` |
+| `FR-11` | `TC-11` | `Code_Utils.js`, `tests/test_gas_units.js` |
+| `FR-12` | `TC-12` | `Code_Sidebar.js`, `Code_Menu.js`, `tests/test_gas_units.js` |
+| `FR-13` | `TC-13` | `test_pipeline.py`, `build_bundle.py`, `tests/` |
+| `FR-14` | `TC-14` | `Code_Prompts.js`, `tests/test_gas_units.js` |
+| `FR-15` | `TC-15` | `Code_Menu.js`, `Code_Sidebar.js`, `tests/test_gas_units.js` |
+| `FR-16` | `TC-16` | `Code_Workspace.js`, `tests/test_gas_units.js` |
+| `FR-17` | `TC-17` | `Code_Prompts.js`, `tests/test_gas_units.js` |
+| `FR-18` | `TC-18` | `bootstrap.js`, `build_bundle.py` |
+| `FR-19` | `TC-19` | `Code_Workspace.js`, `tests/test_gas_units.js` |
+| `FR-20` | `TC-20` | `Code_Utils.js`, `tests/test_gas_units.js` |
+| `FR-21` | `TC-21` | `Code_Workspace.js`, `tests/test_gas_units.js` |
+| `FR-22` | `TC-22` | `Code_Sidebar.js`, `tests/test_gas_units.js` |
+| `FR-23` | `TC-23` | `Code_Sidebar.js`, `tests/test_gas_units.js` |
+| `FR-24` | `TC-24` | `Code_Sidebar.js`, `tests/test_gas_units.js` |
+| `FR-25` | `TC-25` | `Code_Sidebar.js`, `tests/test_gas_units.js` |
+| `FR-26` | `TC-26` | `Code_Content.js`, `tests/test_scenario.py`, `tests/test_gas_units.js` |
+| `FR-27` | `TC-27` | `README.md`, `docs/SDD.md` |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| **NFR-01** (브라우저 실행 성능 및 타임아웃 방어) | **TC-NFR-01** | `Code_Gemini.js`, `tests/test_edge_cases.py` |
+| **NFR-02** (보안 및 자격 증명 안전성) | **TC-NFR-02** | `Code_Config.js`, `bundle_apps_script.js` |
+| **NFR-03** (한글 맞춤법 복합어 띄어쓰기 및 문서 표준 준수) | **TC-NFR-03** | `prompts/*.md`, `docs/*.md` |
+| **NFR-04** (자원 격리 및 원클릭 무잔재 정리) | **TC-NFR-04** | `Code_Workspace.js`, `README.md` |
+| **NFR-05** (비디오 처리 제약 방어 및 엔터프라이즈 확장 경로) | **TC-NFR-05** | `Code_Feedback.js`, `tests/test_edge_cases.py` |
+| **NFR-06** (AI 코파일럿 대화 톤앤매너 일관성) | **TC-NFR-06** | `Code_Sidebar.js`, `tests/test_gas_units.js` |
+| **NFR-07** (리포트 절대 경로 저장 보장) | **TC-NFR-07** | `build_bundle.py`, `test_pipeline.py` |

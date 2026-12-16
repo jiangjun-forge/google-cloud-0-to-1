@@ -28,31 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :---: | :--- |
-| **FR-01** (계층형 설정 및 양측 프로젝트/엔진 파싱) | **TC-01** | `--help` 및 `--ge-project`/`--agent-project`/`--engine-id` 파싱 확인 |
-| **FR-02** (조직 부모 계보 및 DRS 정책 감사) | **TC-02** | Cross-Org 계보 및 `allowedPolicyMemberDomains` 판정 확인 |
-| **FR-03** (IAM 바인딩, Agent Engine 식별자, VPC-SC 진단) | **TC-03** | `roles/aiplatform.user`, 식별자 및 VPC-SC 경계 판정 확인 |
-| **FR-04** (`--dry-run` 시뮬레이션 스모크 모드) | **TC-04** | 외부 API 호출 없이 1초 내 종료 코드 `0` 반환 확인 |
-| **FR-05** (`--json` 구조화 표준 출력) | **TC-05** | `--dry-run --json` 유효한 JSON 파싱 및 4대 상태 필드 확인 |
-| **FR-06** (복구 CLI, 콘솔 Bare URL 및 `report.md` 생성) | **TC-06** | IAM/DRS 복구 명령, 콘솔 Bare URL 및 `report.md` 저장 확인 |
-| **FR-07** (연동 리소스 처방 4대 표준 라벨 주입) | **TC-07** | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :---: | :--- |
-| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 실제 IAM/조직 정책 미변경 확인 |
-| **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | 빈 표준 입력 파이프에서 입력 대기 없이 종료 확인 |
-| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | 가명(`sample-ge-project`/`sample-agent-project`) 유지 및 PII 0건 확인 |
-| **NFR-04** (기본 리전 규약 준수) | **TC-NFR-04** | Gemini/Vertex AI `global` 및 일반 인프라 `asia-northeast3` 확인 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 계층형 환경 설정 및 교차 프로젝트, 엔진 ID 커스텀 옵션 검증
@@ -156,3 +131,28 @@ python diagnose.py --dry-run --json
   1. **TC-01**~**TC-07**, **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `--help` 및 `--ge-project`/`--agent-project`/`--engine-id` 파싱 확인 |
+| `FR-02` | `TC-02` | Cross-Org 계보 및 `allowedPolicyMemberDomains` 판정 확인 |
+| `FR-03` | `TC-03` | `roles/aiplatform.user`, 식별자 및 VPC-SC 경계 판정 확인 |
+| `FR-04` | `TC-04` | 외부 API 호출 없이 1초 내 종료 코드 `0` 반환 확인 |
+| `FR-05` | `TC-05` | `--dry-run --json` 유효한 JSON 파싱 및 4대 상태 필드 확인 |
+| `FR-06` | `TC-06` | IAM/DRS 복구 명령, 콘솔 Bare URL 및 `report.md` 저장 확인 |
+| `FR-07` | `TC-07` | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 실제 IAM/조직 정책 미변경 확인 |
+| **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | 빈 표준 입력 파이프에서 입력 대기 없이 종료 확인 |
+| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | 가명(`sample-ge-project`/`sample-agent-project`) 유지 및 PII 0건 확인 |
+| **NFR-04** (기본 리전 규약 준수) | **TC-NFR-04** | Gemini/Vertex AI `global` 및 일반 인프라 `asia-northeast3` 확인 |

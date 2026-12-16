@@ -28,30 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :---: | :--- |
-| **FR-01** (계층형 설정 및 도메인, 프로젝트 파싱) | **TC-01** | `--help` 및 `-d subsidiary.example.com` 반영 확인 |
-| **FR-02** (DNS TXT 조회 및 선점 충돌 판정) | **TC-02** | `domain_in_use` 및 `NOT VERIFIED` 판정 확인 |
-| **FR-03** (소유권 인수 및 계정 통합 콘솔 가이드) | **TC-03** | Cloud Identity Free 및 Google Admin Console 가이드 확인 |
-| **FR-04** (`--dry-run` 시뮬레이션 스모크 모드) | **TC-04** | 외부 DNS/Admin 호출 없이 1초 내 종료 코드 `0` 반환 확인 |
-| **FR-05** (`report.md` 렌더링 및 덮어쓰기) | **TC-05** | `report.md` 생성 및 충돌 판정, 인수 절차 섹션 확인 |
-| **FR-06** (연계 리소스 가이드 4대 표준 라벨 주입) | **TC-06** | 연계 리소스 가이드 내 4대 표준 라벨 플래그 포함 확인 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :---: | :--- |
-| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 외부 DNS/테넌트 미변경 확인 |
-| **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | 빈 표준 입력 파이프에서 입력 대기 없이 종료 확인 |
-| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | 가명(`example.com`, `sample-project-id`) 유지 및 PII 0건 확인 |
-| **NFR-04** (기본 리전 규약 준수) | **TC-NFR-04** | 일반 클라우드 인프라 기본 리전 `asia-northeast3` 확인 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 계층형 환경 설정 및 커스텀 도메인 지정 옵션 검증
@@ -146,3 +122,27 @@ python diagnose.py --config && python diagnose.py
   1. **TC-01**~**TC-06**, **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 도메인, 프로젝트 ID, PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `--help` 및 `-d subsidiary.example.com` 반영 확인 |
+| `FR-02` | `TC-02` | `domain_in_use` 및 `NOT VERIFIED` 판정 확인 |
+| `FR-03` | `TC-03` | Cloud Identity Free 및 Google Admin Console 가이드 확인 |
+| `FR-04` | `TC-04` | 외부 DNS/Admin 호출 없이 1초 내 종료 코드 `0` 반환 확인 |
+| `FR-05` | `TC-05` | `report.md` 생성 및 충돌 판정, 인수 절차 섹션 확인 |
+| `FR-06` | `TC-06` | 연계 리소스 가이드 내 4대 표준 라벨 플래그 포함 확인 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 외부 DNS/테넌트 미변경 확인 |
+| **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | 빈 표준 입력 파이프에서 입력 대기 없이 종료 확인 |
+| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | 가명(`example.com`, `sample-project-id`) 유지 및 PII 0건 확인 |
+| **NFR-04** (기본 리전 규약 준수) | **TC-NFR-04** | 일반 클라우드 인프라 기본 리전 `asia-northeast3` 확인 |

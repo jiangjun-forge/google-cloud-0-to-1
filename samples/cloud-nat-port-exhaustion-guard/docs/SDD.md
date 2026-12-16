@@ -130,32 +130,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 Cloud NAT 대상 확정) | **FR-01** (계층형 환경 설정 탐색 및 Cloud Router/NAT 자동 확정) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-02** (Cloud NAT DPA 및 패킷 드롭 교차 진단) | **FR-02** (DPA 설정 및 Cloud Monitoring 포트/드롭 텔레메트리 진단) | `diagnose.py` (`check_nat_telemetry`, `audit_port_exhaustion`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (`--dry-run` 외부 무호출 스모크 테스트 모드) | `diagnose.py` (`get_mock_telemetry`) |
-| **BR-04** (DPA 최소 포트 상향 및 커널 복구 처방) | **FR-04** (`minPortsPerVm` 상향 CLI 및 `tcp_syn_retries` 처방 생성) | `diagnose.py` (`build_nat_remediation`) |
-| **BR-05** (마크다운 진단 리포트 및 콘솔 경로 생성) | **FR-05** (`report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-06** (4대 표준 리소스 라벨링 준수) | **FR-06** (네트워크 리소스 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 Cloud NAT 대상 확정) | **NFR-02**, **NFR-04** |
-| **BR-02** (Cloud NAT DPA 및 패킷 드롭 교차 진단) | **NFR-01**, **NFR-04** |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-03** |
-| **BR-04** (DPA 최소 포트 상향 및 커널 복구 처방) | **NFR-01** |
-| **BR-05** (마크다운 진단 리포트 및 콘솔 경로 생성) | **NFR-03** |
-| **BR-06** (4대 표준 리소스 라벨링 준수) | **NFR-03** |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
 ### FR-01: 계층형 환경 설정 탐색 및 Cloud Router/NAT 자동 확정
@@ -195,3 +169,31 @@ sequenceDiagram
 | `LOOKBACK_DAYS` | 모니터링 시계열 조회 기간(일) | 기본값 `7` 적용 |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`get_default_project`, `parse_args`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`check_nat_telemetry`, `audit_port_exhaustion`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`get_mock_telemetry`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`build_nat_remediation`) |
+| `BR-05` | `FR-05` | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| `BR-06` | `FR-06` | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-01` | `NFR-04` |
+| `BR-02` | `NFR-01` |
+| `BR-02` | `NFR-04` |
+| `BR-03` | `NFR-03` |
+| `BR-04` | `NFR-01` |
+| `BR-05` | `NFR-03` |
+| `BR-06` | `NFR-03` |

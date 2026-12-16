@@ -28,35 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **FR-01** (테이블 메타데이터 설명 전수 검사) | **TC-01** | 대상 데이터셋 테이블별 Table Description 존재 여부 및 30% 가중치 감사 검증 |
-| **FR-02** (컬럼 설명 커버리지 및 축약어 감사) | **TC-02** | 컬럼 설명 커버리지(%) 산출 및 축약어 컬럼 결함 식별 검증 |
-| **FR-03** (Knowledge Catalog 데이터 프로파일 통계 연동) | **TC-03** | Data Profile 스캔 유무 및 통계 가중치(20%) 반영 검증 |
-| **FR-04** (Knowledge Catalog 비즈니스 용어집 수식 감사) | **TC-04** | 비즈니스 용어집 계산 공식(`Formula`) 바인딩 여부 및 가중치(20%) 검증 |
-| **FR-05** (4대 지표 기반 100점 준비도 점수 및 등급 산출) | **TC-05** | 100점 만점 합산 점수, `PASS`/`WARN`/`FAIL` 등급 및 `report.md` 생성 검증 |
-| **FR-06** (Gemini 기반 표준 설명 생성 및 휴리스틱 폴백) | **TC-06** | `--enrich` 실행 시 누락 테이블/컬럼 표준 설명 보강 계획 생성 검증 |
-| **FR-07** (Knowledge Catalog 용어집 YAML 매니페스트 생성) | **TC-07** | `--enrich` 실행 시 `dataplex_glossary_terms.yaml` 파일 자동 생성 검증 |
-| **FR-08** (`--apply` BigQuery 스키마 메타데이터 원자적 패치) | **TC-08** | `--dry-run --enrich --apply` 원자적 스키마 패치 시뮬레이션 경로 검증 |
-| **FR-09** (`--dry-run` 결정론적 샘플 기반 스모크 실행) | **TC-09** | `cymbal_gold` 4개 모의 테이블 기준 외부 API 호출 없는 완주 검증 |
-| **FR-10** (메타데이터 패치 및 가이드 내 4대 표준 라벨 주입) | **TC-10** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 누락 없음 검증 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **NFR-01** (비파괴 읽기 전용 경계 Zero Risk) | **TC-NFR-01** | `--apply` 미지정 시 읽기 전용 유지 및 데이터 레코드 미변경 검증 |
-| **NFR-02** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-02** | 인증 미구성 환경에서 `--dry-run --enrich` 1초 이내 종료 코드 `0` 검증 |
-| **NFR-03** (대규모 데이터셋 스캔 확장성) | **TC-NFR-03** | `--help` 8개 옵션 출력 및 `-d` 데이터셋 지정 스캔 파이프라인 검증 |
-| **NFR-04** (기본 모델 및 리전 배치 표준 준수) | **TC-NFR-04** | `-l asia-northeast3 -m gemini-4-hydrogen` 기본 리전 및 모델 ID 반영 검증 |
-| **NFR-05** (실환경 프로젝트 ID 및 PII 비식별화) | **TC-NFR-05** | `sample-project-id` 및 `cymbal_gold` 가명 유지, 실명 PII 0건 검증 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 테이블 메타데이터 설명 전수 검사 검증
@@ -188,3 +159,32 @@ python diagnose.py -d sales_gold --enrich --apply
   1. **TC-01**~**TC-10** 및 **TC-NFR-01**~**TC-NFR-05** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 및 `dataplex_glossary_terms.yaml`에 실환경 프로젝트 ID 및 PII 0건 확인.
   3. `--apply` 미지정 시 비파괴 읽기 전용 경계 유지.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | 대상 데이터셋 테이블별 Table Description 존재 여부 및 30% 가중치 감사 검증 |
+| `FR-02` | `TC-02` | 컬럼 설명 커버리지(%) 산출 및 축약어 컬럼 결함 식별 검증 |
+| `FR-03` | `TC-03` | Data Profile 스캔 유무 및 통계 가중치(20%) 반영 검증 |
+| `FR-04` | `TC-04` | 비즈니스 용어집 계산 공식(`Formula`) 바인딩 여부 및 가중치(20%) 검증 |
+| `FR-05` | `TC-05` | 100점 만점 합산 점수, `PASS`/`WARN`/`FAIL` 등급 및 `report.md` 생성 검증 |
+| `FR-06` | `TC-06` | `--enrich` 실행 시 누락 테이블/컬럼 표준 설명 보강 계획 생성 검증 |
+| `FR-07` | `TC-07` | `--enrich` 실행 시 `dataplex_glossary_terms.yaml` 파일 자동 생성 검증 |
+| `FR-08` | `TC-08` | `--dry-run --enrich --apply` 원자적 스키마 패치 시뮬레이션 경로 검증 |
+| `FR-09` | `TC-09` | `cymbal_gold` 4개 모의 테이블 기준 외부 API 호출 없는 완주 검증 |
+| `FR-10` | `TC-10` | 출력 및 `report.md` 내 4대 표준 라벨 플래그 누락 없음 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| **NFR-01** (비파괴 읽기 전용 경계 Zero Risk) | **TC-NFR-01** | `--apply` 미지정 시 읽기 전용 유지 및 데이터 레코드 미변경 검증 |
+| **NFR-02** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-02** | 인증 미구성 환경에서 `--dry-run --enrich` 1초 이내 종료 코드 `0` 검증 |
+| **NFR-03** (대규모 데이터셋 스캔 확장성) | **TC-NFR-03** | `--help` 8개 옵션 출력 및 `-d` 데이터셋 지정 스캔 파이프라인 검증 |
+| **NFR-04** (기본 모델 및 리전 배치 표준 준수) | **TC-NFR-04** | `-l asia-northeast3 -m gemini-4-hydrogen` 기본 리전 및 모델 ID 반영 검증 |
+| **NFR-05** (실환경 프로젝트 ID 및 PII 비식별화) | **TC-NFR-05** | `sample-project-id` 및 `cymbal_gold` 가명 유지, 실명 PII 0건 검증 |

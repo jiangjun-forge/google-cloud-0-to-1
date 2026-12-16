@@ -133,34 +133,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 GPU/임계치 파라미터 확정) | `diagnose.py` (`parse_args`, `get_default_project`) |
-| **BR-02** (APAC 병렬 TCP RTT 계측 및 SLA 판정) | **FR-02** (APAC 4대 리전 및 비교군 병렬 TCP RTT 계측) | `diagnose.py` (`measure_latency`) |
-| **BR-03** (목표 GPU 교차 필터링 및 순위화) | **FR-03** (GPU 가용성 카탈로그 필터링 및 최적 대체 리전 순위화) | `diagnose.py` (`REGIONS_DATA`, `rank_regions`) |
-| **BR-04** (가상 실행 기반 무중단 사전 검증) | **FR-04** (`--dry-run` 외부 프로브 무호출 스모크 테스트 모드) | `diagnose.py` (`get_mock_scenario`) |
-| **BR-05** (대체 리전 배포 가이드 및 `report.md`) | **FR-05** (대체 리전 배포 CLI, Teardown 안내 및 `report.md` 생성) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 JSON 표준 출력) | `diagnose.py` (`emit_json_output`) |
-| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (대체 리전 배포 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **NFR-02**, **NFR-04** |
-| **BR-02** (APAC 병렬 TCP RTT 계측 및 SLA 판정) | **NFR-01**, **NFR-04** |
-| **BR-03** (목표 GPU 교차 필터링 및 순위화) | **NFR-01** |
-| **BR-04** (가상 실행 기반 무중단 사전 검증) | **NFR-03** |
-| **BR-05** (대체 리전 배포 가이드 및 `report.md`) | **NFR-03** |
-| **BR-06** (자동화 파이프라인용 JSON 출력) | **NFR-02** |
-| **BR-07** (4대 표준 리소스 라벨링 준수) | **NFR-03** |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
 ### FR-01: 계층형 환경 설정 탐색 및 GPU/임계치 파라미터 확정
@@ -202,3 +174,33 @@ sequenceDiagram
 | `TARGET_GPU_TYPE` | 필터링할 GPU 모델명 (`H100`, `A100`, `L4`, `G4`) | `--gpu-type` > `.env` > 기본값 전체(`None`) |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`parse_args`, `get_default_project`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`measure_latency`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`REGIONS_DATA`, `rank_regions`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`get_mock_scenario`) |
+| `BR-05` | `FR-05` | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| `BR-06` | `FR-06` | `diagnose.py` (`emit_json_output`) |
+| `BR-07` | `FR-07` | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-01` | `NFR-04` |
+| `BR-02` | `NFR-01` |
+| `BR-02` | `NFR-04` |
+| `BR-03` | `NFR-01` |
+| `BR-04` | `NFR-03` |
+| `BR-05` | `NFR-03` |
+| `BR-06` | `NFR-02` |
+| `BR-07` | `NFR-03` |

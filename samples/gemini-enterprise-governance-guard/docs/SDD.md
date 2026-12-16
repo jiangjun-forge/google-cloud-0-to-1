@@ -135,32 +135,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (계층형 설정 및 GE App, WIF Pool 탐지) | **FR-01** (계층형 설정 및 GE App, WIF Pool 파싱) | `diagnose.py` |
-| **BR-02** (마켓플레이스, 스킬, WIF SSO 3대 진단) | **FR-02** (3대 거버넌스 상태 정밀 감사) | `diagnose.py` |
-| **BR-03** (가상 실행 기반 무과금 사전 검증) | **FR-03** (`--dry-run` 시뮬레이션 스모크 모드) | `diagnose.py` |
-| **BR-04** (자동화 파이프라인용 JSON 출력) | **FR-04** (`--json` 구조화 표준 출력) | `diagnose.py` |
-| **BR-05** (복구 명령어, 콘솔 가이드 및 `report.md`) | **FR-05** (`update-oidc` 처방, 콘솔 URL 및 `report.md`) | `diagnose.py`, `report.md` |
-| **BR-06** (Workforce Identity 풀 4대 라벨링 준수) | **FR-06** (WIF 풀 및 거버넌스 4대 표준 라벨 주입) | `diagnose.py` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (계층형 설정 및 GE App, WIF Pool 탐지) | **NFR-02** (비대화형 환경 호환성) |
-| **BR-02** (마켓플레이스, 스킬, WIF SSO 3대 진단) | **NFR-01** (최소 IAM 권한 준수) |
-| **BR-03** (가상 실행 기반 무과금 사전 검증) | **NFR-03** (민감 정보 비식별화) |
-| **BR-04** (자동화 파이프라인용 JSON 출력) | **NFR-02** (비대화형 환경 호환성) |
-| **BR-05** (복구 명령어, 콘솔 가이드 및 `report.md`) | **NFR-03** (민감 정보 비식별화) |
-| **BR-06** (Workforce Identity 풀 4대 라벨링 준수) | **NFR-04** (기본 제어 평면 리전 규약) |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
 ### FR-01: 계층형 환경 설정 및 GE App, Workforce Pool 파싱
@@ -198,3 +172,29 @@ sequenceDiagram
 | `WORKFORCE_POOL_ID` | Microsoft Entra ID 연동 Workforce Identity 풀 ID | 미지정 시 조직 내 Workforce Pools 실시간 조회 |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` |
+| `BR-02` | `FR-02` | `diagnose.py` |
+| `BR-03` | `FR-03` | `diagnose.py` |
+| `BR-04` | `FR-04` | `diagnose.py` |
+| `BR-05` | `FR-05` | `diagnose.py`, `report.md` |
+| `BR-06` | `FR-06` | `diagnose.py` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-02` | `NFR-01` |
+| `BR-03` | `NFR-03` |
+| `BR-04` | `NFR-02` |
+| `BR-05` | `NFR-03` |
+| `BR-06` | `NFR-04` |

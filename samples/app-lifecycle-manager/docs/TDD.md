@@ -28,38 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **FR-01** (코사인 유사도 기반 사전 빌드 중복 차단 게이트) | **TC-01** | `--check-duplicate` 자연어 질의 기반 코사인 유사도 매칭 및 재사용/복원 판정 검증 |
-| **FR-02** (Knowledge Catalog 커스텀 엔트리 및 Aspect 등록) | **TC-02** | `one-time-ai-app` 엔트리 및 `app-lifecycle-governance` Aspect 페이로드 합성 검증 |
-| **FR-03** (Hit-Count 및 TTL 기반 4대 코호트 분류 엔진) | **TC-03** | 냉동 4건, 승격 1건, 기 냉동 1건, 활성 유지 1건 4대 코호트 분류 검증 |
-| **FR-04** (BigQuery Property Graph DDL 및 GQL 쿼리 생성) | **TC-04** | `CREATE OR REPLACE PROPERTY GRAPH` DDL 및 멀티홉 `GQL` 쿼리 생성 검증 |
-| **FR-05** (업스트림 트리거 차단 및 트래픽 0% 전환 명령 합성) | **TC-05** | 업스트림 호출자 5건 차단 및 `--to-zero` 트래픽 드레이닝 명령 생성 검증 |
-| **FR-06** (만료 앱 NHI 서비스 계정 IAM 권한 회수 명령 합성) | **TC-06** | 만료 앱 다운스트림 비인간 서비스 계정(NHI) IAM 바인딩 회수 명령 검증 |
-| **FR-07** (시크릿 살균 및 Coldline 타임캡슐 매니페스트 생성) | **TC-07** | 평문 시크릿 살균(`<REDACTED_SECRET_MANAGER_REF>`) 및 Coldline 캡슐 매니페스트 검증 |
-| **FR-08** (60초 원상 복구 부활 스크립트 `rehydrate.sh` 생성) | **TC-08** | 원클릭 재배포 및 최소 권한 복원 `rehydrate.sh` 스크립트 생성 검증 |
-| **FR-09** (`CRYO_ARCHIVED` 대상 Search-to-Restore 검색) | **TC-09** | `--restore-query` 자연어 검색 순위 및 부활 실행 명령어 반환 검증 |
-| **FR-10** (Cloud Build 승격 패키지 및 5대 보안 하드닝 명세) | **TC-10** | 상위 4% 앱 Cloud Build 파이프라인, 5대 보안 체크리스트 및 `GRADUATED` 전이 검증 |
-| **FR-11** (순 절감액 산출 및 `report.md` 영수증 자동 생성) | **TC-11** | Coldline 보관료 차감 순 절감액 및 `report.md` 자동 생성(덮어쓰기) 검증 |
-| **FR-12** (모든 생성 리소스 및 가이드 내 4대 표준 라벨 주입) | **TC-12** | 4대 표준 라벨 플래그 누락 없음 검증 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **NFR-01** (무과금 결정론적 가상 실행 `--dry-run`) | **TC-NFR-01** | GCP 인증 없이 5초 이내 종료 코드 `0` 및 `--help` 옵션 출력 검증 |
-| **NFR-02** (시크릿 제로 유출 Zero Secret Leakage) | **TC-NFR-02** | 출력 및 `report.md` 내 평문 API 키, 비밀번호, 베어러 토큰 0건 검증 |
-| **NFR-03** (블라스트 반경 안전 게이트 Blast-Radius Gate) | **TC-NFR-03** | 미차단 활성 호출자(`safe_to_dispose=False`) 감지 시 아카이빙 `ValueError` 거부 검증 |
-| **NFR-04** (일반 GCP 인프라 서울 리전 기본 배치) | **TC-NFR-04** | 일반 클라우드 리소스 가이드의 `asia-northeast3` 기본 리전 적용 검증 |
-| **NFR-05** (Gemini 글로벌 리전 및 실행 모델 ID 준수) | **TC-NFR-05** | `global` 추론 리전 및 `gemini-4-hydrogen`/`gemini-embedding-001` ID 반영 검증 |
-| **NFR-06** (실환경 프로젝트 ID 및 PII 비식별화) | **TC-NFR-06** | `sample-project-id` 가명 일관 적용 및 실환경 프로젝트 ID, PII 0건 검증 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 사전 빌드 시맨틱 중복 차단 게이트 검증
@@ -204,3 +172,35 @@ python diagnose.py -p my-prod-project --region asia-northeast3
   1. **TC-01**~**TC-12** 및 **TC-NFR-01**~**TC-NFR-06** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 평문 시크릿, PII, 실환경 프로젝트 ID 0건 확인.
   3. 4대 표준 라벨(`managed-by=google-cloud-0-to-1,scenario=app-lifecycle-manager,env=sample,created-by=customer-engineer`) 누락 없음.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `--check-duplicate` 자연어 질의 기반 코사인 유사도 매칭 및 재사용/복원 판정 검증 |
+| `FR-02` | `TC-02` | `one-time-ai-app` 엔트리 및 `app-lifecycle-governance` Aspect 페이로드 합성 검증 |
+| `FR-03` | `TC-03` | 냉동 4건, 승격 1건, 기 냉동 1건, 활성 유지 1건 4대 코호트 분류 검증 |
+| `FR-04` | `TC-04` | `CREATE OR REPLACE PROPERTY GRAPH` DDL 및 멀티홉 `GQL` 쿼리 생성 검증 |
+| `FR-05` | `TC-05` | 업스트림 호출자 5건 차단 및 `--to-zero` 트래픽 드레이닝 명령 생성 검증 |
+| `FR-06` | `TC-06` | 만료 앱 다운스트림 비인간 서비스 계정(NHI) IAM 바인딩 회수 명령 검증 |
+| `FR-07` | `TC-07` | 평문 시크릿 살균(`<REDACTED_SECRET_MANAGER_REF>`) 및 Coldline 캡슐 매니페스트 검증 |
+| `FR-08` | `TC-08` | 원클릭 재배포 및 최소 권한 복원 `rehydrate.sh` 스크립트 생성 검증 |
+| `FR-09` | `TC-09` | `--restore-query` 자연어 검색 순위 및 부활 실행 명령어 반환 검증 |
+| `FR-10` | `TC-10` | 상위 4% 앱 Cloud Build 파이프라인, 5대 보안 체크리스트 및 `GRADUATED` 전이 검증 |
+| `FR-11` | `TC-11` | Coldline 보관료 차감 순 절감액 및 `report.md` 자동 생성(덮어쓰기) 검증 |
+| `FR-12` | `TC-12` | 4대 표준 라벨 플래그 누락 없음 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| **NFR-01** (무과금 결정론적 가상 실행 `--dry-run`) | **TC-NFR-01** | GCP 인증 없이 5초 이내 종료 코드 `0` 및 `--help` 옵션 출력 검증 |
+| **NFR-02** (시크릿 제로 유출 Zero Secret Leakage) | **TC-NFR-02** | 출력 및 `report.md` 내 평문 API 키, 비밀번호, 베어러 토큰 0건 검증 |
+| **NFR-03** (블라스트 반경 안전 게이트 Blast-Radius Gate) | **TC-NFR-03** | 미차단 활성 호출자(`safe_to_dispose=False`) 감지 시 아카이빙 `ValueError` 거부 검증 |
+| **NFR-04** (일반 GCP 인프라 서울 리전 기본 배치) | **TC-NFR-04** | 일반 클라우드 리소스 가이드의 `asia-northeast3` 기본 리전 적용 검증 |
+| **NFR-05** (Gemini 글로벌 리전 및 실행 모델 ID 준수) | **TC-NFR-05** | `global` 추론 리전 및 `gemini-4-hydrogen`/`gemini-embedding-001` ID 반영 검증 |
+| **NFR-06** (실환경 프로젝트 ID 및 PII 비식별화) | **TC-NFR-06** | `sample-project-id` 가명 일관 적용 및 실환경 프로젝트 ID, PII 0건 검증 |

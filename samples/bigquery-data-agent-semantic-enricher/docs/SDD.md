@@ -137,40 +137,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (테이블 설명 감사) | **FR-01** (테이블 메타데이터 설명 전수 검사) | `diagnose.py` (`inspect_table_descriptions`) |
-| **BR-02** (컬럼 설명 감사) | **FR-02** (컬럼 설명 커버리지 및 축약어 감사) | `diagnose.py` (`inspect_column_descriptions`) |
-| **BR-03** (프로파일링 검증) | **FR-03** (Knowledge Catalog 데이터 프로파일 통계 연동) | `diagnose.py` (`inspect_dataplex_profiles`) |
-| **BR-04** (용어집 공식 감사) | **FR-04** (Knowledge Catalog 비즈니스 용어집 수식 감사) | `diagnose.py` (`inspect_catalog_glossary`) |
-| **BR-05** (준비도 점수화) | **FR-05** (4대 지표 기반 100점 준비도 점수 및 등급 산출) | `diagnose.py` (`calculate_readiness_score`) |
-| **BR-06** (지능형 보강 계획) | **FR-06** (Gemini 기반 표준 설명 생성 및 휴리스틱 폴백) | `diagnose.py` (`enrich_metadata_with_gemini`) |
-| **BR-07** (용어집 템플릿화) | **FR-07** (Knowledge Catalog 용어집 YAML 매니페스트 생성) | `diagnose.py` (`generate_glossary_yaml`) |
-| **BR-08** (스키마 패치 반영) | **FR-08** (`--apply` BigQuery 스키마 메타데이터 원자적 패치) | `diagnose.py` (`apply_schema_updates`) |
-| **BR-09** (가상 모의 실행) | **FR-09** (`--dry-run` 결정론적 샘플 기반 스모크 실행) | `diagnose.py` (`run_mock_diagnosis`) |
-| **BR-10** (자원 거버넌스 라벨링) | **FR-10** (메타데이터 패치 및 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (테이블 설명 감사) | **NFR-01**, **NFR-03** |
-| **BR-02** (컬럼 설명 감사) | **NFR-01**, **NFR-03** |
-| **BR-03** (프로파일링 검증) | **NFR-01**, **NFR-04** |
-| **BR-04** (용어집 공식 감사) | **NFR-01**, **NFR-04** |
-| **BR-05** (준비도 점수화) | **NFR-03** |
-| **BR-06** (지능형 보강 계획) | **NFR-04** |
-| **BR-07** (용어집 템플릿화) | **NFR-04** |
-| **BR-08** (스키마 패치 반영) | **NFR-01** |
-| **BR-09** (가상 모의 실행) | **NFR-02**, **NFR-05** |
-| **BR-10** (자원 거버넌스 라벨링) | **NFR-05** |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
 ### FR-01: 테이블 메타데이터 설명 전수 검사
@@ -226,3 +192,42 @@ sequenceDiagram
 | `AUTO_APPLY` | 스키마 패치 자동 반영 여부 | 기본값 `false` (비파괴 읽기 전용 유지) |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`inspect_table_descriptions`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`inspect_column_descriptions`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`inspect_dataplex_profiles`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`inspect_catalog_glossary`) |
+| `BR-05` | `FR-05` | `diagnose.py` (`calculate_readiness_score`) |
+| `BR-06` | `FR-06` | `diagnose.py` (`enrich_metadata_with_gemini`) |
+| `BR-07` | `FR-07` | `diagnose.py` (`generate_glossary_yaml`) |
+| `BR-08` | `FR-08` | `diagnose.py` (`apply_schema_updates`) |
+| `BR-09` | `FR-09` | `diagnose.py` (`run_mock_diagnosis`) |
+| `BR-10` | `FR-10` | `diagnose.py`, `README.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-01` |
+| `BR-01` | `NFR-03` |
+| `BR-02` | `NFR-01` |
+| `BR-02` | `NFR-03` |
+| `BR-03` | `NFR-01` |
+| `BR-03` | `NFR-04` |
+| `BR-04` | `NFR-01` |
+| `BR-04` | `NFR-04` |
+| `BR-05` | `NFR-03` |
+| `BR-06` | `NFR-04` |
+| `BR-07` | `NFR-04` |
+| `BR-08` | `NFR-01` |
+| `BR-09` | `NFR-02` |
+| `BR-09` | `NFR-05` |
+| `BR-10` | `NFR-05` |

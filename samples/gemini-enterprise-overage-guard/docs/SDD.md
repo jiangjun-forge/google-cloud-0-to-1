@@ -138,34 +138,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (GE Overage 및 일일 쿼터 분석) | **FR-01** (GE Overage 토글, 일일 쿼터 및 Spend Cap 분석) | `diagnose.py` |
-| **BR-02** (Google AI Studio API 키 발급 차단) | **FR-02** (`restrictServiceUsage` API 키 제한 점검) | `diagnose.py` |
-| **BR-03** (Generative Language API 비활성화) | **FR-03** (`generativelanguage.googleapis.com` 활성 점검) | `diagnose.py` |
-| **BR-04** (계열사 Billing RBAC 권한 통제) | **FR-04** (결제 계정 IAM 과다 권한 검증) | `diagnose.py` |
-| **BR-05** (4단계 복구 명령어 및 `report.md` 생성) | **FR-05** (복구 CLI 합성 및 `report.md` 저장) | `diagnose.py`, `report.md` |
-| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 표준 출력) | `diagnose.py` |
-| **BR-07** (예산 알림 및 정책 4대 표준 라벨링) | **FR-07** (예산 알림 및 리소스 4대 표준 라벨 주입) | `diagnose.py`, `report.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (GE Overage 및 일일 쿼터 분석) | **NFR-02** (크로스 플랫폼 단일 실행) |
-| **BR-02** (Google AI Studio API 키 발급 차단) | **NFR-01** (최소 IAM 권한 준수) |
-| **BR-03** (Generative Language API 비활성화) | **NFR-01** (최소 IAM 권한 준수) |
-| **BR-04** (계열사 Billing RBAC 권한 통제) | **NFR-03** (가상 실행 및 비식별화) |
-| **BR-05** (4단계 복구 명령어 및 `report.md` 생성) | **NFR-04** (기본 리전 및 Bare URL 규약) |
-| **BR-06** (자동화 파이프라인용 JSON 출력) | **NFR-02** (비대화형 호환성) |
-| **BR-07** (예산 알림 및 정책 4대 표준 라벨링) | **NFR-04** (기본 리전 및 Bare URL 규약) |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~)
 
 ### FR-01: Gemini Enterprise Overage 토글, 일일 쿼터 및 Spend Cap 분석
@@ -208,3 +180,31 @@ sequenceDiagram
 | `ALERT_THRESHOLD_PERCENT` | 예산 경보 임계치 백분율 (%) | `--alert-threshold` 미지정 시 참조, 기본값 `80` |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` |
+| `BR-02` | `FR-02` | `diagnose.py` |
+| `BR-03` | `FR-03` | `diagnose.py` |
+| `BR-04` | `FR-04` | `diagnose.py` |
+| `BR-05` | `FR-05` | `diagnose.py`, `report.md` |
+| `BR-06` | `FR-06` | `diagnose.py` |
+| `BR-07` | `FR-07` | `diagnose.py`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-02` | `NFR-01` |
+| `BR-03` | `NFR-01` |
+| `BR-04` | `NFR-03` |
+| `BR-05` | `NFR-04` |
+| `BR-06` | `NFR-02` |
+| `BR-07` | `NFR-04` |

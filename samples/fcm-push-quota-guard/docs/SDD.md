@@ -112,34 +112,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 발송/할당량 파라미터 확정) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-02** (FCM 다운스트림 쿼터 및 4대 복원력 진단) | **FR-02** (분당 쿼터 소진율 및 4대 복원력 패턴 등급 평가) | `diagnose.py` (`diagnose_fcm_quota`, `audit_resilience_patterns`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (`--dry-run` 외부 무호출 스모크 테스트 모드) | `diagnose.py` (`get_mock_scenario`) |
-| **BR-04** (할당량 증설 가이드 및 복원력 코드 처방) | **FR-04** (할당량 콘솔 Bare URL 및 토큰 버킷/Full Jitter 코드 생성) | `diagnose.py` (`build_resilience_prescriptions`) |
-| **BR-05** (마크다운 진단 리포트 자동 생성) | **FR-05** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 JSON 표준 출력) | `diagnose.py` (`emit_json_output`) |
-| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (발송 백엔드 및 모니터링 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **NFR-02**, **NFR-04** |
-| **BR-02** (FCM 다운스트림 쿼터 및 4대 복원력 진단) | **NFR-01** |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-03** |
-| **BR-04** (할당량 증설 가이드 및 복원력 코드 처방) | **NFR-01** |
-| **BR-05** (마크다운 진단 리포트 자동 생성) | **NFR-03** |
-| **BR-06** (자동화 파이프라인용 JSON 출력) | **NFR-02** |
-| **BR-07** (4대 표준 리소스 라벨링 준수) | **NFR-03**, **NFR-04** |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
 ### FR-01: 계층형 환경 설정 탐색 및 발송/할당량 파라미터 확정
@@ -181,3 +153,33 @@ sequenceDiagram
 | `CURRENT_QUOTA_LIMIT_PER_MINUTE` | 현재 프로젝트의 분당 다운스트림 할당량 | `--quota-limit-per-min` > `.env` > 기본값 `600000` |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`get_default_project`, `parse_args`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`diagnose_fcm_quota`, `audit_resilience_patterns`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`get_mock_scenario`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`build_resilience_prescriptions`) |
+| `BR-05` | `FR-05` | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| `BR-06` | `FR-06` | `diagnose.py` (`emit_json_output`) |
+| `BR-07` | `FR-07` | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-01` | `NFR-04` |
+| `BR-02` | `NFR-01` |
+| `BR-03` | `NFR-03` |
+| `BR-04` | `NFR-01` |
+| `BR-05` | `NFR-03` |
+| `BR-06` | `NFR-02` |
+| `BR-07` | `NFR-03` |
+| `BR-07` | `NFR-04` |

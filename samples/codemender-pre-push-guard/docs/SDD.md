@@ -107,30 +107,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (CodeMender 환경 상태 및 인가 검증) | **FR-01** (`cm --version` 및 `cm health` 환경 인가 진단) | `diagnose.py` (`run_diagnostics`) |
-| **BR-02** (Git `pre-push` 심각도 차단 게이트 설치) | **FR-02** (`.git/hooks/pre-push` 훅 자동 설치 및 실행 권한 부여) | `diagnose.py` (`install_git_pre_push_hook`) |
-| **BR-03** (경량 스캔 명령 안전 합성) | **FR-03** (`--diff --quick` 경량 검수 명령 쉘 안전 합성) | `diagnose.py` (`build_pre_push_hook_script`) |
-| **BR-04** (마크다운 진단 리포트 자동 생성) | **FR-04** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (4대 표준 리소스 라벨링 준수) | **FR-05** (연계 CI/CD 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (CodeMender 환경 상태 및 인가 검증) | **NFR-01**, **NFR-03** |
-| **BR-02** (Git `pre-push` 심각도 차단 게이트 설치) | **NFR-02** |
-| **BR-03** (경량 스캔 명령 안전 합성) | **NFR-01** |
-| **BR-04** (마크다운 진단 리포트 자동 생성) | **NFR-03**, **NFR-04** |
-| **BR-05** (4대 표준 리소스 라벨링 준수) | **NFR-04** |
-
----
-
 ## 6. 기능 요구 사항 상세 명세 (Functional Requirements: FR-01~, 1 FR = 1 Atomic Concern)
 
 ### FR-01: `cm --version` 및 `cm health` 환경 인가 진단
@@ -171,3 +147,29 @@ sequenceDiagram
 | `CM_TARGET_PATH` | 검수 대상 경로 또는 파일 | 기본값 `.` 적용 |
 
 모든 설정 값은 `CLI 인자 > .env / 환경 변수 > gcloud config 활성 설정 > 실시간 자동 탐지 > 기본값` 순으로 해석한다.
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `diagnose.py` (`run_diagnostics`) |
+| `BR-02` | `FR-02` | `diagnose.py` (`install_git_pre_push_hook`) |
+| `BR-03` | `FR-03` | `diagnose.py` (`build_pre_push_hook_script`) |
+| `BR-04` | `FR-04` | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| `BR-05` | `FR-05` | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-01` |
+| `BR-01` | `NFR-03` |
+| `BR-02` | `NFR-02` |
+| `BR-03` | `NFR-01` |
+| `BR-04` | `NFR-03` |
+| `BR-04` | `NFR-04` |
+| `BR-05` | `NFR-04` |

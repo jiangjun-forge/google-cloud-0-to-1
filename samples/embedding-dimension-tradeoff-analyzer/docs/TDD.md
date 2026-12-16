@@ -28,31 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **FR-01** (계층형 환경 설정 탐색 및 모델/차원/표본 확정) | **TC-01** | `--help` 9개 옵션 및 커스텀 `-m`/`-d`/`-s`/`-n` 파라미터 해석 검증 |
-| **FR-02** (기준 차원 대비 Top-1/Top-3 Recall 및 MRR 평가) | **TC-02** | `3072d` 기준 차원별 Top-1/Top-3 Recall, MRR 및 레이턴시 산출 검증 |
-| **FR-03** (Float32 기준 인덱스 RAM 절감량 및 절감률 산출) | **TC-03** | 전사 1,000만 벡터(`-n 10000000`) 기준 차원별 RAM 절감량 추산 검증 |
-| **FR-04** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **TC-04** | 외부 Vertex AI API 호출 없이 1초 이내 종료 코드 `0` 완주 검증 |
-| **FR-05** (Tier 1/2/3 권고 및 `output_dimensionality` SDK 처방) | **TC-05** | 3대 티어링 권고 및 `google-genai` SDK 적용 코드 출력 검증 |
-| **FR-06** (`report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력) | **TC-06** | 스크립트 디렉터리 `report.md` 생성 및 Vector Search 콘솔 URL 포함 검증 |
-| **FR-07** (Vector Search 및 BigQuery 가이드 내 4대 표준 라벨 주입) | **TC-07** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **NFR-01** (최소 IAM 권한 및 비용 상한 표본 제한) | **TC-NFR-01** | 진단 실행 중 클라우드 인덱스 미생성 및 표본 상한 준수 검증 |
-| **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
-| **NFR-03** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-03** | `sample-project-id` 가명 유지 및 실환경 프로젝트 ID, PII 0건 검증 |
-| **NFR-04** (서울 리전 및 통합 MRL 모델 기본값 준수) | **TC-NFR-04** | 기본 모델 `gemini-embedding-001` 및 리전 `asia-northeast3` 반영 검증 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 계층형 CLI 옵션 계약 및 파라미터 해석 검증
@@ -158,3 +133,28 @@ python diagnose.py -m text-embedding-005 -d 768,512,256,128 -n 10000000
   1. **TC-01**~**TC-07** 및 **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `--help` 9개 옵션 및 커스텀 `-m`/`-d`/`-s`/`-n` 파라미터 해석 검증 |
+| `FR-02` | `TC-02` | `3072d` 기준 차원별 Top-1/Top-3 Recall, MRR 및 레이턴시 산출 검증 |
+| `FR-03` | `TC-03` | 전사 1,000만 벡터(`-n 10000000`) 기준 차원별 RAM 절감량 추산 검증 |
+| `FR-04` | `TC-04` | 외부 Vertex AI API 호출 없이 1초 이내 종료 코드 `0` 완주 검증 |
+| `FR-05` | `TC-05` | 3대 티어링 권고 및 `google-genai` SDK 적용 코드 출력 검증 |
+| `FR-06` | `TC-06` | 스크립트 디렉터리 `report.md` 생성 및 Vector Search 콘솔 URL 포함 검증 |
+| `FR-07` | `TC-07` | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| **NFR-01** (최소 IAM 권한 및 비용 상한 표본 제한) | **TC-NFR-01** | 진단 실행 중 클라우드 인덱스 미생성 및 표본 상한 준수 검증 |
+| **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
+| **NFR-03** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-03** | `sample-project-id` 가명 유지 및 실환경 프로젝트 ID, PII 0건 검증 |
+| **NFR-04** (서울 리전 및 통합 MRL 모델 기본값 준수) | **TC-NFR-04** | 기본 모델 `gemini-embedding-001` 및 리전 `asia-northeast3` 반영 검증 |

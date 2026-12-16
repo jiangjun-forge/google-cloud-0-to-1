@@ -28,35 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **FR-01** (계층형 환경 설정 탐색 및 프로젝트 번호 자동 조회) | **TC-01** | CLI 인자, `.env`, `gcloud` 폴백 및 프로젝트 번호 해석 검증 |
-| **FR-02** (`cymbal_gold` 4개 원천 테이블 DDL/DML 구축) | **TC-02** | `--setup-demo` 4개 원천 테이블 DDL 및 실데이터 DML 생성 검증 |
-| **FR-03** (`v_cymbal_retail_semantic` 시맨틱 골드 뷰 생성) | **TC-03** | 순매출 및 결품 커버 시간 수식 내장 시맨틱 뷰 SQL 생성 검증 |
-| **FR-04** (GDA `dataAgents` REST API 원클릭 프로비저닝) | **TC-04** | `--deploy-agent` GDA `dataAgents` 요청 페이로드 구성 검증 |
-| **FR-05** (`a2a_agent_card.json` A2A 표준 규격 빌드) | **TC-05** | `--agent-card` A2UI 및 `starter_prompts` 포함 JSON 생성 검증 |
-| **FR-06** (Discovery Engine 사내 갤러리 직결 등록) | **TC-06** | `--register-ge-app` `a2aAgentDefinition` 등록 경로 시뮬레이션 검증 |
-| **FR-07** (BigQuery Studio 수동 등록 지침 및 쿼리 출력) | **TC-07** | `--agent-config` System Instructions 및 Verified Queries 출력 검증 |
-| **FR-08** (`--all` Step 1~3 순차 일괄 배포 오케스트레이션) | **TC-08** | `--all` 3단계 순차 일괄 시뮬레이션 흐름 검증 |
-| **FR-09** (45분 타임라인, 골든 프롬프트 3선 및 `report.md` 출력) | **TC-09** | 45분 워크숍 타임라인, 골든 프롬프트 3선 및 `report.md` 생성 검증 |
-| **FR-10** (`--teardown` 실습 데이터셋 및 Data Agent 일괄 삭제) | **TC-10** | `--dry-run --teardown` 비파괴 정리 계획 출력 경로 검증 |
-| **FR-11** (생성 리소스 및 가이드 내 4대 표준 라벨 주입) | **TC-11** | 데이터셋, 테이블, 뷰, GDA 명령어 내 4대 표준 라벨 포함 검증 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **NFR-01** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-01** | GCP 인증 없이 `--dry-run` 1초 이내 종료 코드 `0` 완주 검증 |
-| **NFR-02** (실환경 프로젝트 ID 및 PII 비식별화) | **TC-NFR-02** | `sample-project-id`, `cymbal_gold` 가명 유지 및 PII 0건 검증 |
-| **NFR-03** (단일 폴더 자체 완결성) | **TC-NFR-03** | `--help` 17개 옵션 출력 및 외부 샘플 무의존 단독 실행 검증 |
-| **NFR-04** (리전 배치 표준 준수) | **TC-NFR-04** | BigQuery `asia-northeast3` 및 GDA 런타임 `global` 기본값 반영 검증 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 계층형 환경 설정 및 프로젝트 번호 해석 검증
@@ -197,3 +168,32 @@ python diagnose.py --teardown
   1. **TC-01**~**TC-11** 및 **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 및 `a2a_agent_card.json`에 실환경 프로젝트 ID 및 PII 0건 확인.
   3. 4대 표준 라벨(`managed-by=google-cloud-0-to-1,scenario=bigquery-data-agent-starter`) 누락 없음.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | CLI 인자, `.env`, `gcloud` 폴백 및 프로젝트 번호 해석 검증 |
+| `FR-02` | `TC-02` | `--setup-demo` 4개 원천 테이블 DDL 및 실데이터 DML 생성 검증 |
+| `FR-03` | `TC-03` | 순매출 및 결품 커버 시간 수식 내장 시맨틱 뷰 SQL 생성 검증 |
+| `FR-04` | `TC-04` | `--deploy-agent` GDA `dataAgents` 요청 페이로드 구성 검증 |
+| `FR-05` | `TC-05` | `--agent-card` A2UI 및 `starter_prompts` 포함 JSON 생성 검증 |
+| `FR-06` | `TC-06` | `--register-ge-app` `a2aAgentDefinition` 등록 경로 시뮬레이션 검증 |
+| `FR-07` | `TC-07` | `--agent-config` System Instructions 및 Verified Queries 출력 검증 |
+| `FR-08` | `TC-08` | `--all` 3단계 순차 일괄 시뮬레이션 흐름 검증 |
+| `FR-09` | `TC-09` | 45분 워크숍 타임라인, 골든 프롬프트 3선 및 `report.md` 생성 검증 |
+| `FR-10` | `TC-10` | `--dry-run --teardown` 비파괴 정리 계획 출력 경로 검증 |
+| `FR-11` | `TC-11` | 데이터셋, 테이블, 뷰, GDA 명령어 내 4대 표준 라벨 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| **NFR-01** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-01** | GCP 인증 없이 `--dry-run` 1초 이내 종료 코드 `0` 완주 검증 |
+| **NFR-02** (실환경 프로젝트 ID 및 PII 비식별화) | **TC-NFR-02** | `sample-project-id`, `cymbal_gold` 가명 유지 및 PII 0건 검증 |
+| **NFR-03** (단일 폴더 자체 완결성) | **TC-NFR-03** | `--help` 17개 옵션 출력 및 외부 샘플 무의존 단독 실행 검증 |
+| **NFR-04** (리전 배치 표준 준수) | **TC-NFR-04** | BigQuery `asia-northeast3` 및 GDA 런타임 `global` 기본값 반영 검증 |

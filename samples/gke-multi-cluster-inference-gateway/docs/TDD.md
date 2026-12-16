@@ -30,31 +30,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **FR-01** (글로벌 L7 로드 밸런서 및 URL Map 라우팅 규칙 감사) | **TC-01** | `diagnose.py` (`audit_alb_and_url_maps`) |
-| **FR-02** (백엔드 서비스 및 로드 밸런싱 알고리즘 검사) | **TC-02** | `diagnose.py` (`audit_backend_services`) |
-| **FR-03** (서킷 브레이커 및 이상치 탐지 감사) | **TC-03** | `diagnose.py` (`audit_backend_services`) |
-| **FR-04** (하이브리드 및 인터넷 NEG 구성 무결성 검증) | **TC-04** | `diagnose.py` (`audit_neg_endpoints`) |
-| **FR-05** (원클릭 완제품 리포트 및 복구 처방 생성) | **TC-05** | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **FR-06** (공식 3대 제약 조건 감사) | **TC-06** | `diagnose.py` (`audit_official_constraints`) |
-| **FR-07** (사내 거버넌스 4대 필수 라벨링 적용) | **TC-07** | `diagnose.py`, `README.md` |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :---: | :--- |
-| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | `diagnose.py` |
-| **NFR-02** (가상 실행 모드 `--dry-run`) | **TC-NFR-02** | `diagnose.py`, `report.md` |
-| **NFR-03** (크로스 플랫폼 단일 실행 및 보안 규약) | **TC-NFR-03** | `diagnose.py` |
-| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-NFR-04** | `diagnose.py`, `report.md` |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~)
 
 ### TC-01: 글로벌 L7 로드 밸런서 및 URL Map 라우팅 규칙 감사 검증
@@ -166,3 +141,28 @@ python diagnose.py --config && python diagnose.py
   - `TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04` 전 항목 100% 통과 및 종료 코드 0 반환.
   - `--json` 출력 파싱 오류 0건, `report.md` 내 실환경 프로젝트 ID 및 PII 잔존 0건.
   - 실환경 검증 환경 가용 시 `TC-01`~`TC-04`, `TC-NFR-01` 읽기 전용 감사 정상 동작 확인.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `diagnose.py` (`audit_alb_and_url_maps`) |
+| `FR-02` | `TC-02` | `diagnose.py` (`audit_backend_services`) |
+| `FR-03` | `TC-03` | `diagnose.py` (`audit_backend_services`) |
+| `FR-04` | `TC-04` | `diagnose.py` (`audit_neg_endpoints`) |
+| `FR-05` | `TC-05` | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| `FR-06` | `TC-06` | `diagnose.py` (`audit_official_constraints`) |
+| `FR-07` | `TC-07` | `diagnose.py`, `README.md` |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | `diagnose.py` |
+| **NFR-02** (가상 실행 모드 `--dry-run`) | **TC-NFR-02** | `diagnose.py`, `report.md` |
+| **NFR-03** (크로스 플랫폼 단일 실행 및 보안 규약) | **TC-NFR-03** | `diagnose.py` |
+| **NFR-04** (리포트 절대 경로 저장 보장) | **TC-NFR-04** | `diagnose.py`, `report.md` |

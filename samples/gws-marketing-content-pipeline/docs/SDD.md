@@ -138,74 +138,6 @@ sequenceDiagram
 
 ---
 
-## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
-
-### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- |
-| **BR-01** (Zero-GCP 런타임 및 API Key 인증) | **FR-01** (Zero-GCP 런타임 및 API Key 인증) | `Code_Gemini.js`, `Code_Config.js` |
-| **BR-02** (작업 폴더 및 핵심 템플릿 자동 시딩) | **FR-02** (Google Drive 작업 폴더 및 9대 프롬프트 시딩) | `Code_Workspace.js` |
-| **BR-03** (명세 주도 PLAN 및 SPEC 도출) | **FR-03** (기획서 PLAN 및 제작 명세서 SPEC 자동 도출) | `Code_Content.js`, `Code_Prompts.js` |
-| **BR-04** (멀티 채널 마케팅 콘텐츠 자동 생성) | **FR-04** (카피, 이미지, 9:16 숏폼 영상 자동 생성) | `Code_Content.js`, `Code_Gemini.js` |
-| **BR-05** (타깃 AI 페르소나 패널 맞춤 합성) | **FR-05** (타깃 AI 페르소나 패널 맞춤 합성 및 동적 갱신) | `Code_Feedback.js` (`seedDefaultPersonas`) |
-| **BR-06** (Google Forms 설문 및 모바일 QR 바인딩) | **FR-06** (Google Forms 자동 생성 및 QR 코드 바인딩) | `Code_Workspace.js` (`createFeedbackForm`) |
-| **BR-07** (열린 피드백, 128d 임베딩 및 다면 평가) | **FR-07** (AI 페르소나 다면 평가 및 VLM 비디오 VoC 요약) | `Code_Feedback.js` (`generatePersonaFeedbacks`) |
-| **BR-08** (HITL 마케터 직접 검토 및 콘텐츠 보정) | **FR-08** (인간 참여형 직접 검토 및 반자율 보정) | `Code_Content.js` (`generateRevisionContent`) |
-| **BR-09** (미니멀 실시간 실행 내역 기록 및 접근성) | **FR-09** (실시간 실행 내역 Plain Sheet 기록 및 갱신) | `Code_Utils.js` (`recordStepResultToSheet`) |
-| **BR-10** (고객 이미지 VLM 분석 및 수작업 스캔) | **FR-10** (고객 제출 이미지 VLM 분석 및 수작업 스캔 엔진) | `Code_Feedback.js` (`analyzeImageFeedbackWithVlm`, `scanManualFeedbackFiles`) |
-| **BR-11** (다이나믹 N차 회차 및 99차 개정 루프) | **FR-11** (다이나믹 N차 회차 탐지 및 99차 무제한 루프) | `Code_Utils.js`, `Code_Content.js` |
-| **BR-12** (모달/토스트 배제 및 사이드바 상태 안내) | **FR-12** (모달 팝업 배제 및 정돈된 사이드바 상태 안내) | `Code_Sidebar.js`, `Code_Menu.js` |
-| **BR-13** (로컬 에뮬레이션 모듈러 테스트 러너) | **FR-13** (개발자 사전 검증용 로컬 모듈러 테스트 수이트) | `test_pipeline.py`, `build_bundle.py`, `tests/` |
-| **BR-14** (9대 프롬프트 Google Docs 외부화 및 캐싱) | **FR-14** (9대 프롬프트 Google Docs 외부화 및 스마트 캐싱) | `Code_Prompts.js` |
-| **BR-15** (비순차 액션 메뉴 및 선결 조건 가드레일) | **FR-15** (실사용 액션 중심 메뉴 및 선결 가드레일 체계) | `Code_Menu.js`, `Code_Sidebar.js` |
-| **BR-16** (올인원 세팅 및 1단계 아이디어 역할 분리) | **FR-16** (캠페인 작업 공간, 페르소나 및 Forms 올인원 세팅) | `Code_Workspace.js` |
-| **BR-17** (GitHub SSOT 9대 프롬프트 실시간 인출) | **FR-17** (GitHub Raw 기반 9대 프롬프트 실시간 인출) | `Code_Prompts.js` |
-| **BR-18** (경량 자동 갱신 부트스트랩 로더) | **FR-18** (경량 자동 갱신 부트스트랩 로더 및 90KB 청크 캐싱) | `bootstrap.js`, `build_bundle.py` |
-| **BR-19** (폴더 우선 시작 UX 및 폴더 ID 영구 바인딩) | **FR-19** (폴더 우선 시작 UX 및 고유 폴더 ID 영구 바인딩) | `Code_Workspace.js` (`getCampaignFolder`) |
-| **BR-20** (영문 원형 보존 및 한글 슬러그 자동 변환) | **FR-20** (영문 폴더명 원형 보존 및 한글 슬러그 변환) | `Code_Utils.js` (`generateCampaignSlug`) |
-| **BR-21** (스마트 자산 보존 및 결측 핀포인트 복구) | **FR-21** (스마트 자산 무손실 보존 및 결측 핀포인트 복구) | `Code_Workspace.js` |
-| **BR-22** (사이드바 3단 섹션 플랫 레이아웃) | **FR-22** (사이드바 3단 섹션 레이아웃) | `Code_Sidebar.js` |
-| **BR-23** (사이드바 온보딩 배너 및 인라인 입력 패널) | **FR-23** (사이드바 온보딩 가이드 배너 및 인라인 입력 엔진) | `Code_Sidebar.js` |
-| **BR-24** (실시간 경과 타이머, 회전 스피너 및 표시줄) | **FR-24** (실시간 경과 타이머, 회전 스피너 및 스마트 인디케이터) | `Code_Sidebar.js` |
-| **BR-25** (AI 코파일럿 대화창, 실시간 스캔 및 액션 칩) | **FR-25** (AI 코파일럿 대화창 및 실시간 드라이브 스캔 엔진) | `Code_Sidebar.js` (`askPipelineAssistant`) |
-| **BR-26** (자연어 SPEC 기반 동적 미디어 스펙 컴파일) | **FR-26** (자연어 SPEC 기반 미디어 스펙 지능형 컴파일) | `Code_Content.js` (`compileMediaSpecFromDocs`) |
-| **BR-27** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-27** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `docs/SDD.md` |
-
-### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
-
-| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
-| :--- | :--- |
-| **BR-01** (Zero-GCP 런타임 및 API Key 인증) | **NFR-02** (보안 및 자격 증명 안전성) |
-| **BR-02** (작업 폴더 및 핵심 템플릿 자동 시딩) | **NFR-04** (자원 격리 및 무잔재 정리) |
-| **BR-03** (명세 주도 PLAN 및 SPEC 도출) | **NFR-01**, **NFR-03** (타임아웃 방어, 문서 표준) |
-| **BR-04** (멀티 채널 마케팅 콘텐츠 자동 생성) | **NFR-01**, **NFR-05** (타임아웃 및 비디오 제약 방어) |
-| **BR-05** (타깃 AI 페르소나 패널 맞춤 합성) | **NFR-03** (한글 맞춤법 및 문서 표준) |
-| **BR-06** (Google Forms 설문 및 모바일 QR 바인딩) | **NFR-04** (자원 격리 및 무잔재 정리) |
-| **BR-07** (열린 피드백, 128d 임베딩 및 다면 평가) | **NFR-01**, **NFR-05** (타임아웃 및 비디오 제약 방어) |
-| **BR-08** (HITL 마케터 직접 검토 및 콘텐츠 보정) | **NFR-03** (한글 맞춤법 및 문서 표준) |
-| **BR-09** (미니멀 실시간 실행 내역 기록 및 접근성) | **NFR-03** (한글 맞춤법 및 문서 표준) |
-| **BR-10** (고객 이미지 VLM 분석 및 수작업 스캔) | **NFR-05** (비디오 및 미디어 페이로드 방어) |
-| **BR-11** (다이나믹 N차 회차 및 99차 개정 루프) | **NFR-01** (브라우저 실행 성능 및 타임아웃 방어) |
-| **BR-12** (모달/토스트 배제 및 사이드바 상태 안내) | **NFR-06** (AI 코파일럿 대화 톤앤매너 일관성) |
-| **BR-13** (로컬 에뮬레이션 모듈러 테스트 러너) | **NFR-07** (리포트 절대 경로 저장 보장) |
-| **BR-14** (9대 프롬프트 Google Docs 외부화 및 캐싱) | **NFR-01** (브라우저 실행 성능 최적화) |
-| **BR-15** (비순차 액션 메뉴 및 선결 조건 가드레일) | **NFR-06** (AI 코파일럿 대화 톤앤매너 일관성) |
-| **BR-16** (올인원 세팅 및 1단계 아이디어 역할 분리) | **NFR-04** (자원 격리 및 무잔재 정리) |
-| **BR-17** (GitHub SSOT 9대 프롬프트 실시간 인출) | **NFR-01** (브라우저 실행 성능 최적화) |
-| **BR-18** (경량 자동 갱신 부트스트랩 로더) | **NFR-01** (브라우저 실행 성능 최적화) |
-| **BR-19** (폴더 우선 시작 UX 및 폴더 ID 영구 바인딩) | **NFR-04** (자원 격리 및 무잔재 정리) |
-| **BR-20** (영문 원형 보존 및 한글 슬러그 자동 변환) | **NFR-03** (한글 맞춤법 및 문서 표준) |
-| **BR-21** (스마트 자산 보존 및 결측 핀포인트 복구) | **NFR-04** (자원 격리 및 무잔재 정리) |
-| **BR-22** (사이드바 3단 섹션 플랫 레이아웃) | **NFR-06** (AI 코파일럿 대화 톤앤매너 일관성) |
-| **BR-23** (사이드바 온보딩 배너 및 인라인 입력 패널) | **NFR-02** (보안 및 자격 증명 안전성) |
-| **BR-24** (실시간 경과 타이머, 회전 스피너 및 표시줄) | **NFR-01** (브라우저 실행 성능 및 가시성) |
-| **BR-25** (AI 코파일럿 대화창, 실시간 스캔 및 액션 칩) | **NFR-06** (AI 코파일럿 대화 톤앤매너 일관성) |
-| **BR-26** (자연어 SPEC 기반 동적 미디어 스펙 컴파일) | **NFR-05** (비디오 처리 제약 방어) |
-| **BR-27** (사내 거버넌스 4대 필수 라벨링 준수) | **NFR-04** (자원 격리 및 거버넌스 규약) |
-
----
-
 ## 6. 기능적 기술 요구 사항 및 구현 명세 (FR-01~FR-27)
 
 ### FR-01: Zero-GCP 런타임 및 Google AI Studio API Key 인증
@@ -328,3 +260,74 @@ sequenceDiagram
 
 ### 5단계 계층형 탐색 우선순위 (Cascade Fallback)
 `CLI 인자(--api-key) > .env / 환경 변수(GEMINI_API_KEY) > Apps Script UserProperties / ScriptProperties > 실시간 폴더 및 상태 자동 감지 > 결정론적 폴백 기본값`
+
+---
+
+## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
+
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| `BR-01` | `FR-01` | `Code_Gemini.js`, `Code_Config.js` |
+| `BR-02` | `FR-02` | `Code_Workspace.js` |
+| `BR-03` | `FR-03` | `Code_Content.js`, `Code_Prompts.js` |
+| `BR-04` | `FR-04` | `Code_Content.js`, `Code_Gemini.js` |
+| `BR-05` | `FR-05` | `Code_Feedback.js` (`seedDefaultPersonas`) |
+| `BR-06` | `FR-06` | `Code_Workspace.js` (`createFeedbackForm`) |
+| `BR-07` | `FR-07` | `Code_Feedback.js` (`generatePersonaFeedbacks`) |
+| `BR-08` | `FR-08` | `Code_Content.js` (`generateRevisionContent`) |
+| `BR-09` | `FR-09` | `Code_Utils.js` (`recordStepResultToSheet`) |
+| `BR-10` | `FR-10` | `Code_Feedback.js` (`analyzeImageFeedbackWithVlm`, `scanManualFeedbackFiles`) |
+| `BR-11` | `FR-11` | `Code_Utils.js`, `Code_Content.js` |
+| `BR-12` | `FR-12` | `Code_Sidebar.js`, `Code_Menu.js` |
+| `BR-13` | `FR-13` | `test_pipeline.py`, `build_bundle.py`, `tests/` |
+| `BR-14` | `FR-14` | `Code_Prompts.js` |
+| `BR-15` | `FR-15` | `Code_Menu.js`, `Code_Sidebar.js` |
+| `BR-16` | `FR-16` | `Code_Workspace.js` |
+| `BR-17` | `FR-17` | `Code_Prompts.js` |
+| `BR-18` | `FR-18` | `bootstrap.js`, `build_bundle.py` |
+| `BR-19` | `FR-19` | `Code_Workspace.js` (`getCampaignFolder`) |
+| `BR-20` | `FR-20` | `Code_Utils.js` (`generateCampaignSlug`) |
+| `BR-21` | `FR-21` | `Code_Workspace.js` |
+| `BR-22` | `FR-22` | `Code_Sidebar.js` |
+| `BR-23` | `FR-23` | `Code_Sidebar.js` |
+| `BR-24` | `FR-24` | `Code_Sidebar.js` |
+| `BR-25` | `FR-25` | `Code_Sidebar.js` (`askPipelineAssistant`) |
+| `BR-26` | `FR-26` | `Code_Content.js` (`compileMediaSpecFromDocs`) |
+| `BR-27` | `FR-27` | `README.md`, `docs/SDD.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| `BR-01` | `NFR-02` |
+| `BR-02` | `NFR-04` |
+| `BR-03` | `NFR-01` |
+| `BR-03` | `NFR-03` |
+| `BR-04` | `NFR-01` |
+| `BR-04` | `NFR-05` |
+| `BR-05` | `NFR-03` |
+| `BR-06` | `NFR-04` |
+| `BR-07` | `NFR-01` |
+| `BR-07` | `NFR-05` |
+| `BR-08` | `NFR-03` |
+| `BR-09` | `NFR-03` |
+| `BR-10` | `NFR-05` |
+| `BR-11` | `NFR-01` |
+| `BR-12` | `NFR-06` |
+| `BR-13` | `NFR-07` |
+| `BR-14` | `NFR-01` |
+| `BR-15` | `NFR-06` |
+| `BR-16` | `NFR-04` |
+| `BR-17` | `NFR-01` |
+| `BR-18` | `NFR-01` |
+| `BR-19` | `NFR-04` |
+| `BR-20` | `NFR-03` |
+| `BR-21` | `NFR-04` |
+| `BR-22` | `NFR-06` |
+| `BR-23` | `NFR-02` |
+| `BR-24` | `NFR-01` |
+| `BR-25` | `NFR-06` |
+| `BR-26` | `NFR-05` |
+| `BR-27` | `NFR-04` |

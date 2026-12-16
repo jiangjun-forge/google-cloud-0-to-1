@@ -28,30 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :---: | :--- |
-| **FR-01** (계층형 설정 및 GE App, WIF Pool 파싱) | **TC-01** | `--help` 및 `--ge-app-id prod-ge-app` 반영 확인 |
-| **FR-02** (3대 거버넌스 상태 정밀 감사) | **TC-02** | 마켓플레이스, 외부 스킬, WIF 클레임 `CRITICAL` 판정 확인 |
-| **FR-03** (`--dry-run` 시뮬레이션 스모크 모드) | **TC-03** | 외부 API 호출 없이 1초 내 종료 코드 `0` 반환 확인 |
-| **FR-04** (`--json` 구조화 표준 출력) | **TC-04** | `--dry-run --json` 유효한 JSON 파싱 및 3대 항목 확인 |
-| **FR-05** (`update-oidc` 처방, 콘솔 URL 및 `report.md`) | **TC-05** | `report.md` 생성, `update-oidc` 명령 및 콘솔 URL 확인 |
-| **FR-06** (WIF 풀 및 거버넌스 4대 표준 라벨 주입) | **TC-06** | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :---: | :--- |
-| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 클라우드 정책, 스킬 미변경 확인 |
-| **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | 빈 표준 입력 파이프에서 입력 대기 없이 종료 확인 |
-| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | 가명(`sample-project-id`) 유지 및 IdP 테넌트, PII 0건 확인 |
-| **NFR-04** (기본 제어 평면 리전 규약 준수) | **TC-NFR-04** | Workforce Pools 및 GE 엔진 `global` 제어 평면 확인 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 계층형 환경 설정 및 커스텀 GE App ID 지정 검증
@@ -147,3 +123,27 @@ python diagnose.py --ge-app-id prod-ge-app --json
   1. **TC-01**~**TC-06**, **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID, IdP 테넌트 정보, PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `--help` 및 `--ge-app-id prod-ge-app` 반영 확인 |
+| `FR-02` | `TC-02` | 마켓플레이스, 외부 스킬, WIF 클레임 `CRITICAL` 판정 확인 |
+| `FR-03` | `TC-03` | 외부 API 호출 없이 1초 내 종료 코드 `0` 반환 확인 |
+| `FR-04` | `TC-04` | `--dry-run --json` 유효한 JSON 파싱 및 3대 항목 확인 |
+| `FR-05` | `TC-05` | `report.md` 생성, `update-oidc` 명령 및 콘솔 URL 확인 |
+| `FR-06` | `TC-06` | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
+| **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 클라우드 정책, 스킬 미변경 확인 |
+| **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | 빈 표준 입력 파이프에서 입력 대기 없이 종료 확인 |
+| **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | 가명(`sample-project-id`) 유지 및 IdP 테넌트, PII 0건 확인 |
+| **NFR-04** (기본 제어 평면 리전 규약 준수) | **TC-NFR-04** | Workforce Pools 및 GE 엔진 `global` 제어 평면 확인 |

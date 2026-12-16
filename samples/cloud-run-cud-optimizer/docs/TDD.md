@@ -28,31 +28,6 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ---
 
-## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
-
-### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
-
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **FR-01** (계층형 환경 설정 탐색 및 분석 파라미터 확정) | **TC-01** | `--help` 7개 옵션 및 `--lookback-days`/`--safety-margin` 해석 검증 |
-| **FR-02** (CPU 상시 할당, `min-instances`, 동시성 사전 최적화 점검) | **TC-02** | Cloud Run 사전 인프라 최적화 항목 진단 출력 검증 |
-| **FR-03** (시계열 Trough 및 안전 마진 기반 최적 CUD 약정액 산출) | **TC-03** | 커스텀 기간(`120`일) 및 안전 마진(`0.80`) 기준 권장 약정액 재계산 검증 |
-| **FR-04** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **TC-04** | 외부 GCP API 호출 없이 1초 이내 종료 코드 `0` 완주 검증 |
-| **FR-05** (`report.md` 자동 덮어쓰기 및 결제 콘솔 Bare URL 출력) | **TC-05** | `report.md` 자동 생성 및 Cloud Billing 결제 콘솔 Bare URL 포함 검증 |
-| **FR-06** (`--json` 구조화 JSON 표준 출력) | **TC-06** | `--json` 표준 출력 유효 JSON 파싱 및 핵심 지출/약정 필드 검증 |
-| **FR-07** (Cloud Run 최적화 가이드 내 4대 표준 라벨 주입) | **TC-07** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
-
-### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
-
-| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
-| :--- | :---: | :--- |
-| **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 CUD 자동 구매 및 서비스 구성 미변경 검증 |
-| **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
-| **NFR-03** (민감 정보 및 결제 계정 비식별화) | **TC-NFR-03** | `sample-project-id`, `012345-6789AB-CDEF01` 가명 유지 및 PII 0건 검증 |
-| **NFR-04** (서울 리전 기본 Cloud Run 점검 배치) | **TC-NFR-04** | 기본 리전 `asia-northeast3` 배치 기준 반영 검증 |
-
----
-
 ## 3. 테스트 케이스 상세 명세 (Test Cases: TC-01~, TC-NFR-01~)
 
 ### TC-01: 계층형 CLI 옵션 계약 및 파라미터 해석 검증
@@ -156,3 +131,28 @@ python diagnose.py --billing-account-id 012345-6789AB-CDEF01 --json
   1. **TC-01**~**TC-07** 및 **TC-NFR-01**~**TC-NFR-04** 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 결제 계정 ID, 프로젝트 ID, PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경에서 무정지 실행 및 읽기 전용 경계 유지.
+
+---
+
+## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
+
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| `FR-01` | `TC-01` | `--help` 7개 옵션 및 `--lookback-days`/`--safety-margin` 해석 검증 |
+| `FR-02` | `TC-02` | Cloud Run 사전 인프라 최적화 항목 진단 출력 검증 |
+| `FR-03` | `TC-03` | 커스텀 기간(`120`일) 및 안전 마진(`0.80`) 기준 권장 약정액 재계산 검증 |
+| `FR-04` | `TC-04` | 외부 GCP API 호출 없이 1초 이내 종료 코드 `0` 완주 검증 |
+| `FR-05` | `TC-05` | `report.md` 자동 생성 및 Cloud Billing 결제 콘솔 Bare URL 포함 검증 |
+| `FR-06` | `TC-06` | `--json` 표준 출력 유효 JSON 파싱 및 핵심 지출/약정 필드 검증 |
+| `FR-07` | `TC-07` | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
+| **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 CUD 자동 구매 및 서비스 구성 미변경 검증 |
+| **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
+| **NFR-03** (민감 정보 및 결제 계정 비식별화) | **TC-NFR-03** | `sample-project-id`, `012345-6789AB-CDEF01` 가명 유지 및 PII 0건 검증 |
+| **NFR-04** (서울 리전 기본 Cloud Run 점검 배치) | **TC-NFR-04** | 기본 리전 `asia-northeast3` 배치 기준 반영 검증 |
