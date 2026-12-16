@@ -174,7 +174,12 @@ def resolve_runtime_config(
 
 def detect_gcrun_binary(configured_bin: str = "") -> dict[str, Any]:
     """로컬 환경의 gcrun 바이너리 존재 여부와 버전을 확인한다."""
-    candidates = [configured_bin, shutil.which("gcrun") or "", "/usr/local/bin/gcrun"]
+    candidates = [
+        configured_bin,
+        shutil.which("gcrun") or "",
+        str(Path.home() / ".local" / "bin" / "gcrun"),
+        "/usr/local/bin/gcrun",
+    ]
     resolved = next((path for path in candidates if path and Path(path).exists()), "")
     if not resolved and configured_bin == "gcrun" and shutil.which("gcrun"):
         resolved = shutil.which("gcrun") or ""
@@ -327,7 +332,6 @@ def run_live_diagnostic(
 ) -> dict[str, Any]:
     """실환경 gcloud 및 gcrun CLI 상태를 조회하여 진단 결과를 수집한다."""
     gcrun_info = detect_gcrun_binary(gcrun_bin)
-    target_service = service or "orders-api"
     fleet: list[dict[str, Any]] = []
 
     if shutil.which("gcloud"):
@@ -368,6 +372,7 @@ def run_live_diagnostic(
             except json.JSONDecodeError:
                 pass
 
+    target_service = service or (fleet[0]["service"] if fleet else "orders-api")
     advisor_output = ""
     if gcrun_info["installed"] and mode in {"all", "advisor"}:
         cmd = [gcrun_info["path"], "advisor", "-p", project_id]
