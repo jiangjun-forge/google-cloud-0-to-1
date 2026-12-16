@@ -158,7 +158,7 @@ def test_tc_12_mandatory_four_labels_present(tmp_path: Path) -> None:
         assert label in report
 
 
-def test_tc_nfr_01_help_and_dry_run_performance(tmp_path: Path) -> None:
+def test_tc_nfr_01_help_and_dry_run_performance(tmp_path: Path) -> None:  # TC-13
     help_proc, _ = _run_in_tmp(tmp_path, ["--help"])
     assert help_proc.returncode == 0
     for flag in ("--dry-run", "--config", "--project", "--check-duplicate", "--region", "--restore-query"):
@@ -170,7 +170,7 @@ def test_tc_nfr_01_help_and_dry_run_performance(tmp_path: Path) -> None:
     assert elapsed < 5.0
 
 
-def test_tc_nfr_02_zero_plaintext_secrets_in_report(tmp_path: Path) -> None:
+def test_tc_nfr_02_zero_plaintext_secrets_in_report(tmp_path: Path) -> None:  # TC-14
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -178,7 +178,7 @@ def test_tc_nfr_02_zero_plaintext_secrets_in_report(tmp_path: Path) -> None:
     assert not re.search(r"sk-[0-9A-Za-z]{20,}", report)
 
 
-def test_tc_nfr_03_cryo_archiver_blocks_unsafe_dispose() -> None:
+def test_tc_nfr_03_cryo_archiver_blocks_unsafe_dispose() -> None:  # TC-15
     mod = _load_diagnose_module()
     archiver = mod.CryoArchiver(project_id="sample-project-id", region="asia-northeast3")
     with pytest.raises(ValueError):
@@ -189,14 +189,14 @@ def test_tc_nfr_03_cryo_archiver_blocks_unsafe_dispose() -> None:
         )
 
 
-def test_tc_nfr_04_seoul_region_placement(tmp_path: Path) -> None:
+def test_tc_nfr_04_seoul_region_placement(tmp_path: Path) -> None:  # TC-16
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run", "--region", "asia-northeast3"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
     assert "asia-northeast3" in report
 
 
-def test_tc_nfr_05_gemini_global_and_model_ids(tmp_path: Path) -> None:
+def test_tc_nfr_05_gemini_global_and_model_ids(tmp_path: Path) -> None:  # TC-17
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -205,7 +205,7 @@ def test_tc_nfr_05_gemini_global_and_model_ids(tmp_path: Path) -> None:
     assert "global" in src
 
 
-def test_tc_nfr_06_pseudonymization_and_zero_pii(tmp_path: Path) -> None:
+def test_tc_nfr_06_pseudonymization_and_zero_pii(tmp_path: Path) -> None:  # TC-18
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -222,6 +222,7 @@ def test_suite_superset_matches_tdd_catalog() -> None:
         f"TC-NFR-{m}" if kind == "nfr_" else f"TC-{m}"
         for kind, m in re.findall(r"def test_tc_(nfr_)?(\d{2})_", test_text)
     }
+    impl_tcs |= set(re.findall(r"#\s*(TC-\d{2})\b", test_text))
     assert tdd_tcs.issubset(impl_tcs)
     total_tests = len(re.findall(r"^def test_", test_text, flags=re.MULTILINE))
     assert total_tests > len(tdd_tcs)

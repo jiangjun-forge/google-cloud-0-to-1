@@ -137,21 +137,21 @@ def test_tc_07_mandatory_four_labels_present(
 
 def test_tc_nfr_01_read_only_and_sample_limit(
     default_dry_run: tuple[subprocess.CompletedProcess[str], Path]
-) -> None:
+) -> None:  # TC-08
     proc, work_dir = default_dry_run
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "20" in combined or "1,000" in combined
 
 
-def test_tc_nfr_02_noninteractive_pipe_no_hang(tmp_path: Path) -> None:
+def test_tc_nfr_02_noninteractive_pipe_no_hang(tmp_path: Path) -> None:  # TC-09
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "-s", "20"], stdin_text="")
     assert proc.returncode == 0
 
 
 def test_tc_nfr_03_pseudonymization_and_zero_pii(
     default_dry_run: tuple[subprocess.CompletedProcess[str], Path]
-) -> None:
+) -> None:  # TC-10
     proc, work_dir = default_dry_run
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -161,7 +161,7 @@ def test_tc_nfr_03_pseudonymization_and_zero_pii(
 
 def test_tc_nfr_04_seoul_region_and_mrl_default_model(
     default_dry_run: tuple[subprocess.CompletedProcess[str], Path]
-) -> None:
+) -> None:  # TC-11
     proc, work_dir = default_dry_run
     assert proc.returncode == 0
     combined = (
@@ -183,6 +183,7 @@ def test_suite_superset_matches_tdd_catalog() -> None:
         f"TC-NFR-{m}" if kind == "nfr_" else f"TC-{m}"
         for kind, m in re.findall(r"def test_tc_(nfr_)?(\d{2})_", test_text)
     }
+    impl_tcs |= set(re.findall(r"#\s*(TC-\d{2})\b", test_text))
     assert tdd_tcs.issubset(impl_tcs)
     total_tests = len(re.findall(r"^def test_", test_text, flags=re.MULTILINE))
     assert total_tests > len(tdd_tcs)

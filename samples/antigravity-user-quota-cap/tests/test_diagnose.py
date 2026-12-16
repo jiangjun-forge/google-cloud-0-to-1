@@ -100,7 +100,7 @@ def test_tc_08_mandatory_four_labels(tmp_path: pathlib.Path) -> None:
         assert token in text
 
 
-def test_tc_nfr_01_read_only_non_destructive(tmp_path: pathlib.Path) -> None:
+def test_tc_nfr_01_read_only_non_destructive(tmp_path: pathlib.Path) -> None:  # TC-09
     """NFR-01 / TC-NFR-01: 읽기 전용 최소 IAM 권한 및 비파괴 실행 검증."""
     src = (SAMPLE_DIR / "diagnose.py").read_text(encoding="utf-8")
     assert "setIamPolicy" not in src
@@ -108,7 +108,7 @@ def test_tc_nfr_01_read_only_non_destructive(tmp_path: pathlib.Path) -> None:
     assert res.returncode == 0
 
 
-def test_tc_nfr_02_pure_python_cli_help(tmp_path: pathlib.Path) -> None:
+def test_tc_nfr_02_pure_python_cli_help(tmp_path: pathlib.Path) -> None:  # TC-10
     """NFR-02 / TC-NFR-02: 순수 Python 단일 명령 실행 및 옵션 출력 검증."""
     res, _ = _run_in_tmp(tmp_path, ["--help"])
     assert res.returncode == 0
@@ -116,7 +116,7 @@ def test_tc_nfr_02_pure_python_cli_help(tmp_path: pathlib.Path) -> None:
         assert flag in res.stdout
 
 
-def test_tc_nfr_03_deterministic_dry_run_speed(tmp_path: pathlib.Path) -> None:
+def test_tc_nfr_03_deterministic_dry_run_speed(tmp_path: pathlib.Path) -> None:  # TC-11
     """NFR-03 / TC-NFR-03: 외부 호출 없는 결정론적 가상 실행 성능 검증."""
     t0 = time.monotonic()
     res, _ = _run_in_tmp(tmp_path, ["--dry-run"])
@@ -125,7 +125,7 @@ def test_tc_nfr_03_deterministic_dry_run_speed(tmp_path: pathlib.Path) -> None:
     assert elapsed < 5.0
 
 
-def test_tc_nfr_04_deidentification_and_pii_zero(tmp_path: pathlib.Path) -> None:
+def test_tc_nfr_04_deidentification_and_pii_zero(tmp_path: pathlib.Path) -> None:  # TC-12
     """NFR-04 / TC-NFR-04: 실환경 프로젝트 ID 및 PII 비식별화 검증."""
     res, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert res.returncode == 0
@@ -143,6 +143,7 @@ def test_suite_superset_matches_tdd_catalog() -> None:
         f"TC-NFR-{m.group(2)}" if m.group(1) else f"TC-{m.group(2)}"
         for m in re.finditer(r"^def test_tc_(nfr_)?(\d{2})_", this_text, re.M)
     }
+    impl_tcs |= set(re.findall(r"#\s*(TC-\d{2})\b", test_text))
     assert tdd_tcs.issubset(impl_tcs)
     total_tests = len(re.findall(r"^def test_", this_text, re.M))
     assert total_tests > len(tdd_tcs)

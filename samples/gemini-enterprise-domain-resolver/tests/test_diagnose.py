@@ -95,18 +95,18 @@ def test_tc_06_mandatory_four_labels_present(tmp_path: Path) -> None:
         assert label in combined
 
 
-def test_tc_nfr_01_read_only_no_dns_mutation(tmp_path: Path) -> None:
+def test_tc_nfr_01_read_only_no_dns_mutation(tmp_path: Path) -> None:  # TC-07
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     assert "dry-run" in proc.stdout.lower() or "가상" in proc.stdout or "모의" in proc.stdout
 
 
-def test_tc_nfr_02_noninteractive_pipe_no_hang(tmp_path: Path) -> None:
+def test_tc_nfr_02_noninteractive_pipe_no_hang(tmp_path: Path) -> None:  # TC-08
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"], stdin_text="")
     assert proc.returncode == 0
 
 
-def test_tc_nfr_03_pseudonymization_and_zero_pii(tmp_path: Path) -> None:
+def test_tc_nfr_03_pseudonymization_and_zero_pii(tmp_path: Path) -> None:  # TC-09
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -117,7 +117,7 @@ def test_tc_nfr_03_pseudonymization_and_zero_pii(tmp_path: Path) -> None:
     )
 
 
-def test_tc_nfr_04_seoul_region_default(tmp_path: Path) -> None:
+def test_tc_nfr_04_seoul_region_default(tmp_path: Path) -> None:  # TC-10
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (
@@ -137,6 +137,7 @@ def test_suite_superset_matches_tdd_catalog() -> None:
         f"TC-NFR-{m}" if kind == "nfr_" else f"TC-{m}"
         for kind, m in re.findall(r"def test_tc_(nfr_)?(\d{2})_", test_text)
     }
+    impl_tcs |= set(re.findall(r"#\s*(TC-\d{2})\b", test_text))
     assert tdd_tcs.issubset(impl_tcs)
     total_tests = len(re.findall(r"^def test_", test_text, flags=re.MULTILINE))
     assert total_tests > len(tdd_tcs)

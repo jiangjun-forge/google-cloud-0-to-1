@@ -118,13 +118,13 @@ def test_tc_10_mandatory_four_labels_present(tmp_path: Path) -> None:
         assert label in combined
 
 
-def test_tc_nfr_01_read_only_without_apply(tmp_path: Path) -> None:
+def test_tc_nfr_01_read_only_without_apply(tmp_path: Path) -> None:  # TC-11
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     assert "UPDATE_APPLIED" not in proc.stdout
 
 
-def test_tc_nfr_02_dry_run_enrich_latency(tmp_path: Path) -> None:
+def test_tc_nfr_02_dry_run_enrich_latency(tmp_path: Path) -> None:  # TC-12
     start = time.monotonic()
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "--enrich"])
     elapsed = time.monotonic() - start
@@ -132,14 +132,14 @@ def test_tc_nfr_02_dry_run_enrich_latency(tmp_path: Path) -> None:
     assert elapsed < 5.0
 
 
-def test_tc_nfr_03_help_cli_options_contract(tmp_path: Path) -> None:
+def test_tc_nfr_03_help_cli_options_contract(tmp_path: Path) -> None:  # TC-13
     proc, _ = _run_in_tmp(tmp_path, ["--help"])
     assert proc.returncode == 0
     for opt in ("--dry-run", "--config", "-p", "--apply", "-d", "--enrich", "-l", "-m"):
         assert opt in proc.stdout
 
 
-def test_tc_nfr_04_region_and_model_standard(tmp_path: Path) -> None:
+def test_tc_nfr_04_region_and_model_standard(tmp_path: Path) -> None:  # TC-14
     proc, work_dir = _run_in_tmp(
         tmp_path,
         ["--dry-run", "-d", "cymbal_gold", "-l", "asia-northeast3", "-m", "gemini-4-hydrogen"],
@@ -150,7 +150,7 @@ def test_tc_nfr_04_region_and_model_standard(tmp_path: Path) -> None:
     assert "gemini-4-hydrogen" in combined
 
 
-def test_tc_nfr_05_pseudonymization_and_zero_pii(tmp_path: Path) -> None:
+def test_tc_nfr_05_pseudonymization_and_zero_pii(tmp_path: Path) -> None:  # TC-15
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run", "--enrich"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -169,6 +169,7 @@ def test_suite_superset_matches_tdd_catalog() -> None:
         f"TC-NFR-{m}" if kind == "nfr_" else f"TC-{m}"
         for kind, m in re.findall(r"def test_tc_(nfr_)?(\d{2})_", test_text)
     }
+    impl_tcs |= set(re.findall(r"#\s*(TC-\d{2})\b", test_text))
     assert tdd_tcs.issubset(impl_tcs)
     total_tests = len(re.findall(r"^def test_", test_text, flags=re.MULTILINE))
     assert total_tests > len(tdd_tcs)

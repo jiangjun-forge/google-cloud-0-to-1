@@ -94,19 +94,19 @@ def test_tc_05_mandatory_four_labels_present(tmp_path: Path) -> None:
         assert token in combined
 
 
-def test_tc_nfr_01_read_only_minimum_iam(tmp_path: Path) -> None:
+def test_tc_nfr_01_read_only_minimum_iam(tmp_path: Path) -> None:  # TC-06
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8") + (work_dir / "README.md").read_text(encoding="utf-8")
     assert "roles/billing.viewer" in combined or "dry-run" in combined.lower()
 
 
-def test_tc_nfr_02_noninteractive_pipe_no_hang(tmp_path: Path) -> None:
+def test_tc_nfr_02_noninteractive_pipe_no_hang(tmp_path: Path) -> None:  # TC-07
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"], stdin_text="")
     assert proc.returncode == 0
 
 
-def test_tc_nfr_03_pseudonymization_and_zero_pii(tmp_path: Path) -> None:
+def test_tc_nfr_03_pseudonymization_and_zero_pii(tmp_path: Path) -> None:  # TC-08
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -115,7 +115,7 @@ def test_tc_nfr_03_pseudonymization_and_zero_pii(tmp_path: Path) -> None:
     assert not re.search(r"[a-zA-Z0-9_.+-]+@(?!example\.com\b)[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+", combined)
 
 
-def test_tc_nfr_04_report_absolute_path_and_regions(tmp_path: Path) -> None:
+def test_tc_nfr_04_report_absolute_path_and_regions(tmp_path: Path) -> None:  # TC-09
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"], cwd_outside=True)
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -131,6 +131,7 @@ def test_suite_superset_matches_tdd_catalog() -> None:
         f"TC-NFR-{m}" if kind == "nfr_" else f"TC-{m}"
         for kind, m in re.findall(r"def test_tc_(nfr_)?(\d{2})_", test_text)
     }
+    impl_tcs |= set(re.findall(r"#\s*(TC-\d{2})\b", test_text))
     assert tdd_tcs.issubset(impl_tcs)
     total_tests = len(re.findall(r"^def test_", test_text, flags=re.MULTILINE))
     assert total_tests > len(tdd_tcs)

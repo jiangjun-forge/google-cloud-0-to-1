@@ -125,17 +125,17 @@ def test_tc_07_mandatory_four_labels_in_remediation(tmp_path: Path) -> None:
     assert "--labels=managed-by=google-cloud-0-to-1,scenario=cloud-run-tui-ops,env=sample,created-by=customer-engineer" in joined
 
 
-def test_tc_nfr_01_read_only_non_destructive(tmp_path: Path) -> None:
+def test_tc_nfr_01_read_only_non_destructive(tmp_path: Path) -> None:  # TC-08
     proc, _ = _run_isolated(tmp_path, "--dry-run")
     assert proc.returncode == 0
 
 
-def test_tc_nfr_02_noninteractive_pipe_no_hang(tmp_path: Path) -> None:
+def test_tc_nfr_02_noninteractive_pipe_no_hang(tmp_path: Path) -> None:  # TC-09
     proc, _ = _run_isolated(tmp_path, "--dry-run", stdin_text="")
     assert proc.returncode == 0
 
 
-def test_tc_nfr_03_dry_run_completes_under_one_second(tmp_path: Path) -> None:
+def test_tc_nfr_03_dry_run_completes_under_one_second(tmp_path: Path) -> None:  # TC-10
     start = time.monotonic()
     proc, _ = _run_isolated(tmp_path, "--dry-run")
     elapsed = time.monotonic() - start
@@ -143,7 +143,7 @@ def test_tc_nfr_03_dry_run_completes_under_one_second(tmp_path: Path) -> None:
     assert elapsed < 1.5
 
 
-def test_tc_nfr_04_pseudonymization_and_absolute_report_path(tmp_path: Path) -> None:
+def test_tc_nfr_04_pseudonymization_and_absolute_report_path(tmp_path: Path) -> None:  # TC-11
     outside_cwd = tmp_path / "outside"
     outside_cwd.mkdir()
     proc, sandbox = _run_isolated(tmp_path, "--dry-run", cwd=outside_cwd)

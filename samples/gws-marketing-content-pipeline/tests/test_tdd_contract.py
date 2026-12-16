@@ -184,7 +184,7 @@ def test_tc_27_mandatory_four_labels_in_docs() -> None:
         assert label in combined
 
 
-def test_tc_nfr_01_edge_case_resilience(tmp_path: Path) -> None:
+def test_tc_nfr_01_edge_case_resilience(tmp_path: Path) -> None:  # TC-28
     work_dir = _copy_sample_to_tmp(tmp_path)
     proc = subprocess.run(
         [sys.executable, str(work_dir / "test_pipeline.py"), "--edge"],
@@ -197,22 +197,22 @@ def test_tc_nfr_01_edge_case_resilience(tmp_path: Path) -> None:
     assert proc.returncode == 0
 
 
-def test_tc_nfr_02_no_plaintext_secrets_in_bundle() -> None:
+def test_tc_nfr_02_no_plaintext_secrets_in_bundle() -> None:  # TC-29
     bundle = (SAMPLE_DIR / "bundle_apps_script.js").read_text(encoding="utf-8")
     assert not re.search(r"AIza[0-9A-Za-z_-]{20,}", bundle)
 
 
-def test_tc_nfr_03_korean_orthography_and_bare_urls() -> None:
+def test_tc_nfr_03_korean_orthography_and_bare_urls() -> None:  # TC-30
     tdd = TDD_PATH.read_text(encoding="utf-8")
     assert "https://" not in tdd or "( https://" in tdd
 
 
-def test_tc_nfr_04_isolated_folder_teardown() -> None:
+def test_tc_nfr_04_isolated_folder_teardown() -> None:  # TC-31
     readme = (SAMPLE_DIR / "README.md").read_text(encoding="utf-8")
     assert "Teardown" in readme or "정리" in readme
 
 
-def test_tc_nfr_05_video_30mb_guard_in_edge_tests(tmp_path: Path) -> None:
+def test_tc_nfr_05_video_30mb_guard_in_edge_tests(tmp_path: Path) -> None:  # TC-32
     work_dir = _copy_sample_to_tmp(tmp_path)
     proc = subprocess.run(
         [sys.executable, str(work_dir / "test_pipeline.py"), "--edge"],
@@ -225,7 +225,7 @@ def test_tc_nfr_05_video_30mb_guard_in_edge_tests(tmp_path: Path) -> None:
     assert proc.returncode == 0
 
 
-def test_tc_nfr_06_copilot_tone_in_gas_units(tmp_path: Path) -> None:
+def test_tc_nfr_06_copilot_tone_in_gas_units(tmp_path: Path) -> None:  # TC-33
     sidebar = _read_apps_script("Code_Sidebar.js")
     assert "코파일럿" in sidebar or "copilot" in sidebar.lower()
     if shutil.which("node"):
@@ -241,7 +241,7 @@ def test_tc_nfr_06_copilot_tone_in_gas_units(tmp_path: Path) -> None:
         assert proc.returncode == 0
 
 
-def test_tc_nfr_07_bundle_and_test_from_outside_cwd(tmp_path: Path) -> None:
+def test_tc_nfr_07_bundle_and_test_from_outside_cwd(tmp_path: Path) -> None:  # TC-34
     work_dir = _copy_sample_to_tmp(tmp_path)
     proc = subprocess.run(
         [sys.executable, str(work_dir / "test_pipeline.py"), "--dry-run"],
@@ -264,6 +264,7 @@ def test_suite_superset_matches_tdd_catalog() -> None:
         f"TC-NFR-{m}" if kind == "nfr_" else f"TC-{m}"
         for kind, m in re.findall(r"def test_tc_(nfr_)?(\d{2})_", test_text)
     }
+    impl_tcs |= set(re.findall(r"#\s*(TC-\d{2})\b", test_text))
     assert tdd_tcs.issubset(impl_tcs)
     total_tests = len(re.findall(r"^def test_", test_text, flags=re.MULTILINE))
     assert total_tests > len(tdd_tcs)

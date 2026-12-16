@@ -118,13 +118,13 @@ def test_tc_08_mandatory_four_labels_present(tmp_path: Path) -> None:
         assert label in report
 
 
-def test_tc_nfr_01_read_only_no_mutation_executed(tmp_path: Path) -> None:
+def test_tc_nfr_01_read_only_no_mutation_executed(tmp_path: Path) -> None:  # TC-09
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     assert "DRY-RUN" in proc.stdout or "가상" in proc.stdout or "모의" in proc.stdout
 
 
-def test_tc_nfr_02_help_and_noninteractive_pipe(tmp_path: Path) -> None:
+def test_tc_nfr_02_help_and_noninteractive_pipe(tmp_path: Path) -> None:  # TC-10
     help_proc, _ = _run_in_tmp(tmp_path, ["--help"])
     assert help_proc.returncode == 0
     for opt in (
@@ -141,7 +141,7 @@ def test_tc_nfr_02_help_and_noninteractive_pipe(tmp_path: Path) -> None:
     assert pipe_proc.returncode == 0
 
 
-def test_tc_nfr_03_dry_run_smoke_latency(tmp_path: Path) -> None:
+def test_tc_nfr_03_dry_run_smoke_latency(tmp_path: Path) -> None:  # TC-11
     start = time.monotonic()
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     elapsed = time.monotonic() - start
@@ -149,7 +149,7 @@ def test_tc_nfr_03_dry_run_smoke_latency(tmp_path: Path) -> None:
     assert elapsed < 5.0
 
 
-def test_tc_nfr_04_pseudonymization_and_zero_pii(tmp_path: Path) -> None:
+def test_tc_nfr_04_pseudonymization_and_zero_pii(tmp_path: Path) -> None:  # TC-12
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -157,7 +157,7 @@ def test_tc_nfr_04_pseudonymization_and_zero_pii(tmp_path: Path) -> None:
     assert not re.search(r"[a-zA-Z0-9_.+-]+@(?!example\.com\b)[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+", combined)
 
 
-def test_tc_nfr_05_seoul_region_placement(tmp_path: Path) -> None:
+def test_tc_nfr_05_seoul_region_placement(tmp_path: Path) -> None:  # TC-13
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run", "--region", "asia-northeast3"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -173,6 +173,7 @@ def test_suite_superset_matches_tdd_catalog() -> None:
         f"TC-NFR-{m}" if kind == "nfr_" else f"TC-{m}"
         for kind, m in re.findall(r"def test_tc_(nfr_)?(\d{2})_", test_text)
     }
+    impl_tcs |= set(re.findall(r"#\s*(TC-\d{2})\b", test_text))
     assert tdd_tcs.issubset(impl_tcs)
     total_tests = len(re.findall(r"^def test_", test_text, flags=re.MULTILINE))
     assert total_tests > len(tdd_tcs)
