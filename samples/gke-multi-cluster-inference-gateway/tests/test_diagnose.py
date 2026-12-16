@@ -40,35 +40,35 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_global_alb_url_map_routing(tmp_path: Path) -> None:
+def test_tc_01_global_alb_url_map_routing(tmp_path: Path) -> None:  # TC-01
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "CHK-01" in combined or "URL Map" in combined
 
 
-def test_tc_02_least_request_kv_cache_and_timeout(tmp_path: Path) -> None:
+def test_tc_02_least_request_kv_cache_and_timeout(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "LEAST_REQUEST" in combined
 
 
-def test_tc_03_circuit_breaker_and_outlier_detection(tmp_path: Path) -> None:
+def test_tc_03_circuit_breaker_and_outlier_detection(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "Outlier" in combined or "outlier" in combined or "서킷" in combined
 
 
-def test_tc_04_hybrid_and_internet_neg_integrity(tmp_path: Path) -> None:
+def test_tc_04_hybrid_and_internet_neg_integrity(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "NEG" in combined
 
 
-def test_tc_05_report_md_and_json_output(tmp_path: Path) -> None:
+def test_tc_05_report_md_and_json_output(tmp_path: Path) -> None:  # TC-05
     proc_json, _ = _run_in_tmp(
         tmp_path, ["--dry-run", "--inference-path", "/v1/responses", "--json"]
     )
@@ -80,7 +80,7 @@ def test_tc_05_report_md_and_json_output(tmp_path: Path) -> None:
     assert (work_dir / "report.md").exists()
 
 
-def test_tc_06_official_three_constraints_chk06_to_chk08(tmp_path: Path) -> None:
+def test_tc_06_official_three_constraints_chk06_to_chk08(tmp_path: Path) -> None:  # TC-06
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -88,7 +88,7 @@ def test_tc_06_official_three_constraints_chk06_to_chk08(tmp_path: Path) -> None
         assert chk in report
 
 
-def test_tc_07_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_07_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-07
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (work_dir / "report.md").read_text(encoding="utf-8") + (work_dir / "README.md").read_text(encoding="utf-8")

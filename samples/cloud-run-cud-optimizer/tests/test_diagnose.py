@@ -40,7 +40,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_cli_options_contract(tmp_path: Path) -> None:
+def test_tc_01_cli_options_contract(tmp_path: Path) -> None:  # TC-01
     proc, _ = _run_in_tmp(tmp_path, ["--help"])
     assert proc.returncode == 0
     for opt in (
@@ -55,14 +55,14 @@ def test_tc_01_cli_options_contract(tmp_path: Path) -> None:
         assert opt in proc.stdout
 
 
-def test_tc_02_cloud_run_pre_optimization_audit(tmp_path: Path) -> None:
+def test_tc_02_cloud_run_pre_optimization_audit(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "min-instances" in combined or "CPU" in combined
 
 
-def test_tc_03_trough_and_custom_safety_margin(tmp_path: Path) -> None:
+def test_tc_03_trough_and_custom_safety_margin(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(
         tmp_path, ["--dry-run", "--lookback-days", "120", "--safety-margin", "0.80"]
     )
@@ -72,7 +72,7 @@ def test_tc_03_trough_and_custom_safety_margin(tmp_path: Path) -> None:
     assert "80" in combined or "0.80" in combined
 
 
-def test_tc_04_dry_run_smoke_latency(tmp_path: Path) -> None:
+def test_tc_04_dry_run_smoke_latency(tmp_path: Path) -> None:  # TC-04
     start = time.monotonic()
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     elapsed = time.monotonic() - start
@@ -80,14 +80,14 @@ def test_tc_04_dry_run_smoke_latency(tmp_path: Path) -> None:
     assert elapsed < 5.0
 
 
-def test_tc_05_report_md_and_billing_console_url(tmp_path: Path) -> None:
+def test_tc_05_report_md_and_billing_console_url(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"], cwd_outside=True)
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
     assert "https://console.cloud.google.com/billing" in report
 
 
-def test_tc_06_json_structured_output(tmp_path: Path) -> None:
+def test_tc_06_json_structured_output(tmp_path: Path) -> None:  # TC-06
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "--json"])
     assert proc.returncode == 0
     payload = json.JSONDecoder().raw_decode(proc.stdout, proc.stdout.index("{"))[0]
@@ -95,7 +95,7 @@ def test_tc_06_json_structured_output(tmp_path: Path) -> None:
     assert payload
 
 
-def test_tc_07_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_07_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-07
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")

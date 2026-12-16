@@ -38,7 +38,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_multi_turn_session_vs_single_query(tmp_path: Path) -> None:
+def test_tc_01_multi_turn_session_vs_single_query(tmp_path: Path) -> None:  # TC-01
     proc1, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc1.returncode == 0
     proc2, _ = _run_in_tmp(
@@ -47,14 +47,14 @@ def test_tc_01_multi_turn_session_vs_single_query(tmp_path: Path) -> None:
     assert proc2.returncode == 0
 
 
-def test_tc_02_inline_six_pii_masking_and_emp_hash(tmp_path: Path) -> None:
+def test_tc_02_inline_six_pii_masking_and_emp_hash(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
     assert "emp-" in report
 
 
-def test_tc_03_bigquery_embedding_and_orthogonal_fallback(tmp_path: Path) -> None:
+def test_tc_03_bigquery_embedding_and_orthogonal_fallback(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(
         tmp_path, ["--dry-run", "--model", "gemini_embedding_001"]
     )
@@ -63,14 +63,14 @@ def test_tc_03_bigquery_embedding_and_orthogonal_fallback(tmp_path: Path) -> Non
     assert "ML.GENERATE_EMBEDDING" in combined or "512" in combined
 
 
-def test_tc_04_auto_k_and_fixed_k_cosine_clustering(tmp_path: Path) -> None:
+def test_tc_04_auto_k_and_fixed_k_cosine_clustering(tmp_path: Path) -> None:  # TC-04
     proc_auto, _ = _run_in_tmp(tmp_path, ["--dry-run", "--clusters", "auto"])
     assert proc_auto.returncode == 0
     proc_fixed, _ = _run_in_tmp(tmp_path, ["--dry-run", "--clusters", "10"])
     assert proc_fixed.returncode == 0
 
 
-def test_tc_05_3r_asset_mapping_and_custom_output(tmp_path: Path) -> None:
+def test_tc_05_3r_asset_mapping_and_custom_output(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(
         tmp_path, ["--dry-run", "--output", "custom_report.md"]
     )
@@ -81,7 +81,7 @@ def test_tc_05_3r_asset_mapping_and_custom_output(tmp_path: Path) -> None:
     assert "3R" in content or "에이전트" in content or "도구" in content
 
 
-def test_tc_06_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_06_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-06
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (work_dir / "report.md").read_text(encoding="utf-8") + (work_dir / "README.md").read_text(encoding="utf-8")

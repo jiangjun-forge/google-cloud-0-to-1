@@ -117,7 +117,7 @@ python diagnose.py --config && python diagnose.py
 - **테스트 환경**: Python 3.11+ 공용 가상 환경, `gcloud` CLI 인증 상태 (`--dry-run` 시 불필요).
 - **모의 데이터**: `--dry-run` 실행 시 모의 버킷(`secure-media-archive`), 에이전트 풀(`on-prem-posix-pool`) 및 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
 - **합격 기준 (Exit Criteria)**:
-  - `TC-01`~`TC-06`, `TC-07`~`TC-10` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - 전체 테스트 케이스, 전체 테스트 케이스 전 항목 100% 통과 및 종료 코드 0 반환.
   - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 PII 잔존 0건.
   - 실환경 검증 환경 가용 시 `TC-02`, `TC-07` 비파괴 사전 점검 정상 동작 확인.
 

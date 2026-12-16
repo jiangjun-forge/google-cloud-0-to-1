@@ -39,14 +39,14 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_official_logging_guide(tmp_path: Path) -> None:
+def test_tc_01_official_logging_guide(tmp_path: Path) -> None:  # TC-01
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "BigQuery" in combined
 
 
-def test_tc_02_bigquery_aggregation_sql_and_days(tmp_path: Path) -> None:
+def test_tc_02_bigquery_aggregation_sql_and_days(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run", "-d", "14"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -54,7 +54,7 @@ def test_tc_02_bigquery_aggregation_sql_and_days(tmp_path: Path) -> None:
     assert "SELECT" in combined
 
 
-def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:
+def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:  # TC-03
     start = time.monotonic()
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     elapsed = time.monotonic() - start
@@ -62,7 +62,7 @@ def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:
     assert elapsed < 5.0
 
 
-def test_tc_04_report_md_generated_from_outside_cwd(tmp_path: Path) -> None:
+def test_tc_04_report_md_generated_from_outside_cwd(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"], cwd_outside=True)
     assert proc.returncode == 0
     report_path = work_dir / "report.md"
@@ -70,7 +70,7 @@ def test_tc_04_report_md_generated_from_outside_cwd(tmp_path: Path) -> None:
     assert len(report_path.read_text(encoding="utf-8").strip()) > 100
 
 
-def test_tc_05_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_05_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (work_dir / "report.md").read_text(encoding="utf-8") + (work_dir / "README.md").read_text(encoding="utf-8")

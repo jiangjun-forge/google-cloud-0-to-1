@@ -112,7 +112,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 - **모의 데이터셋**: `--dry-run` 모드 내장 시뮬레이션 인퍼런스 로그(`sample-project-id`, `ENFORCEABLE_ALLOWED` 및 `NOT_ENFORCEABLE` 혼재 표본)를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-08** 및 **TC-09**~**TC-12** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. 해당 테스트 케이스~해당 테스트 케이스 및 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. 생성된 `report.md`에 실제 프로젝트 ID, 개인 식별 정보(PII), API 키가 잔존하지 않음.
   3. 실환경 검증 시(`python diagnose.py --project-id <PROJECT_ID>`) `roles/logging.viewer`, `roles/serviceusage.serviceUsageViewer`, `roles/resourcemanager.viewer` 최소 권한만으로 정상 완료됨.
 

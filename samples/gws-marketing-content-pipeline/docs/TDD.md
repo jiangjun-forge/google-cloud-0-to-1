@@ -179,7 +179,7 @@ All contents, designs, and code examples are subject to change, modification, or
 - **기대 결과 (Pass 기준)**: API Key 하드코딩 0건이며 `PropertiesService.getUserProperties()` 격리 볼트만 사용한다.
 
 ### TC-30: 한글 맞춤법 복합어 띄어쓰기 및 문서 표준 준수 검증
-- **사전 조건**: `prompts/*.md` 및 `docs/{BRD,SDD,TDD}.md` 존재.
+- **사전 조건**: `prompts/*.md` 및 `docs/*.md` 존재.
 - **실행 명령**: 프롬프트 템플릿 및 문서 정적 린트 검사
 - **기대 결과 (Pass 기준)**: 이모지 및 중간 점 잔존 0건, 한글 복합 명사 띄어쓰기 및 Bare URL 괄호 병기 표준을 준수한다.
 
@@ -254,9 +254,9 @@ python3 test_pipeline.py --live --api-key "<YOUR_GEMINI_API_KEY>"
 - **테스트 환경**: Python 3.11+ 공용 가상 환경 및 Node.js (V8 런타임, `node -c` 및 `--gas` 단위 테스트용).
 - **모의 데이터**: `--dry-run`, `--scenario`, `--edge`, `--gas` 실행 시 내장 모의 캠페인/JSON 페이로드를 사용하여 API Key 및 외부 호출 없이 검증한다.
 - **합격 기준 (Exit Criteria)**:
-  - `TC-01`~`TC-27`, `TC-28`~`TC-34` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - 전체 테스트 케이스, 전체 테스트 케이스 전 항목 100% 통과 및 종료 코드 0 반환.
   - 소스 코드, 번들 및 문서 내 실제 API Key 및 PII 잔존 0건.
-  - API Key 가용 시 `TC-01`, `TC-04` 라이브 엔드포인트 응답 정상 확인.
+  - API Key 가용 시 라이브 엔드포인트 응답 정상 확인.
 
 ---
 

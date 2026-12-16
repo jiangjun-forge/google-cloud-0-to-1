@@ -40,7 +40,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_spend_cap_and_overage_analysis(tmp_path: Path) -> None:
+def test_tc_01_spend_cap_and_overage_analysis(tmp_path: Path) -> None:  # TC-01
     proc, work_dir = _run_in_tmp(
         tmp_path, ["--dry-run", "--spend-cap-usd", "2500", "--alert-threshold", "70"]
     )
@@ -50,7 +50,7 @@ def test_tc_01_spend_cap_and_overage_analysis(tmp_path: Path) -> None:
     assert "70%" in combined
 
 
-def test_tc_02_restrict_service_usage_apikeys_check(tmp_path: Path) -> None:
+def test_tc_02_restrict_service_usage_apikeys_check(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -58,7 +58,7 @@ def test_tc_02_restrict_service_usage_apikeys_check(tmp_path: Path) -> None:
     assert "restrictServiceUsage" in combined
 
 
-def test_tc_03_generativelanguage_api_disable_check(tmp_path: Path) -> None:
+def test_tc_03_generativelanguage_api_disable_check(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -66,21 +66,21 @@ def test_tc_03_generativelanguage_api_disable_check(tmp_path: Path) -> None:
     assert "services disable" in combined
 
 
-def test_tc_04_billing_rbac_overprivilege_check(tmp_path: Path) -> None:
+def test_tc_04_billing_rbac_overprivilege_check(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "roles/billing.admin" in combined or "roles/billing.user" in combined
 
 
-def test_tc_05_remediation_commands_and_report_md(tmp_path: Path) -> None:
+def test_tc_05_remediation_commands_and_report_md(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"], cwd_outside=True)
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
     assert "gcloud" in report
 
 
-def test_tc_06_json_structured_output(tmp_path: Path) -> None:
+def test_tc_06_json_structured_output(tmp_path: Path) -> None:  # TC-06
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "--json"])
     assert proc.returncode == 0
     payload = json.JSONDecoder().raw_decode(proc.stdout, proc.stdout.index("{"))[0]
@@ -88,7 +88,7 @@ def test_tc_06_json_structured_output(tmp_path: Path) -> None:
     assert payload
 
 
-def test_tc_07_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_07_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-07
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (work_dir / "report.md").read_text(encoding="utf-8") + (work_dir / "README.md").read_text(encoding="utf-8")

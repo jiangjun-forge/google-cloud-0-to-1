@@ -39,7 +39,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_cli_options_and_datastore_bucket_params(tmp_path: Path) -> None:
+def test_tc_01_cli_options_and_datastore_bucket_params(tmp_path: Path) -> None:  # TC-01
     help_proc, _ = _run_in_tmp(tmp_path, ["--help"])
     assert help_proc.returncode == 0
     for opt in ("--dry-run", "--config", "-p", "-b", "-d", "-l", "-q"):
@@ -61,14 +61,14 @@ def test_tc_01_cli_options_and_datastore_bucket_params(tmp_path: Path) -> None:
     assert "enterprise-knowledge-ds" in combined
 
 
-def test_tc_02_index_ratio_parser_sa_grounding(tmp_path: Path) -> None:
+def test_tc_02_index_ratio_parser_sa_grounding(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert any(tok in combined for tok in ("DIGITAL_PARSER", "LAYOUT_PARSER", "WARNING", "OK"))
 
 
-def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:
+def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:  # TC-03
     start = time.monotonic()
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     elapsed = time.monotonic() - start
@@ -76,7 +76,7 @@ def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:
     assert elapsed < 5.0
 
 
-def test_tc_04_delta_reindex_and_layout_parser_guide(tmp_path: Path) -> None:
+def test_tc_04_delta_reindex_and_layout_parser_guide(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -84,13 +84,13 @@ def test_tc_04_delta_reindex_and_layout_parser_guide(tmp_path: Path) -> None:
     assert "https://console.cloud.google.com/" in combined
 
 
-def test_tc_05_report_md_generation(tmp_path: Path) -> None:
+def test_tc_05_report_md_generation(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     assert (work_dir / "report.md").exists()
 
 
-def test_tc_06_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_06_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-06
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (work_dir / "report.md").read_text(encoding="utf-8") + (work_dir / "README.md").read_text(encoding="utf-8")

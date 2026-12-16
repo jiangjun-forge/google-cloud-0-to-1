@@ -40,7 +40,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_cli_options_and_threshold_params(tmp_path: Path) -> None:
+def test_tc_01_cli_options_and_threshold_params(tmp_path: Path) -> None:  # TC-01
     help_proc, _ = _run_in_tmp(tmp_path, ["--help"])
     assert help_proc.returncode == 0
     for opt in (
@@ -63,7 +63,7 @@ def test_tc_01_cli_options_and_threshold_params(tmp_path: Path) -> None:
     assert "30" in combined
 
 
-def test_tc_02_four_tier_activity_and_dormant_savings(tmp_path: Path) -> None:
+def test_tc_02_four_tier_activity_and_dormant_savings(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -71,7 +71,7 @@ def test_tc_02_four_tier_activity_and_dormant_savings(tmp_path: Path) -> None:
     assert "%" in combined
 
 
-def test_tc_03_bigquery_partitioned_clustered_ddl(tmp_path: Path) -> None:
+def test_tc_03_bigquery_partitioned_clustered_ddl(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(
         tmp_path, ["--dry-run", "--dataset", "ge_finops", "--table", "adoption_daily"]
     )
@@ -83,7 +83,7 @@ def test_tc_03_bigquery_partitioned_clustered_ddl(tmp_path: Path) -> None:
     assert "CLUSTER BY" in combined
 
 
-def test_tc_04_dry_run_smoke_latency(tmp_path: Path) -> None:
+def test_tc_04_dry_run_smoke_latency(tmp_path: Path) -> None:  # TC-04
     start = time.monotonic()
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     elapsed = time.monotonic() - start
@@ -91,7 +91,7 @@ def test_tc_04_dry_run_smoke_latency(tmp_path: Path) -> None:
     assert elapsed < 5.0
 
 
-def test_tc_05_json_structured_output(tmp_path: Path) -> None:
+def test_tc_05_json_structured_output(tmp_path: Path) -> None:  # TC-05
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "--json"])
     assert proc.returncode == 0
     payload = json.JSONDecoder().raw_decode(proc.stdout, proc.stdout.index("{"))[0]
@@ -99,14 +99,14 @@ def test_tc_05_json_structured_output(tmp_path: Path) -> None:
     assert payload
 
 
-def test_tc_06_workspace_console_url_and_report_md(tmp_path: Path) -> None:
+def test_tc_06_workspace_console_url_and_report_md(tmp_path: Path) -> None:  # TC-06
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"], cwd_outside=True)
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
     assert "https://admin.google.com" in report or "https://console.cloud.google.com" in report
 
 
-def test_tc_07_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_07_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-07
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (

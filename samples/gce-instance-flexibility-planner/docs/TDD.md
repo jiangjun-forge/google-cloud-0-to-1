@@ -127,7 +127,7 @@ python diagnose.py --platform gce --base-machine n4-standard-16 --json
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 서울 리전(`asia-northeast3`), `n2-standard-8` 기준 모의 노드 풀 및 MIG 구성을 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-08** 및 **TC-09**~**TC-13** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. 해당 테스트 케이스~해당 테스트 케이스 및 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
 
@@ -137,7 +137,7 @@ python diagnose.py --platform gce --base-machine n4-standard-16 --json
 
 ### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
 
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| 기능 요구 (`FR`) | 테스트 ID | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | `FR-01` | `TC-01` | 단일 머신 GKE 노드 풀 및 MIG 취약점 목록 식별 검증 |
 | `FR-02` | `TC-02` | 커스텀 `--platform gke --base-machine n4-standard-16` 5단계 랭킹 검증 |

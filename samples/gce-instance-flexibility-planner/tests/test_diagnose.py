@@ -40,14 +40,14 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_single_machine_vulnerability_scan(tmp_path: Path) -> None:
+def test_tc_01_single_machine_vulnerability_scan(tmp_path: Path) -> None:  # TC-01
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "instanceFlexibilityPolicy" in combined or "SINGLE_MACHINE" in combined or "단일 머신" in combined
 
 
-def test_tc_02_five_tier_fallback_ranking(tmp_path: Path) -> None:
+def test_tc_02_five_tier_fallback_ranking(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(
         tmp_path,
         [
@@ -65,7 +65,7 @@ def test_tc_02_five_tier_fallback_ranking(tmp_path: Path) -> None:
     assert "n4-standard-16" in combined
 
 
-def test_tc_03_gke_custom_computeclass_yaml(tmp_path: Path) -> None:
+def test_tc_03_gke_custom_computeclass_yaml(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -74,7 +74,7 @@ def test_tc_03_gke_custom_computeclass_yaml(tmp_path: Path) -> None:
     assert "optimizeRulePriority" in report
 
 
-def test_tc_04_mig_instance_selections_and_bulk_insert(tmp_path: Path) -> None:
+def test_tc_04_mig_instance_selections_and_bulk_insert(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -82,14 +82,14 @@ def test_tc_04_mig_instance_selections_and_bulk_insert(tmp_path: Path) -> None:
     assert "bulkInsert" in report
 
 
-def test_tc_05_flex_cud_portfolio_guide(tmp_path: Path) -> None:
+def test_tc_05_flex_cud_portfolio_guide(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
     assert "Flex" in report or "Flexible CUD" in report
 
 
-def test_tc_06_report_md_generated_from_outside_cwd(tmp_path: Path) -> None:
+def test_tc_06_report_md_generated_from_outside_cwd(tmp_path: Path) -> None:  # TC-06
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"], cwd_outside=True)
     assert proc.returncode == 0
     report_path = work_dir / "report.md"
@@ -97,7 +97,7 @@ def test_tc_06_report_md_generated_from_outside_cwd(tmp_path: Path) -> None:
     assert len(report_path.read_text(encoding="utf-8").strip()) > 100
 
 
-def test_tc_07_json_structured_output(tmp_path: Path) -> None:
+def test_tc_07_json_structured_output(tmp_path: Path) -> None:  # TC-07
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "--json"])
     assert proc.returncode == 0
     payload = json.JSONDecoder().raw_decode(proc.stdout, proc.stdout.index("{"))[0]
@@ -105,7 +105,7 @@ def test_tc_07_json_structured_output(tmp_path: Path) -> None:
     assert payload
 
 
-def test_tc_08_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_08_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-08
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")

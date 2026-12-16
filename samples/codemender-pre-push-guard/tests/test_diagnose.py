@@ -39,7 +39,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_codemender_cli_and_auth_four_checks(tmp_path: Path) -> None:
+def test_tc_01_codemender_cli_and_auth_four_checks(tmp_path: Path) -> None:  # TC-01
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -47,14 +47,14 @@ def test_tc_01_codemender_cli_and_auth_four_checks(tmp_path: Path) -> None:
     assert "PASS" in combined
 
 
-def test_tc_02_install_hook_dry_run_simulation(tmp_path: Path) -> None:
+def test_tc_02_install_hook_dry_run_simulation(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run", "--install-hook"])
     assert proc.returncode == 0
     assert not (work_dir / ".git" / "hooks" / "pre-push").exists()
     assert "pre-push" in proc.stdout or "pre-push" in (work_dir / "report.md").read_text(encoding="utf-8")
 
 
-def test_tc_03_diff_quick_safe_shell_synthesis(tmp_path: Path) -> None:
+def test_tc_03_diff_quick_safe_shell_synthesis(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(
         tmp_path,
         [
@@ -78,7 +78,7 @@ def test_tc_03_diff_quick_safe_shell_synthesis(tmp_path: Path) -> None:
     assert "CRITICAL,HIGH" in combined
 
 
-def test_tc_04_report_md_generated_from_outside_cwd(tmp_path: Path) -> None:
+def test_tc_04_report_md_generated_from_outside_cwd(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"], cwd_outside=True)
     assert proc.returncode == 0
     report_path = work_dir / "report.md"
@@ -86,7 +86,7 @@ def test_tc_04_report_md_generated_from_outside_cwd(tmp_path: Path) -> None:
     assert len(report_path.read_text(encoding="utf-8").strip()) > 100
 
 
-def test_tc_05_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_05_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")

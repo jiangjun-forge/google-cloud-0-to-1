@@ -53,7 +53,7 @@ def _load_diagnose_module():
     return mod
 
 
-def test_tc_01_semantic_duplicate_gate(tmp_path: Path) -> None:
+def test_tc_01_semantic_duplicate_gate(tmp_path: Path) -> None:  # TC-01
     proc, work_dir = _run_in_tmp(
         tmp_path, ["--dry-run", "--check-duplicate", "사내 휴가 규정 Q&A 챗봇"]
     )
@@ -62,7 +62,7 @@ def test_tc_01_semantic_duplicate_gate(tmp_path: Path) -> None:
     assert "REHYDRATE" in combined or "REUSE" in combined or "중복" in combined
 
 
-def test_tc_02_catalog_aspect_and_ttl_metadata(tmp_path: Path) -> None:
+def test_tc_02_catalog_aspect_and_ttl_metadata(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -70,7 +70,7 @@ def test_tc_02_catalog_aspect_and_ttl_metadata(tmp_path: Path) -> None:
     assert "TTL" in report
 
 
-def test_tc_03_cohort_classification_decisions(tmp_path: Path) -> None:
+def test_tc_03_cohort_classification_decisions(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -78,7 +78,7 @@ def test_tc_03_cohort_classification_decisions(tmp_path: Path) -> None:
         assert decision in report
 
 
-def test_tc_04_bigquery_graph_lineage_gql(tmp_path: Path) -> None:
+def test_tc_04_bigquery_graph_lineage_gql(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -87,7 +87,7 @@ def test_tc_04_bigquery_graph_lineage_gql(tmp_path: Path) -> None:
     assert "CREATE OR REPLACE PROPERTY GRAPH" in src
 
 
-def test_tc_05_upstream_caller_drain_and_sever(tmp_path: Path) -> None:
+def test_tc_05_upstream_caller_drain_and_sever(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -95,14 +95,14 @@ def test_tc_05_upstream_caller_drain_and_sever(tmp_path: Path) -> None:
         assert token in report
 
 
-def test_tc_06_iam_revoke_commands(tmp_path: Path) -> None:
+def test_tc_06_iam_revoke_commands(tmp_path: Path) -> None:  # TC-06
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
     assert "remove-iam-policy-binding" in report
 
 
-def test_tc_07_secret_redaction_and_cryo_bucket(tmp_path: Path) -> None:
+def test_tc_07_secret_redaction_and_cryo_bucket(tmp_path: Path) -> None:  # TC-07
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -113,14 +113,14 @@ def test_tc_07_secret_redaction_and_cryo_bucket(tmp_path: Path) -> None:
     }
 
 
-def test_tc_08_rehydrate_script_generation(tmp_path: Path) -> None:
+def test_tc_08_rehydrate_script_generation(tmp_path: Path) -> None:  # TC-08
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
     assert "rehydrate.sh" in report
 
 
-def test_tc_09_search_to_restore_cryo_lookup(tmp_path: Path) -> None:
+def test_tc_09_search_to_restore_cryo_lookup(tmp_path: Path) -> None:  # TC-09
     proc, work_dir = _run_in_tmp(
         tmp_path, ["--dry-run", "--restore-query", "법인세 판례 검색"]
     )
@@ -130,14 +130,14 @@ def test_tc_09_search_to_restore_cryo_lookup(tmp_path: Path) -> None:
     assert "rehydrate.sh" in combined
 
 
-def test_tc_10_production_graduation_pipeline(tmp_path: Path) -> None:
+def test_tc_10_production_graduation_pipeline(tmp_path: Path) -> None:  # TC-10
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
     assert "GRADUATED" in report
 
 
-def test_tc_11_report_generated_from_outside_cwd(tmp_path: Path) -> None:
+def test_tc_11_report_generated_from_outside_cwd(tmp_path: Path) -> None:  # TC-11
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"], cwd_outside=True)
     assert proc.returncode == 0
     report_path = work_dir / "report.md"
@@ -145,7 +145,7 @@ def test_tc_11_report_generated_from_outside_cwd(tmp_path: Path) -> None:
     assert len(report_path.read_text(encoding="utf-8").strip()) > 100
 
 
-def test_tc_12_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_12_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-12
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")

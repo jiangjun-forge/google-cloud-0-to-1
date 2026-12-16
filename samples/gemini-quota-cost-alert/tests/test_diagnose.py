@@ -39,7 +39,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_cli_options_and_topic_budget_override(tmp_path: Path) -> None:
+def test_tc_01_cli_options_and_topic_budget_override(tmp_path: Path) -> None:  # TC-01
     help_proc, _ = _run_in_tmp(tmp_path, ["--help"])
     assert help_proc.returncode == 0
     for opt in (
@@ -61,14 +61,14 @@ def test_tc_01_cli_options_and_topic_budget_override(tmp_path: Path) -> None:
     assert "prod-cap" in combined
 
 
-def test_tc_02_budget_pubsub_functions_diagnosis(tmp_path: Path) -> None:
+def test_tc_02_budget_pubsub_functions_diagnosis(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "Pub/Sub" in combined or "Budget" in combined or "예산" in combined
 
 
-def test_tc_03_dry_run_smoke_latency_and_payload(tmp_path: Path) -> None:
+def test_tc_03_dry_run_smoke_latency_and_payload(tmp_path: Path) -> None:  # TC-03
     start = time.monotonic()
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     elapsed = time.monotonic() - start
@@ -78,7 +78,7 @@ def test_tc_03_dry_run_smoke_latency_and_payload(tmp_path: Path) -> None:
     assert "costAmount" in combined or "budgetAmount" in combined
 
 
-def test_tc_04_console_urls_and_report_md(tmp_path: Path) -> None:
+def test_tc_04_console_urls_and_report_md(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -86,7 +86,7 @@ def test_tc_04_console_urls_and_report_md(tmp_path: Path) -> None:
     assert "gcloud" in report
 
 
-def test_tc_05_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_05_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (work_dir / "report.md").read_text(encoding="utf-8") + (work_dir / "README.md").read_text(encoding="utf-8")

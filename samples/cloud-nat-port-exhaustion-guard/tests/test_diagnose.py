@@ -39,7 +39,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_cli_options_and_router_nat_params(tmp_path: Path) -> None:
+def test_tc_01_cli_options_and_router_nat_params(tmp_path: Path) -> None:  # TC-01
     help_proc, _ = _run_in_tmp(tmp_path, ["--help"])
     assert help_proc.returncode == 0
     for opt in ("--dry-run", "--config", "-p", "-d", "--nat", "-r", "--router"):
@@ -53,7 +53,7 @@ def test_tc_01_cli_options_and_router_nat_params(tmp_path: Path) -> None:
     assert "nat-gw-prod" in combined
 
 
-def test_tc_02_dpa_and_drop_telemetry_severity(tmp_path: Path) -> None:
+def test_tc_02_dpa_and_drop_telemetry_severity(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -62,7 +62,7 @@ def test_tc_02_dpa_and_drop_telemetry_severity(tmp_path: Path) -> None:
     assert "1,420" in combined or "1420" in combined
 
 
-def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:
+def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:  # TC-03
     start = time.monotonic()
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     elapsed = time.monotonic() - start
@@ -70,7 +70,7 @@ def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:
     assert elapsed < 5.0
 
 
-def test_tc_04_dpa_min_ports_and_kernel_retries(tmp_path: Path) -> None:
+def test_tc_04_dpa_min_ports_and_kernel_retries(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -79,7 +79,7 @@ def test_tc_04_dpa_min_ports_and_kernel_retries(tmp_path: Path) -> None:
     assert "tcp_syn_retries" in combined
 
 
-def test_tc_05_report_md_and_console_url(tmp_path: Path) -> None:
+def test_tc_05_report_md_and_console_url(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"], cwd_outside=True)
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -87,7 +87,7 @@ def test_tc_05_report_md_and_console_url(tmp_path: Path) -> None:
     assert "https://console.cloud.google.com/" in (report + (work_dir / "README.md").read_text(encoding="utf-8"))
 
 
-def test_tc_06_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_06_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-06
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (work_dir / "report.md").read_text(encoding="utf-8") + (work_dir / "README.md").read_text(encoding="utf-8")

@@ -39,7 +39,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_cli_options_and_param_overrides(tmp_path: Path) -> None:
+def test_tc_01_cli_options_and_param_overrides(tmp_path: Path) -> None:  # TC-01
     help_proc, _ = _run_in_tmp(tmp_path, ["--help"])
     assert help_proc.returncode == 0
     for opt in (
@@ -61,14 +61,14 @@ def test_tc_01_cli_options_and_param_overrides(tmp_path: Path) -> None:
     assert "BigQuery" in combined
 
 
-def test_tc_02_bigquery_and_vertex_logging_status(tmp_path: Path) -> None:
+def test_tc_02_bigquery_and_vertex_logging_status(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "BigQuery" in combined and "Vertex AI" in combined
 
 
-def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:
+def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:  # TC-03
     start = time.monotonic()
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     elapsed = time.monotonic() - start
@@ -76,7 +76,7 @@ def test_tc_03_dry_run_smoke_latency(tmp_path: Path) -> None:
     assert elapsed < 5.0
 
 
-def test_tc_04_console_urls_and_report_md(tmp_path: Path) -> None:
+def test_tc_04_console_urls_and_report_md(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -84,7 +84,7 @@ def test_tc_04_console_urls_and_report_md(tmp_path: Path) -> None:
     assert "SELECT" in report
 
 
-def test_tc_05_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_05_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (work_dir / "report.md").read_text(encoding="utf-8") + (work_dir / "README.md").read_text(encoding="utf-8")

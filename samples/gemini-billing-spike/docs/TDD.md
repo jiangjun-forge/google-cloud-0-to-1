@@ -109,7 +109,7 @@ python diagnose.py --days 30
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 모의 `serviceruntime` 148,250건 시계열 데이터를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-06**, **TC-07**~**TC-10** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. 해당 테스트 케이스~해당 테스트 케이스, 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID, 실제 API 키, PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
 

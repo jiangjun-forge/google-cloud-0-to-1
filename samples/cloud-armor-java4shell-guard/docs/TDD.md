@@ -121,7 +121,7 @@ python diagnose.py -p my-prod-project --policy prod-java-waf-policy --backend-se
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 모의 Java 워크로드 3건, `prod-java-waf-policy` 모의 CEL 규칙을 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-08** 및 **TC-09**~**TC-12** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. 해당 테스트 케이스~해당 테스트 케이스 및 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
 
@@ -131,7 +131,7 @@ python diagnose.py -p my-prod-project --policy prod-java-waf-policy --backend-se
 
 ### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
 
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| 기능 요구 (`FR`) | 테스트 ID | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | `FR-01` | `TC-01` | `--help` 6개 옵션 및 커스텀 `--policy`/`--backend-service` 파라미터 해석 검증 |
 | `FR-02` | `TC-02` | AVX-512 VBMI 머신 시리즈 및 `JDK_JAVA_OPTIONS` 미완화 워크로드 식별 검증 |

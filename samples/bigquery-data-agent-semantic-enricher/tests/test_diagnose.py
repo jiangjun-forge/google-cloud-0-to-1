@@ -38,7 +38,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_table_description_audit(tmp_path: Path) -> None:
+def test_tc_01_table_description_audit(tmp_path: Path) -> None:  # TC-01
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -46,7 +46,7 @@ def test_tc_01_table_description_audit(tmp_path: Path) -> None:
     assert "30" in combined
 
 
-def test_tc_02_column_coverage_and_abbreviations(tmp_path: Path) -> None:
+def test_tc_02_column_coverage_and_abbreviations(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -54,7 +54,7 @@ def test_tc_02_column_coverage_and_abbreviations(tmp_path: Path) -> None:
     assert "/" in combined
 
 
-def test_tc_03_knowledge_catalog_data_profile_audit(tmp_path: Path) -> None:
+def test_tc_03_knowledge_catalog_data_profile_audit(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -62,7 +62,7 @@ def test_tc_03_knowledge_catalog_data_profile_audit(tmp_path: Path) -> None:
     assert "Profile" in report or "프로파일" in report
 
 
-def test_tc_04_knowledge_catalog_glossary_formula_audit(tmp_path: Path) -> None:
+def test_tc_04_knowledge_catalog_glossary_formula_audit(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -70,7 +70,7 @@ def test_tc_04_knowledge_catalog_glossary_formula_audit(tmp_path: Path) -> None:
     assert "Glossary" in report or "용어집" in report
 
 
-def test_tc_05_readiness_score_and_report_generation(tmp_path: Path) -> None:
+def test_tc_05_readiness_score_and_report_generation(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -78,14 +78,14 @@ def test_tc_05_readiness_score_and_report_generation(tmp_path: Path) -> None:
     assert "100" in report
 
 
-def test_tc_06_enrich_plan_generation(tmp_path: Path) -> None:
+def test_tc_06_enrich_plan_generation(tmp_path: Path) -> None:  # TC-06
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run", "--enrich"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "보강" in combined or "Enrich" in combined or "enrich" in combined
 
 
-def test_tc_07_glossary_yaml_manifest_created(tmp_path: Path) -> None:
+def test_tc_07_glossary_yaml_manifest_created(tmp_path: Path) -> None:  # TC-07
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run", "--enrich"])
     assert proc.returncode == 0
     yaml_path = work_dir / "dataplex_glossary_terms.yaml"
@@ -94,18 +94,18 @@ def test_tc_07_glossary_yaml_manifest_created(tmp_path: Path) -> None:
     assert "terms" in content or "formula" in content or "display_name" in content
 
 
-def test_tc_08_apply_patch_simulation_dry_run(tmp_path: Path) -> None:
+def test_tc_08_apply_patch_simulation_dry_run(tmp_path: Path) -> None:  # TC-08
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "--enrich", "--apply"])
     assert proc.returncode == 0
 
 
-def test_tc_09_dry_run_smoke_cymbal_gold(tmp_path: Path) -> None:
+def test_tc_09_dry_run_smoke_cymbal_gold(tmp_path: Path) -> None:  # TC-09
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     assert (work_dir / "report.md").exists()
 
 
-def test_tc_10_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_10_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-10
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (work_dir / "report.md").read_text(encoding="utf-8") + (work_dir / "README.md").read_text(encoding="utf-8")

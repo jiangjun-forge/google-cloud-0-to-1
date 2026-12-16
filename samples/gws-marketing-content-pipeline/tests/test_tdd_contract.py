@@ -30,70 +30,70 @@ def _read_apps_script(name: str) -> str:
     return (SAMPLE_DIR / "apps-scripts" / name).read_text(encoding="utf-8")
 
 
-def test_tc_01_zero_gcp_api_key_auth() -> None:
+def test_tc_01_zero_gcp_api_key_auth() -> None:  # TC-01
     code = _read_apps_script("Code_Gemini.js")
     assert "generativelanguage.googleapis.com" in code
     assert "UserProperties" in _read_apps_script("Code_Config.js") or "UserProperties" in code
 
 
-def test_tc_02_drive_folder_and_nine_prompts() -> None:
+def test_tc_02_drive_folder_and_nine_prompts() -> None:  # TC-02
     ws = _read_apps_script("Code_Workspace.js")
     assert "ai_personas.json" in ws
     prompts_dir = SAMPLE_DIR / "prompts"
     assert prompts_dir.is_dir() and len(list(prompts_dir.glob("*.md"))) >= 9
 
 
-def test_tc_03_plan_and_spec_derivation() -> None:
+def test_tc_03_plan_and_spec_derivation() -> None:  # TC-03
     content = _read_apps_script("Code_Content.js")
     assert "PLAN" in content and "SPEC" in content
 
 
-def test_tc_04_multi_channel_copy_image_video() -> None:
+def test_tc_04_multi_channel_copy_image_video() -> None:  # TC-04
     content = _read_apps_script("Code_Content.js")
     assert "campaign_content" in content or "16:9" in content or "veo" in content.lower()
 
 
-def test_tc_05_persona_panel_synthesis() -> None:
+def test_tc_05_persona_panel_synthesis() -> None:  # TC-05
     fb = _read_apps_script("Code_Feedback.js")
     assert "persona" in fb.lower()
 
 
-def test_tc_06_google_forms_and_qr_binding() -> None:
+def test_tc_06_google_forms_and_qr_binding() -> None:  # TC-06
     ws = _read_apps_script("Code_Workspace.js")
     assert "FormApp" in ws
 
 
-def test_tc_07_persona_evaluation_and_video_voc() -> None:
+def test_tc_07_persona_evaluation_and_video_voc() -> None:  # TC-07
     fb = _read_apps_script("Code_Feedback.js")
     assert "eval" in fb.lower() or "feedback" in fb.lower()
 
 
-def test_tc_08_hitl_review_and_revision() -> None:
+def test_tc_08_hitl_review_and_revision() -> None:  # TC-08
     content = _read_apps_script("Code_Content.js")
     assert "revision" in content.lower() or "review" in content.lower() or "feedback" in content.lower()
 
 
-def test_tc_09_plain_sheet_logging() -> None:
+def test_tc_09_plain_sheet_logging() -> None:  # TC-09
     utils = _read_apps_script("Code_Utils.js")
     assert "SpreadsheetApp" in utils or "log" in utils.lower()
 
 
-def test_tc_10_vlm_image_analysis() -> None:
+def test_tc_10_vlm_image_analysis() -> None:  # TC-10
     fb = _read_apps_script("Code_Feedback.js")
     assert "image" in fb.lower() or "mime" in fb.lower()
 
 
-def test_tc_11_dynamic_round_detection() -> None:
+def test_tc_11_dynamic_round_detection() -> None:  # TC-11
     utils = _read_apps_script("Code_Utils.js")
     assert "round" in utils.lower() or "회차" in utils
 
 
-def test_tc_12_sidebar_status_no_modal() -> None:
+def test_tc_12_sidebar_status_no_modal() -> None:  # TC-12
     sidebar = _read_apps_script("Code_Sidebar.js")
     assert "HtmlService" in sidebar or "sidebar" in sidebar.lower()
 
 
-def test_tc_13_local_modular_test_suite(tmp_path: Path) -> None:
+def test_tc_13_local_modular_test_suite(tmp_path: Path) -> None:  # TC-13
     work_dir = _copy_sample_to_tmp(tmp_path)
     proc = subprocess.run(
         [sys.executable, str(work_dir / "test_pipeline.py"), "--dry-run"],
@@ -106,72 +106,72 @@ def test_tc_13_local_modular_test_suite(tmp_path: Path) -> None:
     assert proc.returncode == 0
 
 
-def test_tc_14_prompts_externalized_caching() -> None:
+def test_tc_14_prompts_externalized_caching() -> None:  # TC-14
     prompts_js = _read_apps_script("Code_Prompts.js")
     assert "DocumentApp" in prompts_js or "CacheService" in prompts_js or "fetch" in prompts_js.lower()
 
 
-def test_tc_15_action_menu_and_guardrails() -> None:
+def test_tc_15_action_menu_and_guardrails() -> None:  # TC-15
     menu = _read_apps_script("Code_Menu.js")
     assert "onOpen" in menu
 
 
-def test_tc_16_all_in_one_workspace_setup() -> None:
+def test_tc_16_all_in_one_workspace_setup() -> None:  # TC-16
     ws = _read_apps_script("Code_Workspace.js")
     assert "DriveApp" in ws
 
 
-def test_tc_17_github_raw_prompt_fetch() -> None:
+def test_tc_17_github_raw_prompt_fetch() -> None:  # TC-17
     prompts_js = _read_apps_script("Code_Prompts.js")
     assert "raw.githubusercontent.com" in prompts_js or "UrlFetchApp" in prompts_js
 
 
-def test_tc_18_bootstrap_loader_and_chunk_cache() -> None:
+def test_tc_18_bootstrap_loader_and_chunk_cache() -> None:  # TC-18
     bootstrap = (SAMPLE_DIR / "bootstrap.js").read_text(encoding="utf-8")
     assert "onOpen" in bootstrap
 
 
-def test_tc_19_folder_first_ux_binding() -> None:
+def test_tc_19_folder_first_ux_binding() -> None:  # TC-19
     ws = _read_apps_script("Code_Workspace.js")
     assert "folder" in ws.lower()
 
 
-def test_tc_20_slug_preservation_and_korean_translit() -> None:
+def test_tc_20_slug_preservation_and_korean_translit() -> None:  # TC-20
     utils = _read_apps_script("Code_Utils.js")
     assert "slug" in utils.lower() or "replace" in utils
 
 
-def test_tc_21_lossless_asset_recovery() -> None:
+def test_tc_21_lossless_asset_recovery() -> None:  # TC-21
     ws = _read_apps_script("Code_Workspace.js")
     assert "getFoldersByName" in ws or "getFilesByName" in ws
 
 
-def test_tc_22_sidebar_three_section_layout() -> None:
+def test_tc_22_sidebar_three_section_layout() -> None:  # TC-22
     sidebar = _read_apps_script("Code_Sidebar.js")
     assert "section" in sidebar.lower() or "div" in sidebar.lower()
 
 
-def test_tc_23_sidebar_onboarding_and_inline_input() -> None:
+def test_tc_23_sidebar_onboarding_and_inline_input() -> None:  # TC-23
     sidebar = _read_apps_script("Code_Sidebar.js")
     assert "input" in sidebar.lower()
 
 
-def test_tc_24_live_timer_spinner_progress() -> None:
+def test_tc_24_live_timer_spinner_progress() -> None:  # TC-24
     sidebar = _read_apps_script("Code_Sidebar.js")
     assert "setInterval" in sidebar or "timer" in sidebar.lower()
 
 
-def test_tc_25_ai_copilot_chat_and_drive_scan() -> None:
+def test_tc_25_ai_copilot_chat_and_drive_scan() -> None:  # TC-25
     sidebar = _read_apps_script("Code_Sidebar.js")
     assert "copilot" in sidebar.lower() or "chat" in sidebar.lower() or "코파일럿" in sidebar
 
 
-def test_tc_26_natural_language_spec_media_compile() -> None:
+def test_tc_26_natural_language_spec_media_compile() -> None:  # TC-26
     content = _read_apps_script("Code_Content.js")
     assert "spec" in content.lower()
 
 
-def test_tc_27_mandatory_four_labels_in_docs() -> None:
+def test_tc_27_mandatory_four_labels_in_docs() -> None:  # TC-27
     readme = (SAMPLE_DIR / "README.md").read_text(encoding="utf-8")
     sdd = (SAMPLE_DIR / "docs" / "SDD.md").read_text(encoding="utf-8")
     combined = readme + sdd

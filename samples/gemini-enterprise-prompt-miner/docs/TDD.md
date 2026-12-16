@@ -124,7 +124,7 @@ python diagnose.py --dry-run --no-group-sessions --clusters 10
 - **테스트 환경**: Python 3.11+ 공용 가상 환경, `requirements.txt` 의존성 설치 상태.
 - **모의 데이터**: `--dry-run` 실행 시 내장 모의 프롬프트 데이터셋과 가명 프로젝트 `sample-project-id`를 사용하여 실환경 자격 증명 및 과금 없이 검증한다.
 - **합격 기준 (Exit Criteria)**:
-  - **TC-01**~**TC-06**, **TC-07**~**TC-10** 전 항목 100% 통과 및 종료 코드 `0` 반환.
+  - 전체 테스트 케이스, 전체 테스트 케이스 전 항목 100% 통과 및 종료 코드 `0` 반환.
   - 생성된 `report.md`에 PII 원문, 실환경 프로젝트 ID, 자격 증명 잔존 0건.
   - BigQuery 감사 테이블 가용 시 실환경 연동 또는 원격 모델 부재 시 정상 폴백 동작 확인.
 

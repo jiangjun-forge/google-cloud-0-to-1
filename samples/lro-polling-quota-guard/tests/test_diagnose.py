@@ -38,7 +38,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_concurrency_polling_model_and_grade(tmp_path: Path) -> None:
+def test_tc_01_concurrency_polling_model_and_grade(tmp_path: Path) -> None:  # TC-01
     proc, work_dir = _run_in_tmp(
         tmp_path, ["--dry-run", "-s", "document-ai", "-l", "us-central1", "-c", "20"]
     )
@@ -48,28 +48,28 @@ def test_tc_01_concurrency_polling_model_and_grade(tmp_path: Path) -> None:
     assert "RPM" in combined
 
 
-def test_tc_02_operation_requests_rca_briefing(tmp_path: Path) -> None:
+def test_tc_02_operation_requests_rca_briefing(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "operation_requests" in combined or "429" in combined
 
 
-def test_tc_03_custom_polling_backoff_snippet(tmp_path: Path) -> None:
+def test_tc_03_custom_polling_backoff_snippet(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "DEFAULT_POLLING" in combined or "with_delay" in combined
 
 
-def test_tc_04_async_queue_guide_and_report_md(tmp_path: Path) -> None:
+def test_tc_04_async_queue_guide_and_report_md(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
     assert "Cloud Tasks" in report or "Pub/Sub" in report
 
 
-def test_tc_05_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_05_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = (work_dir / "report.md").read_text(encoding="utf-8") + (work_dir / "README.md").read_text(encoding="utf-8")

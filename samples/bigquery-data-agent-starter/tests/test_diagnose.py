@@ -39,7 +39,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_project_and_number_override(tmp_path: Path) -> None:
+def test_tc_01_project_and_number_override(tmp_path: Path) -> None:  # TC-01
     proc, work_dir = _run_in_tmp(
         tmp_path,
         ["--dry-run", "-p", "custom-workshop-id", "--project-number", "123456789012"],
@@ -50,7 +50,7 @@ def test_tc_01_project_and_number_override(tmp_path: Path) -> None:
     assert "123456789012" in combined
 
 
-def test_tc_02_cymbal_gold_four_tables_ddl_dml(tmp_path: Path) -> None:
+def test_tc_02_cymbal_gold_four_tables_ddl_dml(tmp_path: Path) -> None:  # TC-02
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "--setup-demo"])
     assert proc.returncode == 0
     for table in (
@@ -62,14 +62,14 @@ def test_tc_02_cymbal_gold_four_tables_ddl_dml(tmp_path: Path) -> None:
         assert table in proc.stdout
 
 
-def test_tc_03_semantic_gold_view_sql(tmp_path: Path) -> None:
+def test_tc_03_semantic_gold_view_sql(tmp_path: Path) -> None:  # TC-03
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "--setup-demo"])
     assert proc.returncode == 0
     assert "v_cymbal_retail_semantic" in proc.stdout
     assert "SAFE_DIVIDE" in proc.stdout
 
 
-def test_tc_04_gda_data_agents_payload(tmp_path: Path) -> None:
+def test_tc_04_gda_data_agents_payload(tmp_path: Path) -> None:  # TC-04
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "--deploy-agent"])
     assert proc.returncode == 0
     assert "geminidataanalytics.googleapis.com" in proc.stdout
@@ -77,7 +77,7 @@ def test_tc_04_gda_data_agents_payload(tmp_path: Path) -> None:
     assert "publishedContext" in proc.stdout or "stagingContext" in proc.stdout
 
 
-def test_tc_05_a2a_agent_card_generation(tmp_path: Path) -> None:
+def test_tc_05_a2a_agent_card_generation(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run", "--agent-card"])
     assert proc.returncode == 0
     card_path = work_dir / "a2a_agent_card.json"
@@ -86,7 +86,7 @@ def test_tc_05_a2a_agent_card_generation(tmp_path: Path) -> None:
     assert "starter_prompts" in json.dumps(card)
 
 
-def test_tc_06_register_ge_app_a2a_definition(tmp_path: Path) -> None:
+def test_tc_06_register_ge_app_a2a_definition(tmp_path: Path) -> None:  # TC-06
     proc, _ = _run_in_tmp(
         tmp_path, ["--dry-run", "--register-ge-app", "--ge-app-id", "sample-ge-app"]
     )
@@ -95,14 +95,14 @@ def test_tc_06_register_ge_app_a2a_definition(tmp_path: Path) -> None:
     assert "sample-ge-app" in proc.stdout
 
 
-def test_tc_07_agent_config_manual_instructions(tmp_path: Path) -> None:
+def test_tc_07_agent_config_manual_instructions(tmp_path: Path) -> None:  # TC-07
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "--agent-config"])
     assert proc.returncode == 0
     assert "Verified Query" in proc.stdout
     assert "SELECT" in proc.stdout
 
 
-def test_tc_08_all_three_stage_simulation(tmp_path: Path) -> None:
+def test_tc_08_all_three_stage_simulation(tmp_path: Path) -> None:  # TC-08
     proc, _ = _run_in_tmp(
         tmp_path, ["--dry-run", "--all", "--ge-app-id", "sample-ge-app"]
     )
@@ -110,7 +110,7 @@ def test_tc_08_all_three_stage_simulation(tmp_path: Path) -> None:
     assert "cymbal_gold" in proc.stdout
 
 
-def test_tc_09_timeline_golden_prompts_and_report(tmp_path: Path) -> None:
+def test_tc_09_timeline_golden_prompts_and_report(tmp_path: Path) -> None:  # TC-09
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -118,13 +118,13 @@ def test_tc_09_timeline_golden_prompts_and_report(tmp_path: Path) -> None:
     assert "SELECT" in report
 
 
-def test_tc_10_teardown_simulation(tmp_path: Path) -> None:
+def test_tc_10_teardown_simulation(tmp_path: Path) -> None:  # TC-10
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "--teardown"])
     assert proc.returncode == 0
     assert "cymbal_gold" in proc.stdout
 
 
-def test_tc_11_mandatory_four_labels_present(tmp_path: Path) -> None:
+def test_tc_11_mandatory_four_labels_present(tmp_path: Path) -> None:  # TC-11
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")

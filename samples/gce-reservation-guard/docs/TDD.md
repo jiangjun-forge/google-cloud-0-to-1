@@ -122,7 +122,7 @@ python diagnose.py --dry-run --json
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 서울 리전(`asia-northeast3`), 모의 스톡아웃 로그, CUD, `DRAFTING` FR 시뮬레이션 데이터를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-07**, **TC-08**~**TC-12** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. 해당 테스트 케이스~해당 테스트 케이스, 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
 

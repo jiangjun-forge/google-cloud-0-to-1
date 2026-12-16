@@ -118,7 +118,7 @@ python diagnose.py --config && python diagnose.py
 - **테스트 환경**: Python 3.11+ 공용 가상 환경, `requirements.txt` 의존성 설치 상태.
 - **모의 데이터**: `--dry-run` 실행 시 3개 모의 서비스 시나리오와 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
 - **합격 기준 (Exit Criteria)**:
-  - `TC-01`~`TC-05`, `TC-06`~`TC-09` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - 전체 테스트 케이스, 전체 테스트 케이스 전 항목 100% 통과 및 종료 코드 0 반환.
   - `--json` 출력 파싱 오류 0건, `report.md` 내 실제 프로젝트 ID 및 PII 잔존 0건.
   - 실환경 검증 환경 가용 시 `TC-02`, `TC-06` 읽기 전용 진단 정상 동작 확인.
 

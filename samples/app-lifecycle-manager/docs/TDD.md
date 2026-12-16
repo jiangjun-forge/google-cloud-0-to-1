@@ -151,7 +151,7 @@ python diagnose.py -p my-prod-project --region asia-northeast3
 
 - **모의 데이터셋**: 내장 7개 엔터프라이즈 앱 인벤토리 및 멀티홉 리니지 시드 데이터(`sample-project-id`)를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-12** 및 **TC-13**~**TC-18** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. 해당 테스트 케이스~해당 테스트 케이스 및 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 평문 시크릿, PII, 실환경 프로젝트 ID 0건 확인.
   3. 4대 표준 라벨(`managed-by=google-cloud-0-to-1,scenario=app-lifecycle-manager,env=sample,created-by=customer-engineer`) 누락 없음.
 

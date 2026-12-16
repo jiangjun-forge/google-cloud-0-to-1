@@ -117,7 +117,7 @@ python diagnose.py --billing-account-id 012345-6789AB-CDEF01 --json
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 가명 결제 계정(`012345-6789AB-CDEF01`), 모의 90일 Cloud Run 시계열 지출 데이터를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-07** 및 **TC-08**~**TC-11** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. 해당 테스트 케이스~해당 테스트 케이스 및 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 결제 계정 ID, 프로젝트 ID, PII 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경에서 무정지 실행 및 읽기 전용 경계 유지.
 
@@ -127,7 +127,7 @@ python diagnose.py --billing-account-id 012345-6789AB-CDEF01 --json
 
 ### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
 
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| 기능 요구 (`FR`) | 테스트 ID | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | `FR-01` | `TC-01` | `--help` 7개 옵션 및 `--lookback-days`/`--safety-margin` 해석 검증 |
 | `FR-02` | `TC-02` | Cloud Run 사전 인프라 최적화 항목 진단 출력 검증 |

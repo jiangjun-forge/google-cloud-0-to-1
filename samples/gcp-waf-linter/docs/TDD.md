@@ -129,7 +129,7 @@ python diagnose.py --path ./docs --deprecation-catalog ./custom_eol.json
 
 - **모의 데이터셋**: 의도적 설계 결함이 포함된 `sample-corp` 모의 명세 표본과 가명 프로젝트(`sample-project-id`)를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-08**, **TC-09**~**TC-12** 전 항목 `PASS` (`TC-10`는 의도된 종료 코드 `2` 확인).
+  1. 해당 테스트 케이스~해당 테스트 케이스, 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` (`TC-10`는 의도된 종료 코드 `2` 확인).
   2. 동일 입력 재실행 시 100% 동일한 점수 반환(결정론성 검증).
   3. `report.md` 내 실환경 프로젝트 ID, PII 0건 확인.
 

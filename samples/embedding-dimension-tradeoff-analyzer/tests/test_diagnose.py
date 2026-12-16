@@ -46,7 +46,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_cli_options_contract(tmp_path: Path) -> None:
+def test_tc_01_cli_options_contract(tmp_path: Path) -> None:  # TC-01
     proc, _ = _run_in_tmp(tmp_path, ["--help"])
     assert proc.returncode == 0
     for opt in (
@@ -63,7 +63,7 @@ def test_tc_01_cli_options_contract(tmp_path: Path) -> None:
         assert opt in proc.stdout
 
 
-def test_tc_02_mrl_recall_and_mrr_evaluation(
+def test_tc_02_mrl_recall_and_mrr_evaluation(  # TC-02
     default_dry_run: tuple[subprocess.CompletedProcess[str], Path]
 ) -> None:
     proc, work_dir = default_dry_run
@@ -74,7 +74,7 @@ def test_tc_02_mrl_recall_and_mrr_evaluation(
     assert "MRR" in combined or "Recall" in combined
 
 
-def test_tc_03_float32_ram_savings_projection(tmp_path: Path) -> None:
+def test_tc_03_float32_ram_savings_projection(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(
         tmp_path,
         [
@@ -95,7 +95,7 @@ def test_tc_03_float32_ram_savings_projection(tmp_path: Path) -> None:
     assert "10,000,000" in combined or "10000000" in combined
 
 
-def test_tc_04_dry_run_smoke_latency(tmp_path: Path) -> None:
+def test_tc_04_dry_run_smoke_latency(tmp_path: Path) -> None:  # TC-04
     start = time.monotonic()
     proc, _ = _run_in_tmp(tmp_path, ["--dry-run", "-s", "20"])
     elapsed = time.monotonic() - start
@@ -103,7 +103,7 @@ def test_tc_04_dry_run_smoke_latency(tmp_path: Path) -> None:
     assert elapsed < 20.0
 
 
-def test_tc_05_tiering_recommendations_and_sdk_snippet(
+def test_tc_05_tiering_recommendations_and_sdk_snippet(  # TC-05
     default_dry_run: tuple[subprocess.CompletedProcess[str], Path]
 ) -> None:
     proc, work_dir = default_dry_run
@@ -113,14 +113,14 @@ def test_tc_05_tiering_recommendations_and_sdk_snippet(
     assert "Tier" in combined
 
 
-def test_tc_06_report_md_and_vector_search_console_url(tmp_path: Path) -> None:
+def test_tc_06_report_md_and_vector_search_console_url(tmp_path: Path) -> None:  # TC-06
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run", "-s", "20"], cwd_outside=True)
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
     assert "https://console.cloud.google.com/" in report
 
 
-def test_tc_07_mandatory_four_labels_present(
+def test_tc_07_mandatory_four_labels_present(  # TC-07
     default_dry_run: tuple[subprocess.CompletedProcess[str], Path]
 ) -> None:
     proc, work_dir = default_dry_run

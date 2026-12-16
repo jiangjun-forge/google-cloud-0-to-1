@@ -118,7 +118,7 @@ python diagnose.py --dataset ge_finops --table adoption_daily --json
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 가명 사용자(`user1@example.com`~) 및 부서별 채택률 시뮬레이션 데이터를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-07**, **TC-08**~**TC-11** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. 해당 테스트 케이스~해당 테스트 케이스, 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID, 실명 이메일 0건, 4대 표준 라벨 포함 확인.
   3. 비대화형 환경(`not sys.stdin.isatty()`)에서 무정지 실행 보장.
 

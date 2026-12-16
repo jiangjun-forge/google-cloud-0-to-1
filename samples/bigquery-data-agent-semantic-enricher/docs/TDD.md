@@ -141,7 +141,7 @@ python diagnose.py -d sales_gold --enrich --apply
 
 - **모의 데이터셋**: 내장 리테일 스몰셋(`cymbal_gold`, 4개 테이블)과 가명 프로젝트(`sample-project-id`)를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-10** 및 **TC-11**~**TC-15** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. 해당 테스트 케이스~해당 테스트 케이스 및 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 및 `dataplex_glossary_terms.yaml`에 실환경 프로젝트 ID 및 PII 0건 확인.
   3. `--apply` 미지정 시 비파괴 읽기 전용 경계 유지.
 
@@ -151,7 +151,7 @@ python diagnose.py -d sales_gold --enrich --apply
 
 ### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
 
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| 기능 요구 (`FR`) | 테스트 ID | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | `FR-01` | `TC-01` | 대상 데이터셋 테이블별 Table Description 존재 여부 및 30% 가중치 감사 검증 |
 | `FR-02` | `TC-02` | 컬럼 설명 커버리지(%) 산출 및 축약어 컬럼 결함 식별 검증 |

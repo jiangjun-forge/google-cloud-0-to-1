@@ -150,7 +150,7 @@ python diagnose.py --teardown
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 프로젝트 번호(`123456789012`), 스몰셋(`cymbal_gold`)을 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-11** 및 **TC-12**~**TC-15** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. 해당 테스트 케이스~해당 테스트 케이스 및 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 및 `a2a_agent_card.json`에 실환경 프로젝트 ID 및 PII 0건 확인.
   3. 4대 표준 라벨(`managed-by=google-cloud-0-to-1,scenario=bigquery-data-agent-starter`) 누락 없음.
 
@@ -160,7 +160,7 @@ python diagnose.py --teardown
 
 ### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
 
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| 기능 요구 (`FR`) | 테스트 ID | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | `FR-01` | `TC-01` | CLI 인자, `.env`, `gcloud` 폴백 및 프로젝트 번호 해석 검증 |
 | `FR-02` | `TC-02` | `--setup-demo` 4개 원천 테이블 DDL 및 실데이터 DML 생성 검증 |

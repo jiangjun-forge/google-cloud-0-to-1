@@ -108,7 +108,7 @@ python diagnose.py -p my-devsecops-project --location global --path src/
 
 - **모의 데이터셋**: 가명 프로젝트(`sample-project-id`), 모의 `cm` 버전 및 `HEALTHY` 엔드포인트 응답 데이터를 사용한다.
 - **합격 기준 (Exit Criteria)**:
-  1. **TC-01**~**TC-05** 및 **TC-06**~**TC-09** 전 항목 `PASS` 및 종료 코드 `0` 반환.
+  1. 해당 테스트 케이스~해당 테스트 케이스 및 해당 테스트 케이스~해당 테스트 케이스 전 항목 `PASS` 및 종료 코드 `0` 반환.
   2. `report.md` 내 실환경 프로젝트 ID 및 PII 0건, 4대 표준 라벨 포함 확인.
   3. `--install-hook` 미지정 시 로컬 `.git/hooks/pre-push` 미변경 보장.
 
@@ -118,7 +118,7 @@ python diagnose.py -p my-devsecops-project --location global --path src/
 
 ### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
 
-| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| 기능 요구 (`FR`) | 테스트 ID | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | `FR-01` | `TC-01` | CodeMender CLI 버전, 인증, 엔드포인트 도달성 4대 항목 진단 검증 |
 | `FR-02` | `TC-02` | `--dry-run --install-hook` 훅 설치 경로 및 스크립트 생성 검증 |

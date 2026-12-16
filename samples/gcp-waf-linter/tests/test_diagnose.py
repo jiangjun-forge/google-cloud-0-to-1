@@ -40,7 +40,7 @@ def _run_in_tmp(
     return proc, work_dir
 
 
-def test_tc_01_scan_markdown_files_in_docs(tmp_path: Path) -> None:
+def test_tc_01_scan_markdown_files_in_docs(tmp_path: Path) -> None:  # TC-01
     out_file = tmp_path / "docs_scan.json"
     proc, _ = _run_in_tmp(tmp_path, ["--path", "docs", "--format", "json", "--output", str(out_file)])
     assert proc.returncode == 0
@@ -48,21 +48,21 @@ def test_tc_01_scan_markdown_files_in_docs(tmp_path: Path) -> None:
     assert isinstance(payload, dict)
 
 
-def test_tc_02_r01_requirement_id_cross_reference(tmp_path: Path) -> None:
+def test_tc_02_r01_requirement_id_cross_reference(tmp_path: Path) -> None:  # TC-02
     proc, work_dir = _run_in_tmp(tmp_path, ["--path", "docs"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "R-01" in combined
 
 
-def test_tc_03_r22_internal_logic_contradiction(tmp_path: Path) -> None:
+def test_tc_03_r22_internal_logic_contradiction(tmp_path: Path) -> None:  # TC-03
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "R-22" in combined
 
 
-def test_tc_04_proposed_tag_and_readability_checks(tmp_path: Path) -> None:
+def test_tc_04_proposed_tag_and_readability_checks(tmp_path: Path) -> None:  # TC-04
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
@@ -70,7 +70,7 @@ def test_tc_04_proposed_tag_and_readability_checks(tmp_path: Path) -> None:
         assert rule in combined
 
 
-def test_tc_05_seven_dimensions_25_rubrics_agent_profile(tmp_path: Path) -> None:
+def test_tc_05_seven_dimensions_25_rubrics_agent_profile(tmp_path: Path) -> None:  # TC-05
     proc, work_dir = _run_in_tmp(tmp_path, ["--path", "docs", "--profile", "agent"])
     assert proc.returncode == 0
     report = (work_dir / "report.md").read_text(encoding="utf-8")
@@ -78,14 +78,14 @@ def test_tc_05_seven_dimensions_25_rubrics_agent_profile(tmp_path: Path) -> None
     assert "100" in report
 
 
-def test_tc_06_deprecation_and_security_audit(tmp_path: Path) -> None:
+def test_tc_06_deprecation_and_security_audit(tmp_path: Path) -> None:  # TC-06
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert proc.returncode == 0
     combined = proc.stdout + (work_dir / "report.md").read_text(encoding="utf-8")
     assert "FAIL" in combined or "WARN" in combined
 
 
-def test_tc_07_dry_run_smoke_latency(tmp_path: Path) -> None:
+def test_tc_07_dry_run_smoke_latency(tmp_path: Path) -> None:  # TC-07
     start = time.monotonic()
     proc, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     elapsed = time.monotonic() - start
@@ -95,7 +95,7 @@ def test_tc_07_dry_run_smoke_latency(tmp_path: Path) -> None:
     assert "sample-corp" in combined
 
 
-def test_tc_08_json_output_and_r17_four_labels(tmp_path: Path) -> None:
+def test_tc_08_json_output_and_r17_four_labels(tmp_path: Path) -> None:  # TC-08
     out_file = tmp_path / "waf_test.json"
     proc, work_dir = _run_in_tmp(
         tmp_path, ["--dry-run", "--format", "json", "--output", str(out_file)]

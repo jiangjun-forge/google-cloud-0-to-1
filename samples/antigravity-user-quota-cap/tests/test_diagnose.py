@@ -31,7 +31,7 @@ def _run_in_tmp(tmp_path: pathlib.Path, args: list[str], cwd_outside: bool = Fal
     return res, work_dir
 
 
-def test_tc_01_usage_metrics_aggregation(tmp_path: pathlib.Path) -> None:
+def test_tc_01_usage_metrics_aggregation(tmp_path: pathlib.Path) -> None:  # TC-01
     """FR-01 / TC-01: 사용자별 인퍼런스 로그 메트릭 집계 검증."""
     res, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     assert res.returncode == 0
@@ -39,7 +39,7 @@ def test_tc_01_usage_metrics_aggregation(tmp_path: pathlib.Path) -> None:
     assert "VS Code" in res.stdout
 
 
-def test_tc_02_custom_period_and_quota_cap(tmp_path: pathlib.Path) -> None:
+def test_tc_02_custom_period_and_quota_cap(tmp_path: pathlib.Path) -> None:  # TC-02
     """FR-02 / TC-02: 기간별 커스텀 쿼터 캡 초과자 식별 검증."""
     res, _ = _run_in_tmp(
         tmp_path,
@@ -49,7 +49,7 @@ def test_tc_02_custom_period_and_quota_cap(tmp_path: pathlib.Path) -> None:
     assert "weekly" in res.stdout.lower() or "10,000,000" in res.stdout or "500" in res.stdout
 
 
-def test_tc_03_iam_binding_enforceability_classification(tmp_path: pathlib.Path) -> None:
+def test_tc_03_iam_binding_enforceability_classification(tmp_path: pathlib.Path) -> None:  # TC-03
     """FR-03 / TC-03: IAM 바인딩 통제성 분류 및 커버리지 검증."""
     res, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     assert res.returncode == 0
@@ -57,7 +57,7 @@ def test_tc_03_iam_binding_enforceability_classification(tmp_path: pathlib.Path)
     assert "NOT_ENFORCEABLE" in res.stdout
 
 
-def test_tc_04_conditional_expiry_marker_role_remediation(tmp_path: pathlib.Path) -> None:
+def test_tc_04_conditional_expiry_marker_role_remediation(tmp_path: pathlib.Path) -> None:  # TC-04
     """FR-04 / TC-04: 조건부 만료 IAM 마커 역할 차단 처방 검증."""
     res, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     assert res.returncode == 0
@@ -65,7 +65,7 @@ def test_tc_04_conditional_expiry_marker_role_remediation(tmp_path: pathlib.Path
     assert "request.time < timestamp" in res.stdout
 
 
-def test_tc_05_bigquery_log_analytics_sql_and_batch_guide(tmp_path: pathlib.Path) -> None:
+def test_tc_05_bigquery_log_analytics_sql_and_batch_guide(tmp_path: pathlib.Path) -> None:  # TC-05
     """FR-05 / TC-05: BigQuery Log Analytics SQL 및 정기 배치 가이드 검증."""
     res, _ = _run_in_tmp(tmp_path, ["--dry-run"])
     assert res.returncode == 0
@@ -73,7 +73,7 @@ def test_tc_05_bigquery_log_analytics_sql_and_batch_guide(tmp_path: pathlib.Path
     assert "Cloud Scheduler" in res.stdout or "Cloud Run" in res.stdout
 
 
-def test_tc_06_report_md_generation(tmp_path: pathlib.Path) -> None:
+def test_tc_06_report_md_generation(tmp_path: pathlib.Path) -> None:  # TC-06
     """FR-06 / TC-06: 마크다운 진단 리포트(report.md) 자동 생성 검증."""
     res, work_dir = _run_in_tmp(tmp_path, ["--dry-run"], cwd_outside=True)
     assert res.returncode == 0
@@ -82,7 +82,7 @@ def test_tc_06_report_md_generation(tmp_path: pathlib.Path) -> None:
     assert len(report.read_text(encoding="utf-8")) > 200
 
 
-def test_tc_07_json_structured_output(tmp_path: pathlib.Path) -> None:
+def test_tc_07_json_structured_output(tmp_path: pathlib.Path) -> None:  # TC-07
     """FR-07 / TC-07: --json 구조화 JSON 표준 출력 검증."""
     res, _ = _run_in_tmp(tmp_path, ["--dry-run", "--json"])
     assert res.returncode == 0
@@ -91,7 +91,7 @@ def test_tc_07_json_structured_output(tmp_path: pathlib.Path) -> None:
     assert payload
 
 
-def test_tc_08_mandatory_four_labels(tmp_path: pathlib.Path) -> None:
+def test_tc_08_mandatory_four_labels(tmp_path: pathlib.Path) -> None:  # TC-08
     """FR-08 / TC-08: 배치 리소스 4대 표준 라벨링 준수 검증."""
     res, work_dir = _run_in_tmp(tmp_path, ["--dry-run"])
     assert res.returncode == 0

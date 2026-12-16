@@ -112,7 +112,7 @@ python diagnose.py -p my-prod-project -s translation -l asia-northeast3 -c 15
 - **테스트 환경**: Python 3.11+ 공용 가상 환경, `requirements.txt` 의존성 설치 상태.
 - **모의 데이터**: `--dry-run` 실행 시 내장 LRO 서비스별 할당량 모델과 가명 프로젝트 `sample-project-id`를 사용하여 외부 호출 없이 검증한다.
 - **합격 기준 (Exit Criteria)**:
-  - `TC-01`~`TC-05`, `TC-06`~`TC-09` 전 항목 100% 통과 및 종료 코드 0 반환.
+  - 전체 테스트 케이스, 전체 테스트 케이스 전 항목 100% 통과 및 종료 코드 0 반환.
   - 생성된 `report.md`에 실제 사내 프로젝트 ID 및 PII 잔존 0건.
 
 ---

@@ -51,7 +51,7 @@ def test_suite_superset_matches_tdd_catalog() -> None:
     assert len(test_funcs) >= len(tdd_tcs)
 
 
-def test_tc_01_cli_help_and_default_region(tmp_path: Path) -> None:
+def test_tc_01_cli_help_and_default_region(tmp_path: Path) -> None:  # TC-01
     help_proc, _ = _run_isolated(tmp_path, "--help")
     assert help_proc.returncode == 0
     for flag in ("--dry-run", "--config", "--project", "--region", "--service", "--mode", "--steps", "--max-error-rate", "--json", "--output"):
@@ -64,7 +64,7 @@ def test_tc_01_cli_help_and_default_region(tmp_path: Path) -> None:
     assert payload["target_service"] == "orders-api"
 
 
-def test_tc_02_detect_gcrun_missing_prescribes_install(monkeypatch) -> None:
+def test_tc_02_detect_gcrun_missing_prescribes_install(monkeypatch) -> None:  # TC-02
     mod = _load_module()
     monkeypatch.setattr(mod.shutil, "which", lambda _name: None)
     monkeypatch.setattr(mod.Path, "exists", lambda _self: False)
@@ -75,7 +75,7 @@ def test_tc_02_detect_gcrun_missing_prescribes_install(monkeypatch) -> None:
     assert "github.com/zitrocy/gcrun/releases" in joined
 
 
-def test_tc_03_dry_run_fleet_and_advisor_findings(tmp_path: Path) -> None:
+def test_tc_03_dry_run_fleet_and_advisor_findings(tmp_path: Path) -> None:  # TC-03
     proc, _ = _run_isolated(tmp_path, "--dry-run", "--json")
     assert proc.returncode == 0
     payload = json.loads(proc.stdout)
@@ -87,7 +87,7 @@ def test_tc_03_dry_run_fleet_and_advisor_findings(tmp_path: Path) -> None:
     }
 
 
-def test_tc_04_custom_canary_steps_and_rollback_threshold(tmp_path: Path) -> None:
+def test_tc_04_custom_canary_steps_and_rollback_threshold(tmp_path: Path) -> None:  # TC-04
     proc, _ = _run_isolated(tmp_path, "--dry-run", "-s", "orders-api", "--steps", "5,25,100", "--max-error-rate", "1.5", "--json")
     assert proc.returncode == 0
     payload = json.loads(proc.stdout)
@@ -97,7 +97,7 @@ def test_tc_04_custom_canary_steps_and_rollback_threshold(tmp_path: Path) -> Non
     assert "--dry-run" in payload["canary_plan"]["command"]
 
 
-def test_tc_05_watch_alerts_threshold_evaluation(tmp_path: Path) -> None:
+def test_tc_05_watch_alerts_threshold_evaluation(tmp_path: Path) -> None:  # TC-05
     proc, _ = _run_isolated(tmp_path, "--dry-run", "--max-error-rate", "2.0", "--json")
     assert proc.returncode == 0
     payload = json.loads(proc.stdout)
@@ -107,7 +107,7 @@ def test_tc_05_watch_alerts_threshold_evaluation(tmp_path: Path) -> None:
     assert alerts["catalog-gateway"] is False
 
 
-def test_tc_06_report_md_generation_and_attribution(tmp_path: Path) -> None:
+def test_tc_06_report_md_generation_and_attribution(tmp_path: Path) -> None:  # TC-06
     proc, sandbox = _run_isolated(tmp_path, "--dry-run")
     assert proc.returncode == 0
     report = (sandbox / "report.md").read_text(encoding="utf-8")
@@ -117,7 +117,7 @@ def test_tc_06_report_md_generation_and_attribution(tmp_path: Path) -> None:
     assert "orders-api" in report
 
 
-def test_tc_07_mandatory_four_labels_in_remediation(tmp_path: Path) -> None:
+def test_tc_07_mandatory_four_labels_in_remediation(tmp_path: Path) -> None:  # TC-07
     proc, _ = _run_isolated(tmp_path, "--dry-run", "--json")
     assert proc.returncode == 0
     payload = json.loads(proc.stdout)
