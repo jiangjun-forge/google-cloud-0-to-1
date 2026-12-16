@@ -124,12 +124,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 읽기 권한(`roles/discoveryengine.viewer`, `roles/iam.workforcePoolViewer`)만을 요구하며 정책이나 스킬을 자동 변경하지 않는다. |
-| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증으로 백그라운드 태스크나 CI/CD 실행 시 입력 대기(Hang) 없이 안전하게 동작한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 실제 프로젝트 ID, IdP 테넌트 정보 및 PII를 하드코딩하지 않고 `sample-project-id` 가명만 사용하며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **기본 제어 평면 리전 규약 준수** | Workforce Identity Pools 및 Gemini Enterprise 엔진 제어 평면 리전 `global` 표준을 일관되게 준수한다. |
+- **NFR-01 (최소 IAM 권한 준수)**: 진단에 필요한 최소 읽기 권한(`roles/discoveryengine.viewer`, `roles/iam.workforcePoolViewer`)만을 요구하며 정책이나 스킬을 자동 변경하지 않는다.
+- **NFR-02 (비대화형 환경 호환성 (CI/CD Ready))**: `sys.stdin.isatty()` 검증으로 백그라운드 태스크나 CI/CD 실행 시 입력 대기(Hang) 없이 안전하게 동작한다.
+- **NFR-03 (민감 정보 비식별화 및 보안 규약)**: 실제 프로젝트 ID, IdP 테넌트 정보 및 PII를 하드코딩하지 않고 `sample-project-id` 가명만 사용하며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다.
+- **NFR-04 (기본 제어 평면 리전 규약 준수)**: Workforce Identity Pools 및 Gemini Enterprise 엔진 제어 평면 리전 `global` 표준을 일관되게 준수한다.
 
 ### 4대 표준 라벨링 및 기본 리전 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-governance-guard`, `env=sample`, `created-by=customer-engineer`
@@ -139,14 +137,27 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 설정 및 GE App, WIF Pool 탐지) | **FR-01** (계층형 설정 및 GE App, WIF Pool 파싱) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
-| **BR-02** (마켓플레이스, 스킬, WIF SSO 3대 진단) | **FR-02** (3대 거버넌스 상태 정밀 감사) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (가상 실행 기반 무과금 사전 검증) | **FR-03** (`--dry-run` 시뮬레이션 스모크 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` |
-| **BR-04** (자동화 파이프라인용 JSON 출력) | **FR-04** (`--json` 구조화 표준 출력) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` |
-| **BR-05** (복구 명령어, 콘솔 가이드 및 `report.md`) | **FR-05** (`update-oidc` 처방, 콘솔 URL 및 `report.md`) | **NFR-03** (민감 정보 비식별화) | `diagnose.py`, `report.md` |
-| **BR-06** (Workforce Identity 풀 4대 라벨링 준수) | **FR-06** (WIF 풀 및 거버넌스 4대 표준 라벨 주입) | **NFR-04** (기본 제어 평면 리전 규약) | `diagnose.py` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (계층형 설정 및 GE App, WIF Pool 탐지) | **FR-01** (계층형 설정 및 GE App, WIF Pool 파싱) | `diagnose.py` |
+| **BR-02** (마켓플레이스, 스킬, WIF SSO 3대 진단) | **FR-02** (3대 거버넌스 상태 정밀 감사) | `diagnose.py` |
+| **BR-03** (가상 실행 기반 무과금 사전 검증) | **FR-03** (`--dry-run` 시뮬레이션 스모크 모드) | `diagnose.py` |
+| **BR-04** (자동화 파이프라인용 JSON 출력) | **FR-04** (`--json` 구조화 표준 출력) | `diagnose.py` |
+| **BR-05** (복구 명령어, 콘솔 가이드 및 `report.md`) | **FR-05** (`update-oidc` 처방, 콘솔 URL 및 `report.md`) | `diagnose.py`, `report.md` |
+| **BR-06** (Workforce Identity 풀 4대 라벨링 준수) | **FR-06** (WIF 풀 및 거버넌스 4대 표준 라벨 주입) | `diagnose.py` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (계층형 설정 및 GE App, WIF Pool 탐지) | **NFR-02** (비대화형 환경 호환성) |
+| **BR-02** (마켓플레이스, 스킬, WIF SSO 3대 진단) | **NFR-01** (최소 IAM 권한 준수) |
+| **BR-03** (가상 실행 기반 무과금 사전 검증) | **NFR-03** (민감 정보 비식별화) |
+| **BR-04** (자동화 파이프라인용 JSON 출력) | **NFR-02** (비대화형 환경 호환성) |
+| **BR-05** (복구 명령어, 콘솔 가이드 및 `report.md`) | **NFR-03** (민감 정보 비식별화) |
+| **BR-06** (Workforce Identity 풀 4대 라벨링 준수) | **NFR-04** (기본 제어 평면 리전 규약) |
 
 ---
 

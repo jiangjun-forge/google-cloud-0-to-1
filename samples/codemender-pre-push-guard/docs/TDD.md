@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): CodeMender Git 푸시 사전 보안 검수 가드레일
 
-본 문서는 `codemender-pre-push-guard`의 기능 요구 사항(`FR-01`~`FR-05`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-05`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `codemender-pre-push-guard`의 기능 요구 사항(`FR-01`~`FR-05`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`FR -> TC`, `NFR -> TC`), 테스트 케이스(`TC-01`~`TC-05`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,13 +30,20 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | **FR-01** (`cm --version` 및 `cm health` 환경 인가 진단) | **TC-01** | CodeMender CLI 버전, 인증, 엔드포인트 도달성 4대 항목 진단 검증 |
 | **FR-02** (`.git/hooks/pre-push` 훅 자동 설치 및 실행 권한 부여) | **TC-02** | `--dry-run --install-hook` 훅 설치 경로 및 스크립트 생성 검증 |
 | **FR-03** (`--diff --quick` 경량 검수 명령 쉘 안전 합성) | **TC-03** | 커스텀 `--location`, `--model`, `--fail-on`, `--path` 안전 이스케이프 합성 검증 |
 | **FR-04** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **TC-04** | 스크립트 디렉터리 절대 경로 `report.md` 자동 생성 및 갱신 검증 |
 | **FR-05** (연계 CI/CD 가이드 내 4대 표준 라벨 주입) | **TC-05** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
 | **NFR-01** (표준 라이브러리 단독 무의존 실행) | **TC-NFR-01** | 외부 PyPI 패키지 없이 `python diagnose.py --help` 8개 옵션 출력 검증 |
 | **NFR-02** (기본 진단 모드 로컬 Git 훅 비파괴 경계) | **TC-NFR-02** | `--install-hook` 미지정 및 비대화형 파이프 입력 시 로컬 훅 미변경 검증 |
 | **NFR-03** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-03** | 인증 미구성 환경에서 `--dry-run` 1초 이내 종료 코드 `0` 완주 검증 |

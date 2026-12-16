@@ -127,12 +127,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
-| 요구 사항 ID | 구분 | 상세 기준 |
-| :---: | :--- | :--- |
-| **NFR-01** | 외부 호출 없는 결정론적 가상 실행 | 외부 네트워크나 GCP 권한 없이 `python diagnose.py --dry-run` 명령만으로 45분 타임라인, SQL DDL/DML, GDA 페이로드, A2A 카드를 1초 내에 출력한다. |
-| **NFR-02** | 실환경 프로젝트 ID 및 PII 비식별화 | 모든 소스 코드, DDL, 샘플 데이터에 기업 고유 명칭이나 개인 식별 정보(PII)를 포함하지 않으며 표준 가명(`sample-project-id`, `cymbal_gold`)만 사용한다. |
-| **NFR-03** | 단일 폴더 자체 완결성 | 타 샘플이나 외부 모듈을 참조하지 않고 단일 폴더 단독으로 자체 완결 실행된다. |
-| **NFR-04** | 리전 배치 표준 준수 | BigQuery 데이터셋 및 스몰셋 인프라는 서울 리전(`asia-northeast3`)을 기본값으로 적용하고, GDA `dataAgents` 런타임 호출 리전은 `global`을 기본값으로 고정한다. |
+- **NFR-01 (외부 호출 없는 결정론적 가상 실행)**: 외부 네트워크나 GCP 권한 없이 `python diagnose.py --dry-run` 명령만으로 45분 타임라인, SQL DDL/DML, GDA 페이로드, A2A 카드를 1초 내에 출력한다.
+- **NFR-02 (실환경 프로젝트 ID 및 PII 비식별화)**: 모든 소스 코드, DDL, 샘플 데이터에 기업 고유 명칭이나 개인 식별 정보(PII)를 포함하지 않으며 표준 가명(`sample-project-id`, `cymbal_gold`)만 사용한다.
+- **NFR-03 (단일 폴더 자체 완결성)**: 타 샘플이나 외부 모듈을 참조하지 않고 단일 폴더 단독으로 자체 완결 실행된다.
+- **NFR-04 (리전 배치 표준 준수)**: BigQuery 데이터셋 및 스몰셋 인프라는 서울 리전(`asia-northeast3`)을 기본값으로 적용하고, GDA `dataAgents` 런타임 호출 리전은 `global`을 기본값으로 고정한다.
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: BigQuery 데이터셋, 테이블, 뷰 및 GDA 리소스 생성 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=bigquery-data-agent-starter,env=sample,created-by=customer-engineer`).
@@ -141,19 +139,37 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 탐색) | **FR-01** (계층형 환경 설정 탐색 및 프로젝트 번호 자동 조회) | **NFR-03** | `diagnose.py` (`resolve_config`) |
-| **BR-02** (스몰셋 원천 테이블 자동 구성) | **FR-02** (`cymbal_gold` 4개 원천 테이블 DDL/DML 구축) | **NFR-02**, **NFR-04** | `diagnose.py` (`setup_smallset_demo`) |
-| **BR-03** (시맨틱 골드 뷰 생성) | **FR-03** (`v_cymbal_retail_semantic` 시맨틱 골드 뷰 생성) | **NFR-02**, **NFR-04** | `diagnose.py` (`create_semantic_gold_view`) |
-| **BR-04** (GDA `dataAgents` 자동 프로비저닝) | **FR-04** (GDA `dataAgents` REST API 원클릭 프로비저닝) | **NFR-04** | `diagnose.py` (`create_gda_data_agent`) |
-| **BR-05** (A2A Agent Card 표준 규격 도출) | **FR-05** (`a2a_agent_card.json` A2A 표준 규격 빌드) | **NFR-03** | `diagnose.py` (`build_a2a_agent_card`) |
-| **BR-06** (Gemini Enterprise app 직결 연동) | **FR-06** (Discovery Engine 사내 갤러리 직결 등록) | **NFR-03** | `diagnose.py` (`register_agent_to_ge_app_api`) |
-| **BR-07** (콘솔 UI 수동 등록 보조 가이드) | **FR-07** (BigQuery Studio 수동 등록 지침 및 쿼리 출력) | **NFR-01** | `diagnose.py` (`export_data_agent_config`) |
-| **BR-08** (올인원 일괄 자동 배포) | **FR-08** (`--all` Step 1~3 순차 일괄 배포 오케스트레이션) | **NFR-03** | `diagnose.py` (`run_all_steps`) |
-| **BR-09** (워크숍 타임라인 및 골든 프롬프트 3선) | **FR-09** (45분 타임라인, 골든 프롬프트 3선 및 `report.md` 출력) | **NFR-01**, **NFR-02** | `diagnose.py` (`print_workshop_guide_and_prompts`) |
-| **BR-10** (원클릭 리소스 정리) | **FR-10** (`--teardown` 실습 데이터셋 및 Data Agent 일괄 삭제) | **NFR-04** | `diagnose.py` (`teardown_demo_environment`) |
-| **BR-11** (자원 거버넌스 라벨링) | **FR-11** (생성 리소스 및 가이드 내 4대 표준 라벨 주입) | **NFR-02** | `diagnose.py` (`inject_mandatory_labels`), `README.md` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 탐색) | **FR-01** (계층형 환경 설정 탐색 및 프로젝트 번호 자동 조회) | `diagnose.py` (`resolve_config`) |
+| **BR-02** (스몰셋 원천 테이블 자동 구성) | **FR-02** (`cymbal_gold` 4개 원천 테이블 DDL/DML 구축) | `diagnose.py` (`setup_smallset_demo`) |
+| **BR-03** (시맨틱 골드 뷰 생성) | **FR-03** (`v_cymbal_retail_semantic` 시맨틱 골드 뷰 생성) | `diagnose.py` (`create_semantic_gold_view`) |
+| **BR-04** (GDA `dataAgents` 자동 프로비저닝) | **FR-04** (GDA `dataAgents` REST API 원클릭 프로비저닝) | `diagnose.py` (`create_gda_data_agent`) |
+| **BR-05** (A2A Agent Card 표준 규격 도출) | **FR-05** (`a2a_agent_card.json` A2A 표준 규격 빌드) | `diagnose.py` (`build_a2a_agent_card`) |
+| **BR-06** (Gemini Enterprise app 직결 연동) | **FR-06** (Discovery Engine 사내 갤러리 직결 등록) | `diagnose.py` (`register_agent_to_ge_app_api`) |
+| **BR-07** (콘솔 UI 수동 등록 보조 가이드) | **FR-07** (BigQuery Studio 수동 등록 지침 및 쿼리 출력) | `diagnose.py` (`export_data_agent_config`) |
+| **BR-08** (올인원 일괄 자동 배포) | **FR-08** (`--all` Step 1~3 순차 일괄 배포 오케스트레이션) | `diagnose.py` (`run_all_steps`) |
+| **BR-09** (워크숍 타임라인 및 골든 프롬프트 3선) | **FR-09** (45분 타임라인, 골든 프롬프트 3선 및 `report.md` 출력) | `diagnose.py` (`print_workshop_guide_and_prompts`) |
+| **BR-10** (원클릭 리소스 정리) | **FR-10** (`--teardown` 실습 데이터셋 및 Data Agent 일괄 삭제) | `diagnose.py` (`teardown_demo_environment`) |
+| **BR-11** (자원 거버넌스 라벨링) | **FR-11** (생성 리소스 및 가이드 내 4대 표준 라벨 주입) | `diagnose.py` (`inject_mandatory_labels`), `README.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (계층형 환경 설정 탐색) | **NFR-03** |
+| **BR-02** (스몰셋 원천 테이블 자동 구성) | **NFR-02**, **NFR-04** |
+| **BR-03** (시맨틱 골드 뷰 생성) | **NFR-02**, **NFR-04** |
+| **BR-04** (GDA `dataAgents` 자동 프로비저닝) | **NFR-04** |
+| **BR-05** (A2A Agent Card 표준 규격 도출) | **NFR-03** |
+| **BR-06** (Gemini Enterprise app 직결 연동) | **NFR-03** |
+| **BR-07** (콘솔 UI 수동 등록 보조 가이드) | **NFR-01** |
+| **BR-08** (올인원 일괄 자동 배포) | **NFR-03** |
+| **BR-09** (워크숍 타임라인 및 골든 프롬프트 3선) | **NFR-01**, **NFR-02** |
+| **BR-10** (원클릭 리소스 정리) | **NFR-04** |
+| **BR-11** (자원 거버넌스 라벨링) | **NFR-02** |
 
 ---
 

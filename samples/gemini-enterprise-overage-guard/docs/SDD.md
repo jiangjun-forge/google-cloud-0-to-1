@@ -128,12 +128,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 4개 읽기 전용 역할(`roles/billing.viewer`, `roles/orgpolicy.policyViewer`, `roles/serviceusage.serviceUsageViewer`, `roles/monitoring.viewer`)만을 요구하며 조직 정책이나 서비스를 자동 변경하지 않는다. |
-| **NFR-02** | **크로스 플랫폼 단일 실행 및 비대화형 호환성** | 쉘 래퍼 종속성 없이 `python diagnose.py` 직접 실행으로 동작하며 비대화형 파이프 환경에서도 입력 대기 없이 종료한다. |
-| **NFR-03** | **결정론적 가상 실행 및 민감 정보 비식별화** | `--dry-run` 모드에서 실제 결제 계정 및 프로젝트 노출을 막기 위해 `sample-project-id`와 `012345-6789AB-CDEF01` 가명을 강제한다. |
-| **NFR-04** | **기본 리전 및 Bare URL 규약 준수** | 모든 외부 콘솔 및 문서 링크는 Bare URL 괄호 병기 원칙을 준수하며, 일반 인프라 리소스 가이드에 `asia-northeast3` 표준을 적용한다. |
+- **NFR-01 (최소 IAM 권한 준수)**: 진단에 필요한 4개 읽기 전용 역할(`roles/billing.viewer`, `roles/orgpolicy.policyViewer`, `roles/serviceusage.serviceUsageViewer`, `roles/monitoring.viewer`)만을 요구하며 조직 정책이나 서비스를 자동 변경하지 않는다.
+- **NFR-02 (크로스 플랫폼 단일 실행 및 비대화형 호환성)**: 쉘 래퍼 종속성 없이 `python diagnose.py` 직접 실행으로 동작하며 비대화형 파이프 환경에서도 입력 대기 없이 종료한다.
+- **NFR-03 (결정론적 가상 실행 및 민감 정보 비식별화)**: `--dry-run` 모드에서 실제 결제 계정 및 프로젝트 노출을 막기 위해 `sample-project-id`와 `012345-6789AB-CDEF01` 가명을 강제한다.
+- **NFR-04 (기본 리전 및 Bare URL 규약 준수)**: 모든 외부 콘솔 및 문서 링크는 Bare URL 괄호 병기 원칙을 준수하며, 일반 인프라 리소스 가이드에 `asia-northeast3` 표준을 적용한다.
 
 ### 4대 표준 라벨링 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-overage-guard`, `env=sample`, `created-by=customer-engineer`
@@ -142,15 +140,29 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (GE Overage 및 일일 쿼터 분석) | **FR-01** (GE Overage 토글, 일일 쿼터 및 Spend Cap 분석) | **NFR-02** (크로스 플랫폼 단일 실행) | `diagnose.py` |
-| **BR-02** (Google AI Studio API 키 발급 차단) | **FR-02** (`restrictServiceUsage` API 키 제한 점검) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-03** (Generative Language API 비활성화) | **FR-03** (`generativelanguage.googleapis.com` 활성 점검) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` |
-| **BR-04** (계열사 Billing RBAC 권한 통제) | **FR-04** (결제 계정 IAM 과다 권한 검증) | **NFR-03** (가상 실행 및 비식별화) | `diagnose.py` |
-| **BR-05** (4단계 복구 명령어 및 `report.md` 생성) | **FR-05** (복구 CLI 합성 및 `report.md` 저장) | **NFR-04** (기본 리전 및 Bare URL 규약) | `diagnose.py`, `report.md` |
-| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 표준 출력) | **NFR-02** (비대화형 호환성) | `diagnose.py` |
-| **BR-07** (예산 알림 및 정책 4대 표준 라벨링) | **FR-07** (예산 알림 및 리소스 4대 표준 라벨 주입) | **NFR-04** (기본 리전 및 Bare URL 규약) | `diagnose.py`, `report.md` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (GE Overage 및 일일 쿼터 분석) | **FR-01** (GE Overage 토글, 일일 쿼터 및 Spend Cap 분석) | `diagnose.py` |
+| **BR-02** (Google AI Studio API 키 발급 차단) | **FR-02** (`restrictServiceUsage` API 키 제한 점검) | `diagnose.py` |
+| **BR-03** (Generative Language API 비활성화) | **FR-03** (`generativelanguage.googleapis.com` 활성 점검) | `diagnose.py` |
+| **BR-04** (계열사 Billing RBAC 권한 통제) | **FR-04** (결제 계정 IAM 과다 권한 검증) | `diagnose.py` |
+| **BR-05** (4단계 복구 명령어 및 `report.md` 생성) | **FR-05** (복구 CLI 합성 및 `report.md` 저장) | `diagnose.py`, `report.md` |
+| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 표준 출력) | `diagnose.py` |
+| **BR-07** (예산 알림 및 정책 4대 표준 라벨링) | **FR-07** (예산 알림 및 리소스 4대 표준 라벨 주입) | `diagnose.py`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (GE Overage 및 일일 쿼터 분석) | **NFR-02** (크로스 플랫폼 단일 실행) |
+| **BR-02** (Google AI Studio API 키 발급 차단) | **NFR-01** (최소 IAM 권한 준수) |
+| **BR-03** (Generative Language API 비활성화) | **NFR-01** (최소 IAM 권한 준수) |
+| **BR-04** (계열사 Billing RBAC 권한 통제) | **NFR-03** (가상 실행 및 비식별화) |
+| **BR-05** (4단계 복구 명령어 및 `report.md` 생성) | **NFR-04** (기본 리전 및 Bare URL 규약) |
+| **BR-06** (자동화 파이프라인용 JSON 출력) | **NFR-02** (비대화형 호환성) |
+| **BR-07** (예산 알림 및 정책 4대 표준 라벨링) | **NFR-04** (기본 리전 및 Bare URL 규약) |
 
 ---
 

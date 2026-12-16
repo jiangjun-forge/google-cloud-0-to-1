@@ -118,12 +118,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 권한(`roles/container.viewer`)만을 요구하며, 불필요한 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기(Hang) 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-04** | **리포트 절대 경로 저장 보장** | `report.md` 저장 시 스크립트 실행 작업 디렉터리(`cwd`)와 무관하게 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 파일 유실을 방지한다. |
+- **NFR-01 (최소 IAM 권한 준수)**: 진단에 필요한 최소 권한(`roles/container.viewer`)만을 요구하며, 불필요한 쓰기 권한을 강제하지 않는다.
+- **NFR-02 (비대화형 환경 호환성 (CI/CD Ready))**: `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기(Hang) 없이 안전하게 기본 후보를 채택한다.
+- **NFR-03 (민감 정보 비식별화 및 보안 규약)**: 소스 코드 및 문서 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않으며, 모든 외부 참조 링크는 Bare URL 괄호 병기 원칙을 준수한다.
+- **NFR-04 (리포트 절대 경로 저장 보장)**: `report.md` 저장 시 스크립트 실행 작업 디렉터리(`cwd`)와 무관하게 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 파일 유실을 방지한다.
 
 ### 거버넌스 및 리전 정책
 - **4대 필수 표준 라벨**: GKE 클러스터 및 LoadBalancer 리소스 생성 시 `managed-by=google-cloud-0-to-1`, `scenario=gke-source-ip-snat-guard`, `env=sample`, `created-by=customer-engineer` 라벨을 주입한다.
@@ -133,13 +131,25 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 GKE 대상 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-02** (소스 IP SNAT 유실 및 파드 핫스팟 정밀 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`audit_service_traffic_policy`, `check_distribution`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | `diagnose.py` (`get_mock_data`, `--dry-run`) |
-| **BR-04** (Kubernetes 패치 YAML 처방 및 표준 리포트 생성) | **FR-04** (직관적 콘솔 조치 가이드 및 리포트 자동 생성) | **NFR-04** (리포트 절대 경로 저장 보장) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | `README.md`, `diagnose.py` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 GKE 대상 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-02** (소스 IP SNAT 유실 및 파드 핫스팟 정밀 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | `diagnose.py` (`audit_service_traffic_policy`, `check_distribution`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` (`get_mock_data`, `--dry-run`) |
+| **BR-04** (Kubernetes 패치 YAML 처방 및 표준 리포트 생성) | **FR-04** (직관적 콘솔 조치 가이드 및 리포트 자동 생성) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 GKE 대상 자동 탐지) | **NFR-02** (비대화형 환경 호환성) |
+| **BR-02** (소스 IP SNAT 유실 및 파드 핫스팟 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-03** (민감 정보 비식별화 및 보안 규약) |
+| **BR-04** (Kubernetes 패치 YAML 처방 및 표준 리포트 생성) | **NFR-04** (리포트 절대 경로 저장 보장) |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링 준수) | **NFR-03** (민감 정보 비식별화 및 보안 규약) |
 
 ---
 

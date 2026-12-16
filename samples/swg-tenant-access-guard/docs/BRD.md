@@ -21,14 +21,12 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** | **계층형 환경 설정 및 조직/프록시 정보 자동 탐지** | CLI 인자, `.env`, `gcloud config` 순으로 대상 Google Cloud 조직 ID, 허용 사내 도메인, 인가 관리자 보안 그룹 이메일 및 사내 SWG 프록시 URL을 자동 확정하여야 한다. | 필수 (P0) |
-| **BR-02** | **SWG 2대 헤더 및 Context-Aware Access 단말기 정책 진단** | 사내 SWG 프록시의 `X-GoogApps-Allowed-Domains` 및 `X-Goog-Allowed-Resources` 헤더 주입 상태와 Access Context Manager 단말기 접근 레벨 및 보안 그룹 바인딩을 점검하여 `PASS`, `WARNING`, `FAIL`을 판정하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 SWG 프록시 연결 및 GCP API 호출 없이 `--dry-run` 모드로 4대 통제 점검과 base64url 헤더 계산 로직을 안전하게 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **base64url 헤더 권장값, ACM 복구 명령 및 콘솔 가이드 제공** | 보안 및 네트워크 관리자가 즉시 반영할 수 있는 `X-Goog-Allowed-Resources` base64url 인코딩 문자열, Squid/Envoy 설정 스니펫, Access Context Manager 복구 명령 및 콘솔 URL을 제시하여야 한다. | 필수 (P0) |
-| **BR-05** | **표준 마크다운 리포트(`report.md`) 자동 생성 및 덮어쓰기** | 금융보안원 보안대책 이행서 소명용 진단 결과와 설정 가이드를 표준 마크다운 리포트(`report.md`)로 자동 기록 및 갱신하여야 한다. | 필수 (P0) |
-| **BR-06** | **사내 거버넌스 4대 필수 라벨링 준수** | Access Context Manager 정책 및 인가 연계 리소스 프로비저닝 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다. | 필수 (P0) |
+- **BR-01 (계층형 환경 설정 및 조직/프록시 정보 자동 탐지, 필수 (P0))**: CLI 인자, `.env`, `gcloud config` 순으로 대상 Google Cloud 조직 ID, 허용 사내 도메인, 인가 관리자 보안 그룹 이메일 및 사내 SWG 프록시 URL을 자동 확정하여야 한다.
+- **BR-02 (SWG 2대 헤더 및 Context-Aware Access 단말기 정책 진단, 필수 (P0))**: 사내 SWG 프록시의 `X-GoogApps-Allowed-Domains` 및 `X-Goog-Allowed-Resources` 헤더 주입 상태와 Access Context Manager 단말기 접근 레벨 및 보안 그룹 바인딩을 점검하여 `PASS`, `WARNING`, `FAIL`을 판정하여야 한다.
+- **BR-03 (가상 실행(Dry-run) 기반 무중단 사전 검증, 필수 (P0))**: 실제 SWG 프록시 연결 및 GCP API 호출 없이 `--dry-run` 모드로 4대 통제 점검과 base64url 헤더 계산 로직을 안전하게 검증하여야 한다.
+- **BR-04 (base64url 헤더 권장값, ACM 복구 명령 및 콘솔 가이드 제공, 필수 (P0))**: 보안 및 네트워크 관리자가 즉시 반영할 수 있는 `X-Goog-Allowed-Resources` base64url 인코딩 문자열, Squid/Envoy 설정 스니펫, Access Context Manager 복구 명령 및 콘솔 URL을 제시하여야 한다.
+- **BR-05 (표준 마크다운 리포트(`report.md`) 자동 생성 및 덮어쓰기, 필수 (P0))**: 금융보안원 보안대책 이행서 소명용 진단 결과와 설정 가이드를 표준 마크다운 리포트(`report.md`)로 자동 기록 및 갱신하여야 한다.
+- **BR-06 (사내 거버넌스 4대 필수 라벨링 준수, 필수 (P0))**: Access Context Manager 정책 및 인가 연계 리소스 프로비저닝 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다.
 
 ---
 

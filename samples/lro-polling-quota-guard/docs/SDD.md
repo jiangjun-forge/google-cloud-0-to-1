@@ -131,12 +131,10 @@ result = operation.result(polling=custom_polling, timeout=3600)
 
 ### 비기능적 기술 요구 사항 (NFR)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **크로스 플랫폼 순수 Python 직접 실행** | 쉘 래퍼 종속성 없이 `python diagnose.py` 단일 명령어로 Linux, macOS, Windows에서 직접 실행된다. |
-| **NFR-02** | **가상 실행 모드 (`--dry-run`)** | 실제 클라우드 API 호출이나 권한 요구 없이 모의 계산 데이터를 통해 결과를 즉시 검증할 수 있어야 한다. |
-| **NFR-03** | **자동 탐지 우선 (Auto-Discovery First)** | CLI 인자가 생략되었을 때 `gcloud` 활성 프로젝트 및 리전 설정을 계층적으로 탐색하여 자동 설정한다. |
-| **NFR-04** | **리포트 절대 경로 저장 보장** | 로컬 진단 스크립트 실행 시 산출물 저장 경로는 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 작업 디렉터리와 무관하게 안정적인 저장을 보장한다. |
+- **NFR-01 (크로스 플랫폼 순수 Python 직접 실행)**: 쉘 래퍼 종속성 없이 `python diagnose.py` 단일 명령어로 Linux, macOS, Windows에서 직접 실행된다.
+- **NFR-02 (가상 실행 모드 (`--dry-run`))**: 실제 클라우드 API 호출이나 권한 요구 없이 모의 계산 데이터를 통해 결과를 즉시 검증할 수 있어야 한다.
+- **NFR-03 (자동 탐지 우선 (Auto-Discovery First))**: CLI 인자가 생략되었을 때 `gcloud` 활성 프로젝트 및 리전 설정을 계층적으로 탐색하여 자동 설정한다.
+- **NFR-04 (리포트 절대 경로 저장 보장)**: 로컬 진단 스크립트 실행 시 산출물 저장 경로는 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 작업 디렉터리와 무관하게 안정적인 저장을 보장한다.
 
 ### 사내 거버넌스 및 리소스 표준
 - **4대 표준 라벨링 규약**: 비동기 LRO 파이프라인 연계 리소스(Cloud Storage 버킷, Cloud Tasks 큐, Pub/Sub 토픽 등) 생성 시 아래 4대 표준 라벨을 필수로 주입한다.
@@ -150,13 +148,25 @@ result = operation.result(polling=custom_polling, timeout=3600)
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (다중 LRO 서비스 백그라운드 폴링 모델링) | **FR-01** (동시성 기반 LRO 폴링 트래픽 모델링) | **NFR-02** (가상 실행 모드) | `diagnose.py` (`simulate_lro_polling_load`) |
-| **BR-02** (대시보드 지표 착시 규명 및 RCA) | **FR-02** (진단 리포트 및 RCA 출력) | **NFR-01** (크로스 플랫폼 실행) | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
-| **BR-03** (클라이언트 SDK 즉각 조치 처방) | **FR-03** (SDK 커스텀 Polling 코드 스니펫 자동 생성) | **NFR-01** (크로스 플랫폼 실행) | `diagnose.py` (`render_rca_and_prescription`) |
-| **BR-04** (엔터프라이즈 비동기 큐 분리 가이드 및 리포트 생성) | **FR-04** (비동기 큐 분리 가이드 및 마크다운 리포트 자동 생성) | **NFR-04** (리포트 절대 경로 저장) | `diagnose.py` (`build_markdown_report`, `save_markdown_report`) |
-| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (자동 탐지 우선) | `README.md`, `diagnose.py` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (다중 LRO 서비스 백그라운드 폴링 모델링) | **FR-01** (동시성 기반 LRO 폴링 트래픽 모델링) | `diagnose.py` (`simulate_lro_polling_load`) |
+| **BR-02** (대시보드 지표 착시 규명 및 RCA) | **FR-02** (진단 리포트 및 RCA 출력) | `diagnose.py` (`render_assessment_table`, `render_rca_and_prescription`) |
+| **BR-03** (클라이언트 SDK 즉각 조치 처방) | **FR-03** (SDK 커스텀 Polling 코드 스니펫 자동 생성) | `diagnose.py` (`render_rca_and_prescription`) |
+| **BR-04** (엔터프라이즈 비동기 큐 분리 가이드 및 리포트 생성) | **FR-04** (비동기 큐 분리 가이드 및 마크다운 리포트 자동 생성) | `diagnose.py` (`build_markdown_report`, `save_markdown_report`) |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **FR-05** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (다중 LRO 서비스 백그라운드 폴링 모델링) | **NFR-02** (가상 실행 모드) |
+| **BR-02** (대시보드 지표 착시 규명 및 RCA) | **NFR-01** (크로스 플랫폼 실행) |
+| **BR-03** (클라이언트 SDK 즉각 조치 처방) | **NFR-01** (크로스 플랫폼 실행) |
+| **BR-04** (엔터프라이즈 비동기 큐 분리 가이드 및 리포트 생성) | **NFR-04** (리포트 절대 경로 저장) |
+| **BR-05** (사내 거버넌스 4대 필수 라벨링) | **NFR-03** (자동 탐지 우선) |
 
 ---
 

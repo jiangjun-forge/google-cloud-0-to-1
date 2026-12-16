@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Cloud Armor 기반 Java4Shell (CVE-2026-114938) 가상 패치 및 노출 진단기
 
-본 문서는 `cloud-armor-java4shell-guard`의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-08`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `cloud-armor-java4shell-guard`의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`FR -> TC`, `NFR -> TC`), 테스트 케이스(`TC-01`~`TC-08`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,7 +30,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | **FR-01** (계층형 환경 설정 탐색 및 정책 자동 확정) | **TC-01** | `--help` 6개 옵션 및 커스텀 `--policy`/`--backend-service` 파라미터 해석 검증 |
 | **FR-02** (Compute Engine, GKE, Cloud Run 노출 현황 진단) | **TC-02** | AVX-512 VBMI 머신 시리즈 및 `JDK_JAVA_OPTIONS` 미완화 워크로드 식별 검증 |
@@ -40,6 +42,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-06** (`--preview` 선배포, Enforce 전환 및 `UseAVX=2` 처방) | **TC-06** | 단계별 WAF 배포 CLI(`--preview`/`--no-preview`) 및 `UseAVX=2` 처방 출력 검증 |
 | **FR-07** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **TC-07** | 스크립트 디렉터리 절대 경로 `report.md` 자동 생성 및 갱신 검증 |
 | **FR-08** (테스트 리소스 가이드 내 4대 표준 라벨 주입) | **TC-08** | Cloud Armor 및 백엔드 테스트 명령어 내 4대 표준 라벨 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
 | **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 Cloud Armor 정책 및 워크로드 미변경 검증 |
 | **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
 | **NFR-03** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-03** | `sample-project-id` 가명 적용 및 실환경 프로젝트 ID, IP, PII 0건 검증 |

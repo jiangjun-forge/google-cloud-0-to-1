@@ -104,12 +104,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
-| 요구 사항 ID | 구분 | 상세 기준 |
-| :---: | :--- | :--- |
-| **NFR-01** | 읽기 전용 최소 IAM 권한 준수 | `roles/compute.viewer`, `roles/container.viewer`, `roles/run.viewer`, `roles/logging.viewer` 조회 권한만 요구하며 인프라 및 보안 정책을 변경하지 않는다. |
-| **NFR-02** | 비대화형 환경 무정지 호환성 | 파이프, CI/CD, 백그라운드 실행 등 `not sys.stdin.isatty()` 환경에서는 대화형 선택 입력을 우회해 첫 번째 후보를 자동 채택하고 프로세스 멈춤을 방지한다. |
-| **NFR-03** | 민감 정보 및 실환경 프로젝트 비식별화 | `--dry-run` 및 기본 산출물(`report.md`)에 실제 프로젝트 ID, 도메인, IP, 토큰을 노출하지 않고 `sample-project-id` 등 가명을 사용한다. |
-| **NFR-04** | 서울 리전 기본 워크로드 점검 배치 | 워크로드 및 보안 정책 점검 기본 리전은 대한민국 서울 리전(`asia-northeast3`)을 적용한다. |
+- **NFR-01 (읽기 전용 최소 IAM 권한 준수)**: `roles/compute.viewer`, `roles/container.viewer`, `roles/run.viewer`, `roles/logging.viewer` 조회 권한만 요구하며 인프라 및 보안 정책을 변경하지 않는다.
+- **NFR-02 (비대화형 환경 무정지 호환성)**: 파이프, CI/CD, 백그라운드 실행 등 `not sys.stdin.isatty()` 환경에서는 대화형 선택 입력을 우회해 첫 번째 후보를 자동 채택하고 프로세스 멈춤을 방지한다.
+- **NFR-03 (민감 정보 및 실환경 프로젝트 비식별화)**: `--dry-run` 및 기본 산출물(`report.md`)에 실제 프로젝트 ID, 도메인, IP, 토큰을 노출하지 않고 `sample-project-id` 등 가명을 사용한다.
+- **NFR-04 (서울 리전 기본 워크로드 점검 배치)**: 워크로드 및 보안 정책 점검 기본 리전은 대한민국 서울 리전(`asia-northeast3`)을 적용한다.
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Cloud Armor 정책 및 테스트 백엔드 리소스 생성 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=cloud-armor-java4shell-guard,env=sample,created-by=customer-engineer`).
@@ -118,16 +116,31 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 대상 정책 확정) | **FR-01** (계층형 환경 설정 탐색 및 정책 자동 확정) | **NFR-02**, **NFR-04** | `diagnose.py` (`parse_args`, `resolve_target_policy`) |
-| **BR-02** (AVX-512 VBMI 노출 워크로드 식별) | **FR-02** (Compute Engine, GKE, Cloud Run 노출 현황 진단) | **NFR-01**, **NFR-04** | `diagnose.py` (`scan_exposed_workloads`) |
-| **BR-03** (Backend Service 정책 연결 및 64KB 점검) | **FR-03** (External ALB 정책 연결 및 64KB 검사 상한 감사) | **NFR-01** | `diagnose.py` (`audit_security_policies`) |
-| **BR-04** (Cloud Armor CEL 4대 실환경 함정 감사) | **FR-04** (Custom CEL 4대 함정 패턴 정적 검출) | **NFR-01** | `diagnose.py` (`inspect_cel_pitfalls`) |
-| **BR-05** (가상 실행 기반 무중단 사전 검증) | **FR-05** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **NFR-03** | `diagnose.py` (`get_mock_diagnostics`) |
-| **BR-06** (순서 보장 배포 CLI 및 근본 조치 가이드) | **FR-06** (`--preview` 선배포, Enforce 전환 및 `UseAVX=2` 처방) | **NFR-01** | `diagnose.py` (`build_remediation_commands`) |
-| **BR-07** (마크다운 진단 리포트 자동 생성) | **FR-07** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **NFR-03** | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (테스트 리소스 가이드 내 4대 표준 라벨 주입) | **NFR-03** | `diagnose.py`, `README.md`, `report.md` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 대상 정책 확정) | **FR-01** (계층형 환경 설정 탐색 및 정책 자동 확정) | `diagnose.py` (`parse_args`, `resolve_target_policy`) |
+| **BR-02** (AVX-512 VBMI 노출 워크로드 식별) | **FR-02** (Compute Engine, GKE, Cloud Run 노출 현황 진단) | `diagnose.py` (`scan_exposed_workloads`) |
+| **BR-03** (Backend Service 정책 연결 및 64KB 점검) | **FR-03** (External ALB 정책 연결 및 64KB 검사 상한 감사) | `diagnose.py` (`audit_security_policies`) |
+| **BR-04** (Cloud Armor CEL 4대 실환경 함정 감사) | **FR-04** (Custom CEL 4대 함정 패턴 정적 검출) | `diagnose.py` (`inspect_cel_pitfalls`) |
+| **BR-05** (가상 실행 기반 무중단 사전 검증) | **FR-05** (`--dry-run` 외부 무호출 스모크 테스트 모드) | `diagnose.py` (`get_mock_diagnostics`) |
+| **BR-06** (순서 보장 배포 CLI 및 근본 조치 가이드) | **FR-06** (`--preview` 선배포, Enforce 전환 및 `UseAVX=2` 처방) | `diagnose.py` (`build_remediation_commands`) |
+| **BR-07** (마크다운 진단 리포트 자동 생성) | **FR-07** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (테스트 리소스 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 대상 정책 확정) | **NFR-02**, **NFR-04** |
+| **BR-02** (AVX-512 VBMI 노출 워크로드 식별) | **NFR-01**, **NFR-04** |
+| **BR-03** (Backend Service 정책 연결 및 64KB 점검) | **NFR-01** |
+| **BR-04** (Cloud Armor CEL 4대 실환경 함정 감사) | **NFR-01** |
+| **BR-05** (가상 실행 기반 무중단 사전 검증) | **NFR-03** |
+| **BR-06** (순서 보장 배포 CLI 및 근본 조치 가이드) | **NFR-01** |
+| **BR-07** (마크다운 진단 리포트 자동 생성) | **NFR-03** |
+| **BR-08** (4대 표준 리소스 라벨링 준수) | **NFR-03** |
 
 ---
 

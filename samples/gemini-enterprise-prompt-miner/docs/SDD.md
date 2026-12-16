@@ -117,12 +117,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **순수 Python 단일 실행 및 최소 권한 준수** | 외부 쉘 래퍼나 상주 인프라 없이 `python diagnose.py` 단일 실행으로 동작하며, 읽기 전용 최소 권한(`roles/bigquery.dataViewer`, `roles/bigquery.jobUser`, `roles/aiplatform.user`)만 요구한다. |
-| **NFR-02** | **인라인 PII 보호 및 임직원 가명화** | 6대 PII 정규식 마스킹 및 임직원 계정 `emp-xxxx` 솔트 해시 치환을 기본 활성화하며 원문 PII를 출력하지 않는다. |
-| **NFR-03** | **결정론적 가상 실행 및 미구성 폴백** | `--dry-run` 및 오프라인, 원격 모델 미구성 환경에서도 `sample-project-id` 가명과 결정론적 폴백으로 중단 없이 `report.md`를 생성한다. |
-| **NFR-04** | **기본 임베딩 모델 및 리전 규약 준수** | BigQuery 원격 임베딩 모델 `gemini-embedding-001` 및 BigQuery 데이터셋 기본 배포 리전 `asia-northeast3` 표준을 준수한다. |
+- **NFR-01 (순수 Python 단일 실행 및 최소 권한 준수)**: 외부 쉘 래퍼나 상주 인프라 없이 `python diagnose.py` 단일 실행으로 동작하며, 읽기 전용 최소 권한(`roles/bigquery.dataViewer`, `roles/bigquery.jobUser`, `roles/aiplatform.user`)만 요구한다.
+- **NFR-02 (인라인 PII 보호 및 임직원 가명화)**: 6대 PII 정규식 마스킹 및 임직원 계정 `emp-xxxx` 솔트 해시 치환을 기본 활성화하며 원문 PII를 출력하지 않는다.
+- **NFR-03 (결정론적 가상 실행 및 미구성 폴백)**: `--dry-run` 및 오프라인, 원격 모델 미구성 환경에서도 `sample-project-id` 가명과 결정론적 폴백으로 중단 없이 `report.md`를 생성한다.
+- **NFR-04 (기본 임베딩 모델 및 리전 규약 준수)**: BigQuery 원격 임베딩 모델 `gemini-embedding-001` 및 BigQuery 데이터셋 기본 배포 리전 `asia-northeast3` 표준을 준수한다.
 
 ### 4대 표준 라벨링 및 기본 모델/리전 정책
 - **필수 라벨**: `managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-prompt-miner`, `env=sample`, `created-by=customer-engineer`
@@ -132,14 +130,27 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (프롬프트 로그 수집 및 멀티 턴 세션 묶음) | **FR-01** (`cloudaudit_googleapis_com_data_access` 세션 병합 쿼리) | **NFR-01** (순수 Python 단일 실행 및 최소 권한) | `diagnose.py` |
-| **BR-02** (인라인 PII 마스킹 및 임직원 비식별화) | **FR-02** (6대 PII 정규식 살균 및 `emp-xxxx` 솔트 해시) | **NFR-02** (인라인 PII 보호 및 임직원 가명화) | `diagnose.py` |
-| **BR-03** (BigQuery 단일 내장 임베딩 파이프라인) | **FR-03** (`ML.GENERATE_EMBEDDING` + `gemini-embedding-001`) | **NFR-04** (기본 임베딩 모델 및 리전 규약) | `diagnose.py` |
-| **BR-04** (자율 적응형 Auto-K 마이크로 업무 군집화) | **FR-04** (Auto-K 결정식 및 K-Means++ 코사인 군집화) | **NFR-03** (결정론적 가상 실행 및 미구성 폴백) | `diagnose.py` |
-| **BR-05** (3R 기반 에이전트/스킬 전환 대시보드) | **FR-05** (자산 유형 매핑 및 `report.md` 생성) | **NFR-03** (결정론적 가상 실행 및 미구성 폴백) | `diagnose.py`, `report.md` |
-| **BR-06** (BigQuery 데이터셋 4대 표준 라벨링) | **FR-06** (BigQuery 데이터셋 및 가이드 4대 표준 라벨 주입) | **NFR-04** (기본 임베딩 모델 및 리전 규약) | `diagnose.py`, `report.md` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (프롬프트 로그 수집 및 멀티 턴 세션 묶음) | **FR-01** (`cloudaudit_googleapis_com_data_access` 세션 병합 쿼리) | `diagnose.py` |
+| **BR-02** (인라인 PII 마스킹 및 임직원 비식별화) | **FR-02** (6대 PII 정규식 살균 및 `emp-xxxx` 솔트 해시) | `diagnose.py` |
+| **BR-03** (BigQuery 단일 내장 임베딩 파이프라인) | **FR-03** (`ML.GENERATE_EMBEDDING` + `gemini-embedding-001`) | `diagnose.py` |
+| **BR-04** (자율 적응형 Auto-K 마이크로 업무 군집화) | **FR-04** (Auto-K 결정식 및 K-Means++ 코사인 군집화) | `diagnose.py` |
+| **BR-05** (3R 기반 에이전트/스킬 전환 대시보드) | **FR-05** (자산 유형 매핑 및 `report.md` 생성) | `diagnose.py`, `report.md` |
+| **BR-06** (BigQuery 데이터셋 4대 표준 라벨링) | **FR-06** (BigQuery 데이터셋 및 가이드 4대 표준 라벨 주입) | `diagnose.py`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (프롬프트 로그 수집 및 멀티 턴 세션 묶음) | **NFR-01** (순수 Python 단일 실행 및 최소 권한) |
+| **BR-02** (인라인 PII 마스킹 및 임직원 비식별화) | **NFR-02** (인라인 PII 보호 및 임직원 가명화) |
+| **BR-03** (BigQuery 단일 내장 임베딩 파이프라인) | **NFR-04** (기본 임베딩 모델 및 리전 규약) |
+| **BR-04** (자율 적응형 Auto-K 마이크로 업무 군집화) | **NFR-03** (결정론적 가상 실행 및 미구성 폴백) |
+| **BR-05** (3R 기반 에이전트/스킬 전환 대시보드) | **NFR-03** (결정론적 가상 실행 및 미구성 폴백) |
+| **BR-06** (BigQuery 데이터셋 4대 표준 라벨링) | **NFR-04** (기본 임베딩 모델 및 리전 규약) |
 
 ---
 

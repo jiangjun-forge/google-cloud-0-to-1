@@ -21,14 +21,12 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 핵심 비즈니스 요구 사항 (1 BR = 1 Atomic Concern)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** | **계층형 환경 설정 및 카테고리, 타임아웃 필터 탐지** | CLI 인자(`--category`, `--timeout`, `-p`/`--project`), `.env`, `gcloud config` 순으로 진단 대상 카테고리와 소켓 타임아웃을 자동 확정하여야 한다. | 필수 (P0) |
-| **BR-02** | **Exact FQDN 병렬 DNS 해석 및 TCP 443 TLS 진단** | 와일드카드 배제 정책 하에서 Core API, Auth & Session, Static Assets, User Content 4대 범주의 정확한 FQDN에 대해 DNS 해석과 TCP 443 TLS 핸드셰이크를 병렬 계측하여 `PASS`/`FAIL`을 판정하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(`--dry-run`) 기반 무통신 사전 검증** | 외부 소켓 통신이나 GCP 권한 없이 모의 방화벽 차단 시나리오로 1초 이내에 진단 파이프라인을 사전 검증할 수 있어야 한다. | 필수 (P0) |
-| **BR-04** | **자동화 파이프라인 연계용 JSON 구조화 출력** | `--json` 플래그 지정 시 카테고리별 FQDN 연결성 상태 및 RTT 측정 결과를 유효한 JSON 포맷으로 표준 출력하여야 한다. | 필수 (P0) |
-| **BR-05** | **방화벽 허용 명세, SWG 화이트리스트 및 `report.md` 생성** | 차단된 FQDN 목록, SWG 프록시 허용 목록 및 Cloud Next Generation Firewall `gcloud` 규칙 명령어를 `report.md`로 자동 기록하여야 한다. | 필수 (P0) |
-| **BR-06** | **방화벽 정책 리소스 4대 표준 라벨링 준수** | 방화벽 정책 및 관련 네트워크 리소스 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-fqdn-checker`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입하여야 한다. | 필수 (P0) |
+- **BR-01 (계층형 환경 설정 및 카테고리, 타임아웃 필터 탐지, 필수 (P0))**: CLI 인자(`--category`, `--timeout`, `-p`/`--project`), `.env`, `gcloud config` 순으로 진단 대상 카테고리와 소켓 타임아웃을 자동 확정하여야 한다.
+- **BR-02 (Exact FQDN 병렬 DNS 해석 및 TCP 443 TLS 진단, 필수 (P0))**: 와일드카드 배제 정책 하에서 Core API, Auth & Session, Static Assets, User Content 4대 범주의 정확한 FQDN에 대해 DNS 해석과 TCP 443 TLS 핸드셰이크를 병렬 계측하여 `PASS`/`FAIL`을 판정하여야 한다.
+- **BR-03 (가상 실행(`--dry-run`) 기반 무통신 사전 검증, 필수 (P0))**: 외부 소켓 통신이나 GCP 권한 없이 모의 방화벽 차단 시나리오로 1초 이내에 진단 파이프라인을 사전 검증할 수 있어야 한다.
+- **BR-04 (자동화 파이프라인 연계용 JSON 구조화 출력, 필수 (P0))**: `--json` 플래그 지정 시 카테고리별 FQDN 연결성 상태 및 RTT 측정 결과를 유효한 JSON 포맷으로 표준 출력하여야 한다.
+- **BR-05 (방화벽 허용 명세, SWG 화이트리스트 및 `report.md` 생성, 필수 (P0))**: 차단된 FQDN 목록, SWG 프록시 허용 목록 및 Cloud Next Generation Firewall `gcloud` 규칙 명령어를 `report.md`로 자동 기록하여야 한다.
+- **BR-06 (방화벽 정책 리소스 4대 표준 라벨링 준수, 필수 (P0))**: 방화벽 정책 및 관련 네트워크 리소스 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-fqdn-checker`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입하여야 한다.
 
 ---
 

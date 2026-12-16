@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): 구형 Gemini SDK 탐색 및 신규 SDK 마이그레이션 진단기 (gemini-legacy-sdk-scanner)
 
-본 문서는 `gemini-legacy-sdk-scanner`의 기능 요구 사항(`FR-01`~`FR-05`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR-* / NFR-* -> TC-*`), 테스트 케이스 상세 명세, 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
+본 문서는 `gemini-legacy-sdk-scanner`의 기능 요구 사항(`FR-01`~`FR-05`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR-* / NFR-* -> TC-*`), 테스트 케이스 상세 명세, 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
@@ -32,13 +32,20 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :--- | :--- |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
 | **FR-01** (계층형 환경 설정 및 스캔 경로 확정) | **TC-01** | `diagnose.py` |
 | **FR-02** (AST/정규식 기반 구형 SDK 호출 검출) | **TC-02** | `diagnose.py`, `report.md` |
 | **FR-03** (가상 실행 스모크 테스트 모드) | **TC-03** | `diagnose.py`, `report.md` |
 | **FR-04** (신규 `google-genai` 1:1 마이그레이션 처방) | **TC-04** | `diagnose.py`, `report.md` |
 | **FR-05** (사내 거버넌스 4대 필수 표준 라벨링 주입) | **TC-05** | `diagnose.py`, `report.md` |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
 | **NFR-01** (최소 권한 준수) | **TC-NFR-01** | `diagnose.py` |
 | **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | `diagnose.py` |
 | **NFR-03** (민감 정보 비식별화) | **TC-NFR-03** | `diagnose.py`, `report.md` |

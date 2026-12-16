@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Compute Engine 하드웨어 예약 및 CUD 용량 보장 통합 진단기
 
-본 문서는 `gce-reservation-guard`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-05`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `gce-reservation-guard`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-05`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,8 +30,10 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :--- | :--- |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
 | **FR-01** (스톡아웃 감사 로그 조회) | **TC-01** | `--dry-run -d 30` 스톡아웃 이벤트 존, 머신 타입 역추적 확인 |
 | **FR-02** (CUD 및 온디맨드 Reservation 대조) | **TC-02** | `--dry-run -m g2,a2` 무방비 약정 커버리지 산출 확인 |
 | **FR-03** (FR 상태 파싱 및 미제출 식별) | **TC-03** | `--dry-run` `DRAFTING` 상태 FR 탐지 확인 |
@@ -39,6 +41,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-05** (`report.md` 렌더링 및 저장) | **TC-05** | `report.md` 생성 및 핵심 진단 섹션 포함 확인 |
 | **FR-06** (`--json` 표준 출력 직렬화) | **TC-06** | `--dry-run --json` 유효한 JSON 파싱 및 필드 확인 |
 | **FR-07** (처방 CLI 4대 표준 라벨 주입) | **TC-07** | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
 | **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 클라우드 예약 미생성 확인 |
 | **NFR-02** (순수 Python 실행 및 가상 모드) | **TC-NFR-02** | `--help` 및 `--dry-run` 1초 내 종료 코드 `0` 반환 확인 |
 | **NFR-03** (비대화형 파이프 입력 방어) | **TC-NFR-03** | 빈 표준 입력 파이프에서 무정지 종료 확인 |

@@ -32,17 +32,15 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 비즈니스 요구 사항 명세 (Business Requirements, 1 BR = 1 Atomic Concern)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 설명 및 수용 기준 (Acceptance Criteria) | 우선순위 |
-| :---: | :--- | :--- | :---: |
-| **BR-01** | 개발 착수 전 시맨틱 중복 생성 방지 게이트 | 신규 AI 앱 생성 전 자연어 요구 사항을 BigQuery 벡터 검색(`VECTOR_SEARCH`)으로 조회하여 기존 활성 및 냉동 앱 중 코사인 유사도가 임계치 이상인 자산을 찾아 재사용(`REUSE_ACTIVE`) 또는 복원(`REHYDRATE_CRYO`)하도록 안내한다. | P0 |
-| **BR-02** | 전사 통합 앱 카탈로그 및 거버넌스 Aspect 등록 | 전사 AI 앱을 Knowledge Catalog의 커스텀 엔트리로 등록하고 수명 주기 상태(`ACTIVE`, `DRAINING`, `CRYO_ARCHIVED`, `GRADUATED`), 호출 수, 보존 기한, 냉동 경로를 표준 Aspect로 관리한다. | P0 |
-| **BR-03** | 호출 수 및 보존 기한 기반 4대 코호트 자동 분류 | Cloud Monitoring 및 Cloud Logging의 실제 호출 수와 경과 일수를 스캔하여 냉동 보관 대상(`hit_count <= 1`, `age_days >= ttl_days`), 프로덕션 승격 대상(`hit_count >= promote_at_hits`), 기 냉동, 활성 유지 4대 코호트를 판별한다. | P0 |
-| **BR-04** | BigQuery Graph(`GQL`) 멀티홉 호출 리니지 역추적 | 업스트림 호출자(`Cloud Scheduler`, `Eventarc`, `Pub/Sub`, `Workflows`, `A2A Agent`)와 다운스트림 리소스를 `CREATE PROPERTY GRAPH`로 모델링하고 `GQL` 쿼리로 블라스트 반경을 규명한다. | P0 |
-| **BR-05** | 업스트림 호출자 안전 차단 및 트래픽 드레이닝 명령 생성 | 그래프 역추적으로 식별된 업스트림 트리거 일시 중지, 이벤트 삭제, 트래픽 0% 전환(`--to-zero`) 결정론적 `gcloud` 명령어를 생성하여 활성 호출처가 0건일 때만 냉동을 허용한다. | P0 |
-| **BR-06** | 만료 앱 비인간 서비스 계정(NHI) IAM 권한 회수 | 냉동 보관 대상 1회성 앱에 연결된 유휴 비인간 서비스 계정(NHI)과 과도한 IAM 바인딩을 회수하는 결정론적 명령어를 생성한다. | P0 |
-| **BR-07** | 시크릿 살균 및 Cloud Storage Coldline 타임캡슐 패키징 | 만료 앱의 환경 변수에서 평문 시크릿을 `<REDACTED_SECRET_MANAGER_REF>`로 살균한 뒤 컨테이너 다이제스트와 프롬프트 요약을 `Cloud Storage Coldline` 타임캡슐 매니페스트로 보존한다. | P0 |
-| **BR-08** | 60초 원상 복구 부활 스크립트(`rehydrate.sh`) 생성 | 냉동 타임캡슐과 함께 실행 한 줄로 60초 이내에 서비스와 최소 권한을 복구하는 `rehydrate.sh` 스크립트를 자동 생성한다. | P0 |
-| **BR-09** | 냉동 타임캡슐 대상 자연어 시맨틱 복원 검색 | 자연어 질의로 `CRYO_ARCHIVED` 상태 타임캡슐을 코사인 유사도 순으로 검색하고 원클릭 복원 명령어를 반환한다. | P0 |
-| **BR-10** | 상위 4% 핵심 안착 앱 프로덕션 승격 패키지 생성 | 호출 수가 승격 임계치 이상인 상위 4% 앱에 대해 Cloud Build 배포 파이프라인과 5대 보안 하드닝 체크리스트, `GRADUATED` 상태 전이 명세를 생성한다. | P1 |
-| **BR-11** | FinOps 절감액 및 SecOps 감축 영수증(`report.md`) 산출 | 회수된 월간/연간 순 컴퓨트 절감액(콜드라인 보관료 차감)과 회수된 NHI, IAM 바인딩, 차단된 트리거 지표를 `report.md` 영수증으로 자동 산출한다. | P0 |
-| **BR-12** | 사내 거버넌스 4대 표준 리소스 라벨링 준수 | 모든 생성 리소스 및 조치 가이드 명령어에 `managed-by=google-cloud-0-to-1`, `scenario=app-lifecycle-manager`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨을 100% 부여한다. | P1 |
+- **BR-01 (개발 착수 전 시맨틱 중복 생성 방지 게이트, P0)**: 신규 AI 앱 생성 전 자연어 요구 사항을 BigQuery 벡터 검색(`VECTOR_SEARCH`)으로 조회하여 기존 활성 및 냉동 앱 중 코사인 유사도가 임계치 이상인 자산을 찾아 재사용(`REUSE_ACTIVE`) 또는 복원(`REHYDRATE_CRYO`)하도록 안내한다.
+- **BR-02 (전사 통합 앱 카탈로그 및 거버넌스 Aspect 등록, P0)**: 전사 AI 앱을 Knowledge Catalog의 커스텀 엔트리로 등록하고 수명 주기 상태(`ACTIVE`, `DRAINING`, `CRYO_ARCHIVED`, `GRADUATED`), 호출 수, 보존 기한, 냉동 경로를 표준 Aspect로 관리한다.
+- **BR-03 (호출 수 및 보존 기한 기반 4대 코호트 자동 분류, P0)**: Cloud Monitoring 및 Cloud Logging의 실제 호출 수와 경과 일수를 스캔하여 냉동 보관 대상(`hit_count <= 1`, `age_days >= ttl_days`), 프로덕션 승격 대상(`hit_count >= promote_at_hits`), 기 냉동, 활성 유지 4대 코호트를 판별한다.
+- **BR-04 (BigQuery Graph(`GQL`) 멀티홉 호출 리니지 역추적, P0)**: 업스트림 호출자(`Cloud Scheduler`, `Eventarc`, `Pub/Sub`, `Workflows`, `A2A Agent`)와 다운스트림 리소스를 `CREATE PROPERTY GRAPH`로 모델링하고 `GQL` 쿼리로 블라스트 반경을 규명한다.
+- **BR-05 (업스트림 호출자 안전 차단 및 트래픽 드레이닝 명령 생성, P0)**: 그래프 역추적으로 식별된 업스트림 트리거 일시 중지, 이벤트 삭제, 트래픽 0% 전환(`--to-zero`) 결정론적 `gcloud` 명령어를 생성하여 활성 호출처가 0건일 때만 냉동을 허용한다.
+- **BR-06 (만료 앱 비인간 서비스 계정(NHI) IAM 권한 회수, P0)**: 냉동 보관 대상 1회성 앱에 연결된 유휴 비인간 서비스 계정(NHI)과 과도한 IAM 바인딩을 회수하는 결정론적 명령어를 생성한다.
+- **BR-07 (시크릿 살균 및 Cloud Storage Coldline 타임캡슐 패키징, P0)**: 만료 앱의 환경 변수에서 평문 시크릿을 `<REDACTED_SECRET_MANAGER_REF>`로 살균한 뒤 컨테이너 다이제스트와 프롬프트 요약을 `Cloud Storage Coldline` 타임캡슐 매니페스트로 보존한다.
+- **BR-08 (60초 원상 복구 부활 스크립트(`rehydrate.sh`) 생성, P0)**: 냉동 타임캡슐과 함께 실행 한 줄로 60초 이내에 서비스와 최소 권한을 복구하는 `rehydrate.sh` 스크립트를 자동 생성한다.
+- **BR-09 (냉동 타임캡슐 대상 자연어 시맨틱 복원 검색, P0)**: 자연어 질의로 `CRYO_ARCHIVED` 상태 타임캡슐을 코사인 유사도 순으로 검색하고 원클릭 복원 명령어를 반환한다.
+- **BR-10 (상위 4% 핵심 안착 앱 프로덕션 승격 패키지 생성, P1)**: 호출 수가 승격 임계치 이상인 상위 4% 앱에 대해 Cloud Build 배포 파이프라인과 5대 보안 하드닝 체크리스트, `GRADUATED` 상태 전이 명세를 생성한다.
+- **BR-11 (FinOps 절감액 및 SecOps 감축 영수증(`report.md`) 산출, P0)**: 회수된 월간/연간 순 컴퓨트 절감액(콜드라인 보관료 차감)과 회수된 NHI, IAM 바인딩, 차단된 트리거 지표를 `report.md` 영수증으로 자동 산출한다.
+- **BR-12 (사내 거버넌스 4대 표준 리소스 라벨링 준수, P1)**: 모든 생성 리소스 및 조치 가이드 명령어에 `managed-by=google-cloud-0-to-1`, `scenario=app-lifecycle-manager`, `env=sample`, `created-by=customer-engineer` 4대 표준 라벨을 100% 부여한다.

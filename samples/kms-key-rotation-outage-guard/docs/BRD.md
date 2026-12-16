@@ -21,13 +21,11 @@ Cloud KMS 암호화 키(CMEK) 자동 순환 후 구버전(CryptoKeyVersion) 키�
 
 ## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** | **계층형 환경 설정 및 KMS 키/버킷 자동 탐지** | CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 대상 프로젝트, Cloud KMS 리전, 키 링, 암호화 키 및 연동 Cloud Storage 버킷을 자동 확정하여야 한다. | 필수 (P0) |
-| **BR-02** | **KMS 버전 및 객체 암호화 분포 교차 정밀 진단** | Cloud KMS 키 버전별 라이프사이클 상태(`ENABLED`, `DISABLED`, `DESTROY_SCHEDULED`)와 Cloud Storage 객체별 암호화 키 버전 분포를 교차 대조하여 `OK`, `WARNING`, `CRITICAL` 장애 위험 등급을 산출하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 Cloud KMS 및 Cloud Storage 조회 없이 `--dry-run` 모드로 내장 모의 키 버전(v1~v3) 및 객체 분포 진단 로직을 안전하게 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **3단계 온라인 재암호화(`rewrite`) 처방 및 리포트 생성** | 보안 및 운영 실무자가 구버전 키 비활성화 전 안전하게 집행할 수 있는 `restore` -> `rewrite` -> `disable` 3단계 복구 명령어, 콘솔 URL 및 표준 리포트(`report.md`)를 자동 생성하여야 한다. | 필수 (P0) |
-| **BR-05** | **사내 거버넌스 4대 필수 라벨링 준수** | 연계 Cloud KMS 키 링 및 Cloud Storage 버킷 프로비저닝 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다. | 필수 (P0) |
+- **BR-01 (계층형 환경 설정 및 KMS 키/버킷 자동 탐지, 필수 (P0))**: CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 대상 프로젝트, Cloud KMS 리전, 키 링, 암호화 키 및 연동 Cloud Storage 버킷을 자동 확정하여야 한다.
+- **BR-02 (KMS 버전 및 객체 암호화 분포 교차 정밀 진단, 필수 (P0))**: Cloud KMS 키 버전별 라이프사이클 상태(`ENABLED`, `DISABLED`, `DESTROY_SCHEDULED`)와 Cloud Storage 객체별 암호화 키 버전 분포를 교차 대조하여 `OK`, `WARNING`, `CRITICAL` 장애 위험 등급을 산출하여야 한다.
+- **BR-03 (가상 실행(Dry-run) 기반 무중단 사전 검증, 필수 (P0))**: 실제 Cloud KMS 및 Cloud Storage 조회 없이 `--dry-run` 모드로 내장 모의 키 버전(v1~v3) 및 객체 분포 진단 로직을 안전하게 검증하여야 한다.
+- **BR-04 (3단계 온라인 재암호화(`rewrite`) 처방 및 리포트 생성, 필수 (P0))**: 보안 및 운영 실무자가 구버전 키 비활성화 전 안전하게 집행할 수 있는 `restore` -> `rewrite` -> `disable` 3단계 복구 명령어, 콘솔 URL 및 표준 리포트(`report.md`)를 자동 생성하여야 한다.
+- **BR-05 (사내 거버넌스 4대 필수 라벨링 준수, 필수 (P0))**: 연계 Cloud KMS 키 링 및 Cloud Storage 버킷 프로비저닝 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다.
 
 ---
 

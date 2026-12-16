@@ -113,27 +113,39 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 읽기 전용 진단 스크립트로서 `roles/compute.viewer` 및 `roles/logging.viewer` 권한만 요구하며, 클라우드 예약 생성이나 변경 작업을 자동 실행하지 않는다. |
-| **NFR-02** | **순수 Python 단일 실행 및 가상 모드 지원** | 외부 의존성 없이 `python diagnose.py --dry-run` 가상 실행 모드로 1초 이내에 스모크 테스트를 완결한다. |
-| **NFR-03** | **비대화형 파이프 입력 방어** | `not sys.stdin.isatty()` 비대화형 및 CI/CD 환경에서 입력 대기(Hang) 없이 기본 리전과 머신 패밀리를 자동 채택하여 종료한다. |
-| **NFR-04** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 기본 리포트 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않고 `sample-project-id` 가명만 사용하며, 모든 외부 링크는 Bare URL 괄호 병기 원칙을 준수한다. |
-| **NFR-05** | **기본 리전 규약 준수** | 리전 미지정 시 대한민국 서울 리전(`asia-northeast3`)을 Compute Engine 인프라 진단 및 처방 기본 리전으로 적용한다. |
+- **NFR-01 (최소 IAM 권한 준수)**: 읽기 전용 진단 스크립트로서 `roles/compute.viewer` 및 `roles/logging.viewer` 권한만 요구하며, 클라우드 예약 생성이나 변경 작업을 자동 실행하지 않는다.
+- **NFR-02 (순수 Python 단일 실행 및 가상 모드 지원)**: 외부 의존성 없이 `python diagnose.py --dry-run` 가상 실행 모드로 1초 이내에 스모크 테스트를 완결한다.
+- **NFR-03 (비대화형 파이프 입력 방어)**: `not sys.stdin.isatty()` 비대화형 및 CI/CD 환경에서 입력 대기(Hang) 없이 기본 리전과 머신 패밀리를 자동 채택하여 종료한다.
+- **NFR-04 (민감 정보 비식별화 및 보안 규약)**: 소스 코드 및 기본 리포트 내에 실제 프로젝트 ID나 개인 식별 정보(PII)를 하드코딩하지 않고 `sample-project-id` 가명만 사용하며, 모든 외부 링크는 Bare URL 괄호 병기 원칙을 준수한다.
+- **NFR-05 (기본 리전 규약 준수)**: 리전 미지정 시 대한민국 서울 리전(`asia-northeast3`)을 Compute Engine 인프라 진단 및 처방 기본 리전으로 적용한다.
 
 ---
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (스톡아웃 감사 로그 역추적) | **FR-01** (스톡아웃 감사 로그 조회) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`query_stockout_audit_logs`) |
-| **BR-02** (CUD 대비 Reservation 확보율 진단) | **FR-02** (CUD 및 온디맨드 Reservation 대조) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`check_cud_reservation_coverage`) |
-| **BR-03** (Future Reservation `DRAFTING` 검출) | **FR-03** (FR 상태 파싱 및 미제출 식별) | **NFR-02** (가상 모드 지원) | `diagnose.py` (`audit_future_reservations`) |
-| **BR-04** (예약 생성 및 FR 제출 처방 제시) | **FR-04** (온디맨드 예약 및 `submit` CLI 생성) | **NFR-05** (기본 리전 규약 준수) | `diagnose.py` (`build_remediation_commands`) |
-| **BR-05** (마크다운 리포트 자동 생성) | **FR-05** (`report.md` 렌더링 및 저장) | **NFR-04** (민감 정보 비식별화) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-06** (JSON 구조화 출력) | **FR-06** (`--json` 표준 출력 직렬화) | **NFR-03** (비대화형 파이프 입력 방어) | `diagnose.py` (`main`) |
-| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (처방 CLI 4대 표준 라벨 주입) | **NFR-05** (기본 리전 규약 준수) | `diagnose.py` (`build_remediation_commands`) |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (스톡아웃 감사 로그 역추적) | **FR-01** (스톡아웃 감사 로그 조회) | `diagnose.py` (`query_stockout_audit_logs`) |
+| **BR-02** (CUD 대비 Reservation 확보율 진단) | **FR-02** (CUD 및 온디맨드 Reservation 대조) | `diagnose.py` (`check_cud_reservation_coverage`) |
+| **BR-03** (Future Reservation `DRAFTING` 검출) | **FR-03** (FR 상태 파싱 및 미제출 식별) | `diagnose.py` (`audit_future_reservations`) |
+| **BR-04** (예약 생성 및 FR 제출 처방 제시) | **FR-04** (온디맨드 예약 및 `submit` CLI 생성) | `diagnose.py` (`build_remediation_commands`) |
+| **BR-05** (마크다운 리포트 자동 생성) | **FR-05** (`report.md` 렌더링 및 저장) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-06** (JSON 구조화 출력) | **FR-06** (`--json` 표준 출력 직렬화) | `diagnose.py` (`main`) |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (처방 CLI 4대 표준 라벨 주입) | `diagnose.py` (`build_remediation_commands`) |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (스톡아웃 감사 로그 역추적) | **NFR-01** (최소 IAM 권한 준수) |
+| **BR-02** (CUD 대비 Reservation 확보율 진단) | **NFR-01** (최소 IAM 권한 준수) |
+| **BR-03** (Future Reservation `DRAFTING` 검출) | **NFR-02** (가상 모드 지원) |
+| **BR-04** (예약 생성 및 FR 제출 처방 제시) | **NFR-05** (기본 리전 규약 준수) |
+| **BR-05** (마크다운 리포트 자동 생성) | **NFR-04** (민감 정보 비식별화) |
+| **BR-06** (JSON 구조화 출력) | **NFR-03** (비대화형 파이프 입력 방어) |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **NFR-05** (기본 리전 규약 준수) |
 
 ---
 

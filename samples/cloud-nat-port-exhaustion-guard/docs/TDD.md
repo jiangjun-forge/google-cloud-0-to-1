@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Cloud NAT 포트 고갈 및 사일런트 패킷 드롭 진단기
 
-본 문서는 `cloud-nat-port-exhaustion-guard`의 기능 요구 사항(`FR-01`~`FR-06`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-06`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `cloud-nat-port-exhaustion-guard`의 기능 요구 사항(`FR-01`~`FR-06`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`FR -> TC`, `NFR -> TC`), 테스트 케이스(`TC-01`~`TC-06`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,7 +30,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | **FR-01** (계층형 환경 설정 탐색 및 Cloud Router/NAT 자동 확정) | **TC-01** | `--help` 7개 옵션 및 커스텀 `--router`/`--nat`/`-d` 파라미터 해석 검증 |
 | **FR-02** (DPA 설정 및 Cloud Monitoring 포트/드롭 텔레메트리 진단) | **TC-02** | `OUT_OF_RESOURCES` 드롭 건수, 피크 포트 점유율 및 `CRITICAL` 판정 검증 |
@@ -38,6 +40,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-04** (`minPortsPerVm` 상향 CLI 및 `tcp_syn_retries` 처방 생성) | **TC-04** | `--min-ports-per-vm=256` 명령어 및 Linux 커널 `tcp_syn_retries` 처방 출력 검증 |
 | **FR-05** (`report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력) | **TC-05** | 스크립트 디렉터리 `report.md` 생성 및 Cloud NAT 콘솔 Bare URL 포함 검증 |
 | **FR-06** (네트워크 리소스 가이드 내 4대 표준 라벨 주입) | **TC-06** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
 | **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 Cloud NAT 및 라우터 구성 미변경 검증 |
 | **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
 | **NFR-03** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-03** | `sample-project-id` 가명 유지 및 실환경 프로젝트 ID, PII 0건 검증 |

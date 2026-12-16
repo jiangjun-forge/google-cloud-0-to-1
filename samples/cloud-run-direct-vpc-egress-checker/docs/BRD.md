@@ -21,16 +21,14 @@ Cloud Run 환경에서 Serverless VPC Access 커넥터의 병목과 인스턴스
 
 ## 2. 핵심 비즈니스 요구 사항 (Business Requirements, 1 BR = 1 Atomic Concern)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** | **계층형 환경 설정 및 점검 대상 서비스 확정** | CLI 인자, `.env`, `gcloud config` 활성 설정 순으로 대상 프로젝트, 리전 및 단일/전수 점검 대상 Cloud Run 서비스를 자동 확정하여야 한다. | 필수 (P0) |
-| **BR-02** | **Cloud Run 이그레스 구성 유형 분류** | 리전 내 Cloud Run 서비스가 레거시 Serverless VPC Access 커넥터(`CONNECTOR`)를 사용하는지 Direct VPC Egress(`DIRECT_VPC`)를 사용하는지 분류하여야 한다. | 필수 (P0) |
-| **BR-03** | **서브넷 CIDR 가용 IP 고갈 위험 진단** | Direct VPC Egress 연결 서브넷의 CIDR 가용 IP 수와 서비스 `maxScale` 설정을 대조해 스케일 아웃 시 IP 고갈 위험을 판별하여야 한다. | 필수 (P0) |
-| **BR-04** | **Private Google Access 및 Cloud NAT 라우팅 정합성 점검** | 대상 서브넷의 `privateIpGoogleAccess` 활성화 여부와 `all-traffic` 라우팅 서비스의 Cloud NAT 게이트웨이 매핑 정합성을 검증하여야 한다. | 필수 (P0) |
-| **BR-05** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GCP 과금이나 변경 발생 전 `--dry-run` 플래그로 4개 모의 서비스 시나리오를 1초 내에 사전 검증할 수 있어야 한다. | 필수 (P0) |
-| **BR-06** | **Direct VPC 전환 및 네트워크 복구 CLI 처방 제공** | `--clear-vpc-connector` 전환 명령, `--enable-private-ip-google-access` 활성화 명령 및 Cloud NAT 생성 복구 처방을 제공하여야 한다. | 필수 (P0) |
-| **BR-07** | **마크다운 진단 리포트(`report.md`) 및 콘솔 경로 생성** | 운영 실무자가 즉시 공유하고 조치할 수 있도록 표준 마크다운 리포트(`report.md`)와 Google Cloud 콘솔 Bare URL을 자동 생성하여야 한다. | 권장 (P1) |
-| **BR-08** | **사내 거버넌스 4대 표준 리소스 라벨링 준수** | Cloud Run 서비스 전환 및 테스트 리소스 가이드에서 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=cloud-run-direct-vpc-egress-checker`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여야 한다. | 필수 (P0) |
+- **BR-01 (계층형 환경 설정 및 점검 대상 서비스 확정, 필수 (P0))**: CLI 인자, `.env`, `gcloud config` 활성 설정 순으로 대상 프로젝트, 리전 및 단일/전수 점검 대상 Cloud Run 서비스를 자동 확정하여야 한다.
+- **BR-02 (Cloud Run 이그레스 구성 유형 분류, 필수 (P0))**: 리전 내 Cloud Run 서비스가 레거시 Serverless VPC Access 커넥터(`CONNECTOR`)를 사용하는지 Direct VPC Egress(`DIRECT_VPC`)를 사용하는지 분류하여야 한다.
+- **BR-03 (서브넷 CIDR 가용 IP 고갈 위험 진단, 필수 (P0))**: Direct VPC Egress 연결 서브넷의 CIDR 가용 IP 수와 서비스 `maxScale` 설정을 대조해 스케일 아웃 시 IP 고갈 위험을 판별하여야 한다.
+- **BR-04 (Private Google Access 및 Cloud NAT 라우팅 정합성 점검, 필수 (P0))**: 대상 서브넷의 `privateIpGoogleAccess` 활성화 여부와 `all-traffic` 라우팅 서비스의 Cloud NAT 게이트웨이 매핑 정합성을 검증하여야 한다.
+- **BR-05 (가상 실행(Dry-run) 기반 무중단 사전 검증, 필수 (P0))**: 실제 GCP 과금이나 변경 발생 전 `--dry-run` 플래그로 4개 모의 서비스 시나리오를 1초 내에 사전 검증할 수 있어야 한다.
+- **BR-06 (Direct VPC 전환 및 네트워크 복구 CLI 처방 제공, 필수 (P0))**: `--clear-vpc-connector` 전환 명령, `--enable-private-ip-google-access` 활성화 명령 및 Cloud NAT 생성 복구 처방을 제공하여야 한다.
+- **BR-07 (마크다운 진단 리포트(`report.md`) 및 콘솔 경로 생성, 권장 (P1))**: 운영 실무자가 즉시 공유하고 조치할 수 있도록 표준 마크다운 리포트(`report.md`)와 Google Cloud 콘솔 Bare URL을 자동 생성하여야 한다.
+- **BR-08 (사내 거버넌스 4대 표준 리소스 라벨링 준수, 필수 (P0))**: Cloud Run 서비스 전환 및 테스트 리소스 가이드에서 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=cloud-run-direct-vpc-egress-checker`, `env=sample`, `created-by=customer-engineer`)을 누락 없이 주입하여야 한다.
 
 ---
 

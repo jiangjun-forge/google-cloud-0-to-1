@@ -21,14 +21,12 @@ GCP 환경에서 자원 생성 또는 권한 변경 시 발생하는 조직 정�
 
 ## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** | **계층형 환경 설정 및 감사 조회 범위 확정** | CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 대상 프로젝트, 조회 기간(`DAYS`), 최대 출력 건수(`LIMIT_COUNT`)를 자동 확정하여야 한다. | 필수 (P0) |
-| **BR-02** | **활동 감사 로그 Code 9 역추적 및 제약 조건 추출** | Cloud Logging 활동 감사 로그(`cloudaudit.googleapis.com/activity`, `status.code=9`)에서 위반된 조직 정책 제약 조건 ID(`constraints/...`)를 정규 표현식으로 자동 추출하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 Cloud Logging 조회 없이 `--dry-run` 모드로 내장 모의 위반 로그 3건과 복구 처방 로직을 안전하게 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **프로젝트 예외 복구 명령 및 콘솔 조치 가이드 제공** | 관리자가 검토 후 즉시 적용할 수 있는 `gcloud resource-manager org-policies disable-enforce` 명령, 대안 가이드(WIF 등) 및 콘솔 조치 URL을 제시하여야 한다. | 필수 (P0) |
-| **BR-05** | **표준 마크다운 리포트(`report.md`) 자동 생성 및 덮어쓰기** | 진단 결과와 복구 명령어를 사내 공유 및 감사 증적용 표준 마크다운 리포트(`report.md`)로 자동 기록 및 갱신하여야 한다. | 필수 (P0) |
-| **BR-06** | **사내 거버넌스 4대 필수 라벨링 준수** | 조직 정책 예외 대상 리소스 프로비저닝 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다. | 필수 (P0) |
+- **BR-01 (계층형 환경 설정 및 감사 조회 범위 확정, 필수 (P0))**: CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 대상 프로젝트, 조회 기간(`DAYS`), 최대 출력 건수(`LIMIT_COUNT`)를 자동 확정하여야 한다.
+- **BR-02 (활동 감사 로그 Code 9 역추적 및 제약 조건 추출, 필수 (P0))**: Cloud Logging 활동 감사 로그(`cloudaudit.googleapis.com/activity`, `status.code=9`)에서 위반된 조직 정책 제약 조건 ID(`constraints/...`)를 정규 표현식으로 자동 추출하여야 한다.
+- **BR-03 (가상 실행(Dry-run) 기반 무중단 사전 검증, 필수 (P0))**: 실제 Cloud Logging 조회 없이 `--dry-run` 모드로 내장 모의 위반 로그 3건과 복구 처방 로직을 안전하게 검증하여야 한다.
+- **BR-04 (프로젝트 예외 복구 명령 및 콘솔 조치 가이드 제공, 필수 (P0))**: 관리자가 검토 후 즉시 적용할 수 있는 `gcloud resource-manager org-policies disable-enforce` 명령, 대안 가이드(WIF 등) 및 콘솔 조치 URL을 제시하여야 한다.
+- **BR-05 (표준 마크다운 리포트(`report.md`) 자동 생성 및 덮어쓰기, 필수 (P0))**: 진단 결과와 복구 명령어를 사내 공유 및 감사 증적용 표준 마크다운 리포트(`report.md`)로 자동 기록 및 갱신하여야 한다.
+- **BR-06 (사내 거버넌스 4대 필수 라벨링 준수, 필수 (P0))**: 조직 정책 예외 대상 리소스 프로비저닝 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다.
 
 ---
 

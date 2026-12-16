@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Gemini Enterprise 도입을 위한 도메인 충돌(`domain_in_use`) 진단기
 
-본 문서는 `gemini-enterprise-domain-resolver`의 기능 요구 사항(`FR-01`~`FR-06`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스(`TC-01`~`TC-06`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `gemini-enterprise-domain-resolver`의 기능 요구 사항(`FR-01`~`FR-06`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스(`TC-01`~`TC-06`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,14 +30,21 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :--- | :--- |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
 | **FR-01** (계층형 설정 및 도메인, 프로젝트 파싱) | **TC-01** | `--help` 및 `-d subsidiary.example.com` 반영 확인 |
 | **FR-02** (DNS TXT 조회 및 선점 충돌 판정) | **TC-02** | `domain_in_use` 및 `NOT VERIFIED` 판정 확인 |
 | **FR-03** (소유권 인수 및 계정 통합 콘솔 가이드) | **TC-03** | Cloud Identity Free 및 Google Admin Console 가이드 확인 |
 | **FR-04** (`--dry-run` 시뮬레이션 스모크 모드) | **TC-04** | 외부 DNS/Admin 호출 없이 1초 내 종료 코드 `0` 반환 확인 |
 | **FR-05** (`report.md` 렌더링 및 덮어쓰기) | **TC-05** | `report.md` 생성 및 충돌 판정, 인수 절차 섹션 확인 |
 | **FR-06** (연계 리소스 가이드 4대 표준 라벨 주입) | **TC-06** | 연계 리소스 가이드 내 4대 표준 라벨 플래그 포함 확인 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
 | **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 외부 DNS/테넌트 미변경 확인 |
 | **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | 빈 표준 입력 파이프에서 입력 대기 없이 종료 확인 |
 | **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | 가명(`example.com`, `sample-project-id`) 유지 및 PII 0건 확인 |

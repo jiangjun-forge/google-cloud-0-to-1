@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): 서울 워크로드 대체 Compute Engine GPU 및 인프라 리전 레이턴시/가용성 프로브
 
-본 문서는 `gce-region-latency-probe`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `gce-region-latency-probe`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`FR -> TC`, `NFR -> TC`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,7 +30,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | **FR-01** (계층형 환경 설정 탐색 및 GPU/임계치 파라미터 확정) | **TC-01** | `--help` 6개 옵션 및 커스텀 `--gpu-type`/`--threshold-ms` 해석 검증 |
 | **FR-02** (APAC 4대 리전 및 비교군 병렬 TCP RTT 계측) | **TC-02** | APAC 4개 리전 적합 판정 및 `us-central1` SLA 초과 배제 검증 |
@@ -39,6 +41,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-05** (대체 리전 배포 CLI, Teardown 안내 및 `report.md` 생성) | **TC-05** | 배포/정리 가이드 및 스크립트 디렉터리 `report.md` 자동 생성 검증 |
 | **FR-06** (`--json` 구조화 JSON 표준 출력) | **TC-06** | `--json` 표준 출력 유효 JSON 파싱 및 리전별 RTT/GPU 필드 검증 |
 | **FR-07** (대체 리전 배포 가이드 내 4대 표준 라벨 주입) | **TC-07** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
 | **NFR-01** (무권한 소켓 프로빙 및 최소 읽기 권한 준수) | **TC-NFR-01** | GCP 인증 없이 실행 및 클라우드 리소스 미생성 검증 |
 | **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
 | **NFR-03** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-03** | `sample-project-id` 가명 유지 및 실환경 프로젝트 ID, PII 0건 검증 |

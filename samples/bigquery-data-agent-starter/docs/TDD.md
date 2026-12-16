@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): BigQuery Conversational Analytics Data Agent 45분 완성 스타터 키트
 
-본 문서는 `bigquery-data-agent-starter`의 기능 요구 사항(`FR-01`~`FR-11`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-11`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `bigquery-data-agent-starter`의 기능 요구 사항(`FR-01`~`FR-11`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`FR -> TC`, `NFR -> TC`), 테스트 케이스(`TC-01`~`TC-11`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,7 +30,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | **FR-01** (계층형 환경 설정 탐색 및 프로젝트 번호 자동 조회) | **TC-01** | CLI 인자, `.env`, `gcloud` 폴백 및 프로젝트 번호 해석 검증 |
 | **FR-02** (`cymbal_gold` 4개 원천 테이블 DDL/DML 구축) | **TC-02** | `--setup-demo` 4개 원천 테이블 DDL 및 실데이터 DML 생성 검증 |
@@ -43,6 +45,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-09** (45분 타임라인, 골든 프롬프트 3선 및 `report.md` 출력) | **TC-09** | 45분 워크숍 타임라인, 골든 프롬프트 3선 및 `report.md` 생성 검증 |
 | **FR-10** (`--teardown` 실습 데이터셋 및 Data Agent 일괄 삭제) | **TC-10** | `--dry-run --teardown` 비파괴 정리 계획 출력 경로 검증 |
 | **FR-11** (생성 리소스 및 가이드 내 4대 표준 라벨 주입) | **TC-11** | 데이터셋, 테이블, 뷰, GDA 명령어 내 4대 표준 라벨 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
 | **NFR-01** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-01** | GCP 인증 없이 `--dry-run` 1초 이내 종료 코드 `0` 완주 검증 |
 | **NFR-02** (실환경 프로젝트 ID 및 PII 비식별화) | **TC-NFR-02** | `sample-project-id`, `cymbal_gold` 가명 유지 및 PII 0건 검증 |
 | **NFR-03** (단일 폴더 자체 완결성) | **TC-NFR-03** | `--help` 17개 옵션 출력 및 외부 샘플 무의존 단독 실행 검증 |

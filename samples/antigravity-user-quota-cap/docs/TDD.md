@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Google Antigravity 사용자별 사용량 모니터링 및 쿼터 캡 진단기
 
-본 문서는 `antigravity-user-quota-cap` 진단기의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-08`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `antigravity-user-quota-cap` 진단기의 기능 요구 사항(`FR-01`~`FR-08`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`FR -> TC`, `NFR -> TC`), 테스트 케이스(`TC-01`~`TC-08`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,7 +30,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | **FR-01** (사용자별 인퍼런스 로그 수집 및 메트릭 파싱) | **TC-01** | 사용자별 프롬프트/응답 토큰, 요청 수 및 클라이언트 집계 검증 |
 | **FR-02** (기간별 토큰 및 요청 수 캡 임계치 평가) | **TC-02** | 커스텀 기간(`--period`) 및 캡(`--cap-tokens`, `--cap-requests`) 초과자 식별 검증 |
@@ -40,6 +42,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-06** (`report.md` 표준 마크다운 리포트 덮어쓰기) | **TC-06** | 스크립트 디렉터리 절대 경로 `report.md` 자동 생성 및 갱신 검증 |
 | **FR-07** (`--json` 구조화 JSON 표준 출력) | **TC-07** | `--json` 표준 출력 유효 JSON 파싱 및 핵심 필드 포함 검증 |
 | **FR-08** (배치 리소스 4대 표준 라벨 주입) | **TC-08** | 배치 가이드 명령어 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
 | **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 IAM 정책 변경 API 미호출 및 읽기 전용 동작 검증 |
 | **NFR-02** (순수 Python 크로스 플랫폼 실행) | **TC-NFR-02** | `python diagnose.py --help` 단일 명령 정상 실행 및 7개 옵션 출력 검증 |
 | **NFR-03** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-03** | 인증 미구성 환경에서 `--dry-run` 1초 이내 종료 코드 `0` 완주 검증 |

@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): BigQuery Data Agent 시맨틱 메타데이터 준비도 진단 및 지능형 보강 도구
 
-본 문서는 `bigquery-data-agent-semantic-enricher`의 기능 요구 사항(`FR-01`~`FR-10`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-10`, `TC-NFR-01`~`TC-NFR-05`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `bigquery-data-agent-semantic-enricher`의 기능 요구 사항(`FR-01`~`FR-10`) 및 비기능 요구 사항(`NFR-01`~`NFR-05`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`FR -> TC`, `NFR -> TC`), 테스트 케이스(`TC-01`~`TC-10`, `TC-NFR-01`~`TC-NFR-05`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,7 +30,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | **FR-01** (테이블 메타데이터 설명 전수 검사) | **TC-01** | 대상 데이터셋 테이블별 Table Description 존재 여부 및 30% 가중치 감사 검증 |
 | **FR-02** (컬럼 설명 커버리지 및 축약어 감사) | **TC-02** | 컬럼 설명 커버리지(%) 산출 및 축약어 컬럼 결함 식별 검증 |
@@ -42,6 +44,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-08** (`--apply` BigQuery 스키마 메타데이터 원자적 패치) | **TC-08** | `--dry-run --enrich --apply` 원자적 스키마 패치 시뮬레이션 경로 검증 |
 | **FR-09** (`--dry-run` 결정론적 샘플 기반 스모크 실행) | **TC-09** | `cymbal_gold` 4개 모의 테이블 기준 외부 API 호출 없는 완주 검증 |
 | **FR-10** (메타데이터 패치 및 가이드 내 4대 표준 라벨 주입) | **TC-10** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 누락 없음 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
 | **NFR-01** (비파괴 읽기 전용 경계 Zero Risk) | **TC-NFR-01** | `--apply` 미지정 시 읽기 전용 유지 및 데이터 레코드 미변경 검증 |
 | **NFR-02** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-02** | 인증 미구성 환경에서 `--dry-run --enrich` 1초 이내 종료 코드 `0` 검증 |
 | **NFR-03** (대규모 데이터셋 스캔 확장성) | **TC-NFR-03** | `--help` 8개 옵션 출력 및 `-d` 데이터셋 지정 스캔 파이프라인 검증 |

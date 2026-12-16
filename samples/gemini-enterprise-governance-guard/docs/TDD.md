@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Gemini Enterprise 에이전트 마켓플레이스 차단 및 사내 거버넌스 진단기 (`gemini-enterprise-governance-guard`)
 
-본 문서는 `gemini-enterprise-governance-guard`의 기능 요구 사항(`FR-01`~`FR-06`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스(`TC-01`~`TC-06`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `gemini-enterprise-governance-guard`의 기능 요구 사항(`FR-01`~`FR-06`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스(`TC-01`~`TC-06`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,14 +30,21 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :--- | :--- |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
 | **FR-01** (계층형 설정 및 GE App, WIF Pool 파싱) | **TC-01** | `--help` 및 `--ge-app-id prod-ge-app` 반영 확인 |
 | **FR-02** (3대 거버넌스 상태 정밀 감사) | **TC-02** | 마켓플레이스, 외부 스킬, WIF 클레임 `CRITICAL` 판정 확인 |
 | **FR-03** (`--dry-run` 시뮬레이션 스모크 모드) | **TC-03** | 외부 API 호출 없이 1초 내 종료 코드 `0` 반환 확인 |
 | **FR-04** (`--json` 구조화 표준 출력) | **TC-04** | `--dry-run --json` 유효한 JSON 파싱 및 3대 항목 확인 |
 | **FR-05** (`update-oidc` 처방, 콘솔 URL 및 `report.md`) | **TC-05** | `report.md` 생성, `update-oidc` 명령 및 콘솔 URL 확인 |
 | **FR-06** (WIF 풀 및 거버넌스 4대 표준 라벨 주입) | **TC-06** | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
 | **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 클라우드 정책, 스킬 미변경 확인 |
 | **NFR-02** (비대화형 환경 호환성) | **TC-NFR-02** | 빈 표준 입력 파이프에서 입력 대기 없이 종료 확인 |
 | **NFR-03** (민감 정보 비식별화 및 보안 규약) | **TC-NFR-03** | 가명(`sample-project-id`) 유지 및 IdP 테넌트, PII 0건 확인 |

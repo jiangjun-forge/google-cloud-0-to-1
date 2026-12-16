@@ -112,12 +112,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
-| 요구 사항 ID | 구분 | 상세 기준 |
-| :---: | :--- | :--- |
-| **NFR-01** | 읽기 전용 최소 IAM 권한 준수 | `roles/logging.viewer`, `roles/serviceusage.serviceUsageViewer`, `roles/resourcemanager.viewer` 조회 권한만 요구하며 프로젝트 IAM 정책을 직접 변경하지 않는다. |
-| **NFR-02** | 순수 Python 크로스 플랫폼 실행 | 쉘 래퍼 없이 `python diagnose.py` 단일 명령으로 Linux, macOS, Windows에서 실행되며 실시간 표준 출력을 지원한다. |
-| **NFR-03** | 외부 호출 없는 결정론적 가상 실행 | `--dry-run` 모드에서 외부 Cloud Logging 또는 IAM API를 호출하지 않고 내장 시뮬레이션 데이터로 1초 이내에 진단 파이프라인을 완주한다. |
-| **NFR-04** | 민감 정보 및 실환경 프로젝트 비식별화 | 모의 실행 출력 및 `report.md`에 실환경 프로젝트 ID와 실명 PII를 노출하지 않고 가명(`sample-project-id`)을 적용한다. |
+- **NFR-01 (읽기 전용 최소 IAM 권한 준수)**: `roles/logging.viewer`, `roles/serviceusage.serviceUsageViewer`, `roles/resourcemanager.viewer` 조회 권한만 요구하며 프로젝트 IAM 정책을 직접 변경하지 않는다.
+- **NFR-02 (순수 Python 크로스 플랫폼 실행)**: 쉘 래퍼 없이 `python diagnose.py` 단일 명령으로 Linux, macOS, Windows에서 실행되며 실시간 표준 출력을 지원한다.
+- **NFR-03 (외부 호출 없는 결정론적 가상 실행)**: `--dry-run` 모드에서 외부 Cloud Logging 또는 IAM API를 호출하지 않고 내장 시뮬레이션 데이터로 1초 이내에 진단 파이프라인을 완주한다.
+- **NFR-04 (민감 정보 및 실환경 프로젝트 비식별화)**: 모의 실행 출력 및 `report.md`에 실환경 프로젝트 ID와 실명 PII를 노출하지 않고 가명(`sample-project-id`)을 적용한다.
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Cloud Scheduler, Cloud Run 잡 등 정기 배치 자동화 리소스를 생성할 때에는 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=antigravity-user-quota-cap,env=sample,created-by=customer-engineer`).
@@ -127,16 +125,31 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (사용자별 토큰 및 요청 사용량 집계) | **FR-01** (사용자별 인퍼런스 로그 수집 및 메트릭 파싱) | **NFR-01** | `diagnose.py` (`fetch_inference_logs`, `parse_usage_data`) |
-| **BR-02** (기간별 쿼터 캡 초과자 식별) | **FR-02** (기간별 토큰 및 요청 수 캡 임계치 평가) | **NFR-02** | `diagnose.py` (`evaluate_quota_caps`) |
-| **BR-03** (IAM 바인딩 기반 통제 가능 여부 분류) | **FR-03** (IAM 바인딩 통제성 분류 및 커버리지 산출) | **NFR-01** | `diagnose.py` (`classify_iam_enforceability`) |
-| **BR-04** (조건부 만료 IAM 마커 역할 차단 처방) | **FR-04** (`CustomAntigravityCapBlocked` 조건부 만료 처방 생성) | **NFR-01** | `diagnose.py` (`prescribe_iam_actions`) |
-| **BR-05** (Log Analytics SQL 및 정기 배치 가이드) | **FR-05** (BigQuery Log Analytics 집계 SQL 및 배치 가이드 출력) | **NFR-02** | `diagnose.py` (`render_batch_and_sql_guide`) |
-| **BR-06** (마크다운 진단 리포트 자동 생성) | **FR-06** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **NFR-03**, **NFR-04** | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-07** (자동화 파이프라인용 JSON 출력) | **FR-07** (`--json` 구조화 JSON 표준 출력) | **NFR-02**, **NFR-03** | `diagnose.py` (`emit_json_output`) |
-| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (배치 리소스 처방 명령 내 4대 표준 라벨 주입) | **NFR-04** | `diagnose.py` (`STANDARD_LABELS`) |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (사용자별 토큰 및 요청 사용량 집계) | **FR-01** (사용자별 인퍼런스 로그 수집 및 메트릭 파싱) | `diagnose.py` (`fetch_inference_logs`, `parse_usage_data`) |
+| **BR-02** (기간별 쿼터 캡 초과자 식별) | **FR-02** (기간별 토큰 및 요청 수 캡 임계치 평가) | `diagnose.py` (`evaluate_quota_caps`) |
+| **BR-03** (IAM 바인딩 기반 통제 가능 여부 분류) | **FR-03** (IAM 바인딩 통제성 분류 및 커버리지 산출) | `diagnose.py` (`classify_iam_enforceability`) |
+| **BR-04** (조건부 만료 IAM 마커 역할 차단 처방) | **FR-04** (`CustomAntigravityCapBlocked` 조건부 만료 처방 생성) | `diagnose.py` (`prescribe_iam_actions`) |
+| **BR-05** (Log Analytics SQL 및 정기 배치 가이드) | **FR-05** (BigQuery Log Analytics 집계 SQL 및 배치 가이드 출력) | `diagnose.py` (`render_batch_and_sql_guide`) |
+| **BR-06** (마크다운 진단 리포트 자동 생성) | **FR-06** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-07** (자동화 파이프라인용 JSON 출력) | **FR-07** (`--json` 구조화 JSON 표준 출력) | `diagnose.py` (`emit_json_output`) |
+| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (배치 리소스 처방 명령 내 4대 표준 라벨 주입) | `diagnose.py` (`STANDARD_LABELS`) |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) | 통제 기준 |
+| :--- | :--- | :--- |
+| **BR-01** (사용자별 토큰 및 요청 사용량 집계) | **NFR-01** | 읽기 전용 최소 IAM 권한 준수 |
+| **BR-02** (기간별 쿼터 캡 초과자 식별) | **NFR-02** | 순수 Python 크로스 플랫폼 실행 |
+| **BR-03** (IAM 바인딩 기반 통제 가능 여부 분류) | **NFR-01** | IAM 정책 비변경 및 조회 전용 |
+| **BR-04** (조건부 만료 IAM 마커 역할 차단 처방) | **NFR-01** | 관리자 검토용 처방 출력 전용 |
+| **BR-05** (Log Analytics SQL 및 정기 배치 가이드) | **NFR-02** | 쉘 래퍼 없는 단일 명령 실행 |
+| **BR-06** (마크다운 진단 리포트 자동 생성) | **NFR-03**, **NFR-04** | 결정론적 가상 실행 및 `sample-project-id` 비식별화 |
+| **BR-07** (자동화 파이프라인용 JSON 출력) | **NFR-02**, **NFR-03** | 크로스 플랫폼 표준 출력 및 1초 이내 완주 |
+| **BR-08** (4대 표준 리소스 라벨링 준수) | **NFR-04** | 비식별화 및 4대 표준 라벨 거버넌스 |
 
 ---
 

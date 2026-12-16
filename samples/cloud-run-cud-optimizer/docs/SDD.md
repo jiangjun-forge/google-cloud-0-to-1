@@ -116,12 +116,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
-| 요구 사항 ID | 구분 | 상세 기준 |
-| :---: | :--- | :--- |
-| **NFR-01** | 읽기 전용 최소 IAM 권한 준수 | `roles/billing.viewer`, `roles/monitoring.viewer`, `roles/run.viewer` 조회 권한만 요구하며 실제 CUD 구매나 Cloud Run 구성을 변경하지 않는다. |
-| **NFR-02** | 비대화형 환경 무정지 호환성 | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | 민감 정보 및 결제 계정 비식별화 | 소스 코드 및 출력 리포트에 실제 결제 계정 ID나 프로젝트 ID를 노출하지 않고 가명(`sample-project-id`, `012345-6789AB-CDEF01`)을 적용한다. |
-| **NFR-04** | 서울 리전 기본 Cloud Run 점검 배치 | Cloud Run 서비스 점검 기본 리전은 대한민국 서울 리전(`asia-northeast3`)을 적용한다. |
+- **NFR-01 (읽기 전용 최소 IAM 권한 준수)**: `roles/billing.viewer`, `roles/monitoring.viewer`, `roles/run.viewer` 조회 권한만 요구하며 실제 CUD 구매나 Cloud Run 구성을 변경하지 않는다.
+- **NFR-02 (비대화형 환경 무정지 호환성)**: `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다.
+- **NFR-03 (민감 정보 및 결제 계정 비식별화)**: 소스 코드 및 출력 리포트에 실제 결제 계정 ID나 프로젝트 ID를 노출하지 않고 가명(`sample-project-id`, `012345-6789AB-CDEF01`)을 적용한다.
+- **NFR-04 (서울 리전 기본 Cloud Run 점검 배치)**: Cloud Run 서비스 점검 기본 리전은 대한민국 서울 리전(`asia-northeast3`)을 적용한다.
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Cloud Run 서비스 배포 및 최적화 작업 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=cloud-run-cud-optimizer,env=sample,created-by=customer-engineer`).
@@ -130,15 +128,29 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 분석 파라미터 확정) | **NFR-02**, **NFR-04** | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-02** (Cloud Run 사전 인프라 최적화 진단) | **FR-02** (CPU 상시 할당, `min-instances`, 동시성 사전 최적화 점검) | **NFR-01**, **NFR-04** | `diagnose.py` (`check_pre_optimization`) |
-| **BR-03** (최저 바닥선 기반 최적 CUD 약정액 산출) | **FR-03** (시계열 Trough 및 안전 마진 기반 최적 CUD 약정액 산출) | **NFR-01** | `diagnose.py` (`analyze_cloud_run_usage`) |
-| **BR-04** (가상 실행 기반 무중단 사전 검증) | **FR-04** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **NFR-03** | `diagnose.py` (`get_mock_metrics`) |
-| **BR-05** (마크다운 리포트 및 결제 콘솔 가이드) | **FR-05** (`report.md` 자동 덮어쓰기 및 결제 콘솔 Bare URL 출력) | **NFR-03** | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 JSON 표준 출력) | **NFR-02** | `diagnose.py` (`emit_json_output`) |
-| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (Cloud Run 최적화 가이드 내 4대 표준 라벨 주입) | **NFR-03** | `diagnose.py`, `README.md`, `report.md` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 분석 파라미터 확정) | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-02** (Cloud Run 사전 인프라 최적화 진단) | **FR-02** (CPU 상시 할당, `min-instances`, 동시성 사전 최적화 점검) | `diagnose.py` (`check_pre_optimization`) |
+| **BR-03** (최저 바닥선 기반 최적 CUD 약정액 산출) | **FR-03** (시계열 Trough 및 안전 마진 기반 최적 CUD 약정액 산출) | `diagnose.py` (`analyze_cloud_run_usage`) |
+| **BR-04** (가상 실행 기반 무중단 사전 검증) | **FR-04** (`--dry-run` 외부 무호출 스모크 테스트 모드) | `diagnose.py` (`get_mock_metrics`) |
+| **BR-05** (마크다운 리포트 및 결제 콘솔 가이드) | **FR-05** (`report.md` 자동 덮어쓰기 및 결제 콘솔 Bare URL 출력) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 JSON 표준 출력) | `diagnose.py` (`emit_json_output`) |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (Cloud Run 최적화 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **NFR-02**, **NFR-04** |
+| **BR-02** (Cloud Run 사전 인프라 최적화 진단) | **NFR-01**, **NFR-04** |
+| **BR-03** (최저 바닥선 기반 최적 CUD 약정액 산출) | **NFR-01** |
+| **BR-04** (가상 실행 기반 무중단 사전 검증) | **NFR-03** |
+| **BR-05** (마크다운 리포트 및 결제 콘솔 가이드) | **NFR-03** |
+| **BR-06** (자동화 파이프라인용 JSON 출력) | **NFR-02** |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **NFR-03** |
 
 ---
 

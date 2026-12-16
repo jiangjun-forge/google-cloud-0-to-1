@@ -21,13 +21,11 @@ GKE 환경에서 Internal/External Passthrough NLB를 경유하여 인입되는 
 
 ## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** | **계층형 환경 설정 및 GKE 대상 자동 탐지** | CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 프로젝트, 리전, GKE 클러스터 및 네임스페이스 필터를 자동 확정하여야 한다. | 필수 (P0) |
-| **BR-02** | **소스 IP SNAT 유실 및 파드 핫스팟 정밀 진단** | LoadBalancer Service의 `externalTrafficPolicy`, Weighted Load Balancing 애노테이션, 노드당 파드 분포 편차를 교차 점검하여 `HEALTHY`, `WARNING`, `CRITICAL` 등급을 산출하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 GKE 클러스터 접속 없이 `--dry-run` 모드로 3종 모의 서비스 시나리오와 진단 판정 로직을 안전하게 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **Kubernetes 패치 YAML 처방 및 표준 리포트 생성** | 운영 실무자가 즉시 적용할 수 있는 `kubectl patch` 명령어, Weighted LB 서비스 YAML, `topologySpreadConstraints` 템플릿 및 표준 리포트(`report.md`)를 자동 생성하여야 한다. | 필수 (P0) |
-| **BR-05** | **사내 거버넌스 4대 필수 라벨링 준수** | GKE 클러스터 및 LoadBalancer 리소스 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다. | 필수 (P0) |
+- **BR-01 (계층형 환경 설정 및 GKE 대상 자동 탐지, 필수 (P0))**: CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 프로젝트, 리전, GKE 클러스터 및 네임스페이스 필터를 자동 확정하여야 한다.
+- **BR-02 (소스 IP SNAT 유실 및 파드 핫스팟 정밀 진단, 필수 (P0))**: LoadBalancer Service의 `externalTrafficPolicy`, Weighted Load Balancing 애노테이션, 노드당 파드 분포 편차를 교차 점검하여 `HEALTHY`, `WARNING`, `CRITICAL` 등급을 산출하여야 한다.
+- **BR-03 (가상 실행(Dry-run) 기반 무중단 사전 검증, 필수 (P0))**: 실제 GKE 클러스터 접속 없이 `--dry-run` 모드로 3종 모의 서비스 시나리오와 진단 판정 로직을 안전하게 검증하여야 한다.
+- **BR-04 (Kubernetes 패치 YAML 처방 및 표준 리포트 생성, 필수 (P0))**: 운영 실무자가 즉시 적용할 수 있는 `kubectl patch` 명령어, Weighted LB 서비스 YAML, `topologySpreadConstraints` 템플릿 및 표준 리포트(`report.md`)를 자동 생성하여야 한다.
+- **BR-05 (사내 거버넌스 4대 필수 라벨링 준수, 필수 (P0))**: GKE 클러스터 및 LoadBalancer 리소스 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다.
 
 ---
 

@@ -119,12 +119,10 @@ X-Goog-Allowed-Resources: eyJyZXNvdXJjZXMiOlsib3JnYW5pemF0aW9ucy8xMjM0NTY3ODkwMT
 
 ### 비기능적 기술 요구 사항 (NFR)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 진단에 필요한 최소 읽기 권한(`roles/accesscontextmanager.policyReader`, `roles/resourcemanager.organizationViewer`)만을 요구하며, 불필요한 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | **비대화형 환경 호환성 (CI/CD Ready)** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기(Hang) 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 비식별화 및 보안 규약** | 소스 코드 및 문서 내에 실제 조직 ID, 사내 도메인, 개인 식별 정보(PII)를 하드코딩하지 않으며(`example-corp.com`, `123456789012` 가명 사용), Bare URL `( https://... )` 원칙을 준수한다. |
-| **NFR-04** | **리포트 절대 경로 저장 보장** | 로컬 진단 스크립트 실행 시 산출물 저장 경로는 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 작업 디렉터리와 무관하게 안정적인 저장을 보장한다. |
+- **NFR-01 (최소 IAM 권한 준수)**: 진단에 필요한 최소 읽기 권한(`roles/accesscontextmanager.policyReader`, `roles/resourcemanager.organizationViewer`)만을 요구하며, 불필요한 쓰기 권한을 강제하지 않는다.
+- **NFR-02 (비대화형 환경 호환성 (CI/CD Ready))**: `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기(Hang) 없이 안전하게 기본 후보를 채택한다.
+- **NFR-03 (민감 정보 비식별화 및 보안 규약)**: 소스 코드 및 문서 내에 실제 조직 ID, 사내 도메인, 개인 식별 정보(PII)를 하드코딩하지 않으며(`example-corp.com`, `123456789012` 가명 사용), Bare URL `( https://... )` 원칙을 준수한다.
+- **NFR-04 (리포트 절대 경로 저장 보장)**: 로컬 진단 스크립트 실행 시 산출물 저장 경로는 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 작업 디렉터리와 무관하게 안정적인 저장을 보장한다.
 
 ### 사내 거버넌스 및 리소스 표준
 - **4대 표준 라벨링 규약**: Access Context Manager 연계 인프라 및 보안 로그 자원 프로비저닝 시 아래 4대 표준 라벨을 필수로 주입한다.
@@ -138,14 +136,27 @@ X-Goog-Allowed-Resources: eyJyZXNvdXJjZXMiOlsib3JnYW5pemF0aW9ucy8xMjM0NTY3ODkwMT
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 조직/프록시 정보 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`parse_arguments`) |
-| **BR-02** (SWG 2대 헤더 및 Context-Aware Access 단말기 정책 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`diagnose_swg_headers`, `diagnose_context_aware_access`) |
-| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | **NFR-02** (비대화형 환경 호환성) | `diagnose.py` (`get_mock_data`) |
-| **BR-04** (base64url 헤더 권장값, ACM 복구 명령 및 콘솔 가이드) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리 안내) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | `diagnose.py` (`print_terminal_report`, `build_markdown_report`) |
-| **BR-05** (표준 마크다운 리포트 자동 생성 및 덮어쓰기) | **FR-05** (마크다운 진단 리포트 자동 생성 및 덮어쓰기) | **NFR-04** (리포트 절대 경로 저장 보장) | `diagnose.py` (`save_markdown_report`), `report.md` |
-| **BR-06** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (민감 정보 비식별화 및 보안 규약) | `README.md`, `diagnose.py` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 조직/프록시 정보 자동 탐지) | **FR-01** (계층형 환경 설정 및 리소스 자동 탐지) | `diagnose.py` (`parse_arguments`) |
+| **BR-02** (SWG 2대 헤더 및 Context-Aware Access 단말기 정책 진단) | **FR-02** (핵심 운영 지표 및 설정 상태 정밀 진단) | `diagnose.py` (`diagnose_swg_headers`, `diagnose_context_aware_access`) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **FR-03** (가상 실행 스모크 테스트 모드) | `diagnose.py` (`get_mock_data`) |
+| **BR-04** (base64url 헤더 권장값, ACM 복구 명령 및 콘솔 가이드) | **FR-04** (직관적 콘솔 조치 가이드 및 리소스 정리 안내) | `diagnose.py` (`print_terminal_report`, `build_markdown_report`) |
+| **BR-05** (표준 마크다운 리포트 자동 생성 및 덮어쓰기) | **FR-05** (마크다운 진단 리포트 자동 생성 및 덮어쓰기) | `diagnose.py` (`save_markdown_report`), `report.md` |
+| **BR-06** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-06** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 조직/프록시 정보 자동 탐지) | **NFR-02** (비대화형 환경 호환성) |
+| **BR-02** (SWG 2대 헤더 및 Context-Aware Access 단말기 정책 진단) | **NFR-01** (최소 IAM 권한 준수) |
+| **BR-03** (가상 실행 기반 무중단 사전 검증) | **NFR-02** (비대화형 환경 호환성) |
+| **BR-04** (base64url 헤더 권장값, ACM 복구 명령 및 콘솔 가이드) | **NFR-03** (민감 정보 비식별화 및 보안 규약) |
+| **BR-05** (표준 마크다운 리포트 자동 생성 및 덮어쓰기) | **NFR-04** (리포트 절대 경로 저장 보장) |
+| **BR-06** (사내 거버넌스 4대 필수 라벨링 준수) | **NFR-03** (민감 정보 비식별화 및 보안 규약) |
 
 ---
 

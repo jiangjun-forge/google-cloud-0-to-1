@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Gemini Enterprise 추가 과금 방어 및 비인가 API 호출 차단 가드 (`gemini-enterprise-overage-guard`)
 
-본 문서는 `gemini-enterprise-overage-guard`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `gemini-enterprise-overage-guard`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,8 +30,10 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
-| :--- | :--- | :--- |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
 | **FR-01** (GE Overage 토글, 일일 쿼터 및 Spend Cap 분석) | **TC-01** | `--spend-cap-usd 2500 --alert-threshold 70` Overage 진단 확인 |
 | **FR-02** (`restrictServiceUsage` API 키 제한 점검) | **TC-02** | `apikeys.googleapis.com` 제한 여부 판정 확인 |
 | **FR-03** (`generativelanguage.googleapis.com` 활성 점검) | **TC-03** | Generative Language API 비활성화 판정 확인 |
@@ -39,6 +41,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-05** (복구 CLI 합성 및 `report.md` 저장) | **TC-05** | `report.md` 생성 및 4단계 방어 `gcloud` 명령 포함 확인 |
 | **FR-06** (`--json` 구조화 표준 출력) | **TC-06** | `--dry-run --json` 유효한 JSON 파싱 및 4대 항목 확인 |
 | **FR-07** (예산 알림 및 리소스 4대 표준 라벨 주입) | **TC-07** | 처방 명령어 내 4대 표준 라벨 플래그 포함 확인 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 방법 |
+| :--- | :---: | :--- |
 | **NFR-01** (최소 IAM 권한 준수) | **TC-NFR-01** | 읽기 전용 실행 및 조직 정책, API 미변경 확인 |
 | **NFR-02** (크로스 플랫폼 단일 실행 및 비대화형 호환) | **TC-NFR-02** | `--help` 7개 옵션 출력 및 빈 파이프 무정지 종료 확인 |
 | **NFR-03** (가상 실행 및 민감 정보 비식별화) | **TC-NFR-03** | 가명(`sample-project-id`, `012345-6789AB-CDEF01`) 및 PII 0건 확인 |

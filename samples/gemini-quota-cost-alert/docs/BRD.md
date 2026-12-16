@@ -21,13 +21,11 @@ Gemini API 비용 급증 및 예산 임계치 도달 시, Cloud Pub/Sub과 Cloud
 
 ## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** | **계층형 환경 설정 및 결제 계정 자동 탐지** | CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 프로젝트, 결제 계정, 예산 규칙 및 Pub/Sub 주제를 자동 확정하여야 한다. | 필수 (P0) |
-| **BR-02** | **예산 경보 및 서킷 브레이커 구성 정밀 진단** | Cloud Billing 예산 알림 규칙, Cloud Pub/Sub 주제, Cloud Functions 2세대 차단 핸들러 구성 상태를 자동 점검하여 등급(`PASS`/`WARN`/`FAIL`)을 산출하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 Google Cloud 과금이나 프로덕션 쿼터 차단 없이 `--dry-run` 모드로 예산 초과 JSON 페이로드와 차단 로직을 안전하게 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **서킷 브레이커 조치 가이드 및 표준 리포트 생성** | 운영 실무자가 즉시 적용할 수 있는 Cloud Functions 차단 코드, 콘솔 조치 URL, 정리 절차 및 표준 리포트(`report.md`)를 자동 생성하여야 한다. | 필수 (P0) |
-| **BR-05** | **표준 리소스 라벨링 적용 의무화** | 사내 거버넌스, FinOps 비용 배분 및 자원 추적성을 위해 Cloud Pub/Sub 주제, Cloud Functions 및 클라우드 리소스 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여야 한다. | 필수 (P0) |
+- **BR-01 (계층형 환경 설정 및 결제 계정 자동 탐지, 필수 (P0))**: CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 프로젝트, 결제 계정, 예산 규칙 및 Pub/Sub 주제를 자동 확정하여야 한다.
+- **BR-02 (예산 경보 및 서킷 브레이커 구성 정밀 진단, 필수 (P0))**: Cloud Billing 예산 알림 규칙, Cloud Pub/Sub 주제, Cloud Functions 2세대 차단 핸들러 구성 상태를 자동 점검하여 등급(`PASS`/`WARN`/`FAIL`)을 산출하여야 한다.
+- **BR-03 (가상 실행(Dry-run) 기반 무중단 사전 검증, 필수 (P0))**: 실제 Google Cloud 과금이나 프로덕션 쿼터 차단 없이 `--dry-run` 모드로 예산 초과 JSON 페이로드와 차단 로직을 안전하게 검증하여야 한다.
+- **BR-04 (서킷 브레이커 조치 가이드 및 표준 리포트 생성, 필수 (P0))**: 운영 실무자가 즉시 적용할 수 있는 Cloud Functions 차단 코드, 콘솔 조치 URL, 정리 절차 및 표준 리포트(`report.md`)를 자동 생성하여야 한다.
+- **BR-05 (표준 리소스 라벨링 적용 의무화, 필수 (P0))**: 사내 거버넌스, FinOps 비용 배분 및 자원 추적성을 위해 Cloud Pub/Sub 주제, Cloud Functions 및 클라우드 리소스 생성 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여야 한다.
 
 ---
 

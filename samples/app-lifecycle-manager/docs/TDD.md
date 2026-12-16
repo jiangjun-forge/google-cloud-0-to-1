@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): 엔터프라이즈 AI 앱 생애 주기 및 콜드라인 냉동 거버넌스 진단기
 
-본 문서는 `app-lifecycle-manager`의 기능 요구 사항(`FR-01`~`FR-12`) 및 비기능 요구 사항(`NFR-01`~`NFR-06`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-12`, `TC-NFR-01`~`TC-NFR-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `app-lifecycle-manager`의 기능 요구 사항(`FR-01`~`FR-12`) 및 비기능 요구 사항(`NFR-01`~`NFR-06`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`FR -> TC`, `NFR -> TC`), 테스트 케이스(`TC-01`~`TC-12`, `TC-NFR-01`~`TC-NFR-06`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,7 +30,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | **FR-01** (코사인 유사도 기반 사전 빌드 중복 차단 게이트) | **TC-01** | `--check-duplicate` 자연어 질의 기반 코사인 유사도 매칭 및 재사용/복원 판정 검증 |
 | **FR-02** (Knowledge Catalog 커스텀 엔트리 및 Aspect 등록) | **TC-02** | `one-time-ai-app` 엔트리 및 `app-lifecycle-governance` Aspect 페이로드 합성 검증 |
@@ -44,6 +46,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-10** (Cloud Build 승격 패키지 및 5대 보안 하드닝 명세) | **TC-10** | 상위 4% 앱 Cloud Build 파이프라인, 5대 보안 체크리스트 및 `GRADUATED` 전이 검증 |
 | **FR-11** (순 절감액 산출 및 `report.md` 영수증 자동 생성) | **TC-11** | Coldline 보관료 차감 순 절감액 및 `report.md` 자동 생성(덮어쓰기) 검증 |
 | **FR-12** (모든 생성 리소스 및 가이드 내 4대 표준 라벨 주입) | **TC-12** | 4대 표준 라벨 플래그 누락 없음 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC`) | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
 | **NFR-01** (무과금 결정론적 가상 실행 `--dry-run`) | **TC-NFR-01** | GCP 인증 없이 5초 이내 종료 코드 `0` 및 `--help` 옵션 출력 검증 |
 | **NFR-02** (시크릿 제로 유출 Zero Secret Leakage) | **TC-NFR-02** | 출력 및 `report.md` 내 평문 API 키, 비밀번호, 베어러 토큰 0건 검증 |
 | **NFR-03** (블라스트 반경 안전 게이트 Blast-Radius Gate) | **TC-NFR-03** | 미차단 활성 호출자(`safe_to_dispose=False`) 감지 시 아카이빙 `ValueError` 거부 검증 |

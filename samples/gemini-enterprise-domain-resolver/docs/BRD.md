@@ -21,14 +21,12 @@ Gemini Enterprise 도입 시 사내 도메인이 기존 비관리 계정에 의�
 
 ## 2. 핵심 비즈니스 요구 사항 (1 BR = 1 Atomic Concern)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** | **계층형 환경 설정 및 점검 도메인 자동 탐지** | CLI 인자(`-d`/`--domain`, `-p`/`--project`), `.env`, `gcloud config` 순으로 점검 대상 기업 도메인과 프로젝트를 자동 확정하여야 한다. | 필수 (P0) |
-| **BR-02** | **DNS TXT 소유권 검증 및 `domain_in_use` 선점 충돌 진단** | 외부 DNS TXT 레코드(`google-site-verification`) 존재 여부와 비관리(Unmanaged) 계정 선점으로 인한 `domain_in_use` 충돌 상태를 진단하여야 한다. | 필수 (P0) |
-| **BR-03** | **Cloud Identity Free 기반 테넌트 인수 및 계정 통합 가이드** | 유료 Google Workspace 구매 없이 Cloud Identity Free로 도메인 소유권을 인수하고 미관리 계정을 통합 또는 분리(`gtempaccount.com`)하는 단계별 콘솔 가이드를 제공하여야 한다. | 필수 (P0) |
-| **BR-04** | **가상 실행(`--dry-run`) 기반 무과금 사전 검증** | 외부 DNS 및 Admin API 호출 없이 `example.com` 충돌 시뮬레이션 데이터(미관리 계정 8명)로 1초 이내에 진단을 검증할 수 있어야 한다. | 필수 (P0) |
-| **BR-05** | **마크다운 진단 리포트(`report.md`) 자동 생성** | 도메인 충돌 판정 결과, DNS TXT 검증 상태 및 Google Admin Console 조치 URL을 표준 마크다운 리포트(`report.md`)로 자동 저장하여야 한다. | 필수 (P0) |
-| **BR-06** | **연계 클라우드 리소스 4대 표준 라벨링 준수** | 연계된 GCP 프로젝트 및 테넌트 인프라 리소스 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-domain-resolver`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입하여야 한다. | 필수 (P0) |
+- **BR-01 (계층형 환경 설정 및 점검 도메인 자동 탐지, 필수 (P0))**: CLI 인자(`-d`/`--domain`, `-p`/`--project`), `.env`, `gcloud config` 순으로 점검 대상 기업 도메인과 프로젝트를 자동 확정하여야 한다.
+- **BR-02 (DNS TXT 소유권 검증 및 `domain_in_use` 선점 충돌 진단, 필수 (P0))**: 외부 DNS TXT 레코드(`google-site-verification`) 존재 여부와 비관리(Unmanaged) 계정 선점으로 인한 `domain_in_use` 충돌 상태를 진단하여야 한다.
+- **BR-03 (Cloud Identity Free 기반 테넌트 인수 및 계정 통합 가이드, 필수 (P0))**: 유료 Google Workspace 구매 없이 Cloud Identity Free로 도메인 소유권을 인수하고 미관리 계정을 통합 또는 분리(`gtempaccount.com`)하는 단계별 콘솔 가이드를 제공하여야 한다.
+- **BR-04 (가상 실행(`--dry-run`) 기반 무과금 사전 검증, 필수 (P0))**: 외부 DNS 및 Admin API 호출 없이 `example.com` 충돌 시뮬레이션 데이터(미관리 계정 8명)로 1초 이내에 진단을 검증할 수 있어야 한다.
+- **BR-05 (마크다운 진단 리포트(`report.md`) 자동 생성, 필수 (P0))**: 도메인 충돌 판정 결과, DNS TXT 검증 상태 및 Google Admin Console 조치 URL을 표준 마크다운 리포트(`report.md`)로 자동 저장하여야 한다.
+- **BR-06 (연계 클라우드 리소스 4대 표준 라벨링 준수, 필수 (P0))**: 연계된 GCP 프로젝트 및 테넌트 인프라 리소스 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-domain-resolver`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입하여야 한다.
 
 ---
 

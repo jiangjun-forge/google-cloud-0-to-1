@@ -96,12 +96,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
-| 요구 사항 ID | 구분 | 상세 기준 |
-| :---: | :--- | :--- |
-| **NFR-01** | 표준 라이브러리 단독 무의존 실행 | 외부 PyPI 패키지 설치 없이 Python 3 표준 라이브러리만으로 동작한다. |
-| **NFR-02** | 기본 진단 모드 로컬 Git 훅 비파괴 경계 | `--install-hook`을 명시하지 않은 기본 실행 및 가상 실행에서는 `.git/hooks/pre-push`를 생성하거나 변조하지 않는다. |
-| **NFR-03** | 외부 호출 없는 결정론적 가상 실행 | `--dry-run` 모드에서 외부 CodeMender 또는 Agent Platform API를 호출하지 않고 1초 이내에 진단을 완주한다. |
-| **NFR-04** | 실환경 프로젝트 ID 및 PII 비식별화 | 가상 실행 출력 및 `report.md`에 실환경 프로젝트 ID와 실명 PII를 노출하지 않고 가명(`sample-project-id`)을 적용한다. |
+- **NFR-01 (표준 라이브러리 단독 무의존 실행)**: 외부 PyPI 패키지 설치 없이 Python 3 표준 라이브러리만으로 동작한다.
+- **NFR-02 (기본 진단 모드 로컬 Git 훅 비파괴 경계)**: `--install-hook`을 명시하지 않은 기본 실행 및 가상 실행에서는 `.git/hooks/pre-push`를 생성하거나 변조하지 않는다.
+- **NFR-03 (외부 호출 없는 결정론적 가상 실행)**: `--dry-run` 모드에서 외부 CodeMender 또는 Agent Platform API를 호출하지 않고 1초 이내에 진단을 완주한다.
+- **NFR-04 (실환경 프로젝트 ID 및 PII 비식별화)**: 가상 실행 출력 및 `report.md`에 실환경 프로젝트 ID와 실명 PII를 노출하지 않고 가명(`sample-project-id`)을 적용한다.
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: 연계 CI/CD 또는 클라우드 인프라 리소스를 프로비저닝할 때에는 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=codemender-pre-push-guard,env=sample,created-by=customer-engineer`).
@@ -111,13 +109,25 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (CodeMender 환경 상태 및 인가 검증) | **FR-01** (`cm --version` 및 `cm health` 환경 인가 진단) | **NFR-01**, **NFR-03** | `diagnose.py` (`run_diagnostics`) |
-| **BR-02** (Git `pre-push` 심각도 차단 게이트 설치) | **FR-02** (`.git/hooks/pre-push` 훅 자동 설치 및 실행 권한 부여) | **NFR-02** | `diagnose.py` (`install_git_pre_push_hook`) |
-| **BR-03** (경량 스캔 명령 안전 합성) | **FR-03** (`--diff --quick` 경량 검수 명령 쉘 안전 합성) | **NFR-01** | `diagnose.py` (`build_pre_push_hook_script`) |
-| **BR-04** (마크다운 진단 리포트 자동 생성) | **FR-04** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **NFR-03**, **NFR-04** | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-05** (4대 표준 리소스 라벨링 준수) | **FR-05** (연계 CI/CD 가이드 내 4대 표준 라벨 주입) | **NFR-04** | `diagnose.py`, `README.md`, `report.md` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (CodeMender 환경 상태 및 인가 검증) | **FR-01** (`cm --version` 및 `cm health` 환경 인가 진단) | `diagnose.py` (`run_diagnostics`) |
+| **BR-02** (Git `pre-push` 심각도 차단 게이트 설치) | **FR-02** (`.git/hooks/pre-push` 훅 자동 설치 및 실행 권한 부여) | `diagnose.py` (`install_git_pre_push_hook`) |
+| **BR-03** (경량 스캔 명령 안전 합성) | **FR-03** (`--diff --quick` 경량 검수 명령 쉘 안전 합성) | `diagnose.py` (`build_pre_push_hook_script`) |
+| **BR-04** (마크다운 진단 리포트 자동 생성) | **FR-04** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-05** (4대 표준 리소스 라벨링 준수) | **FR-05** (연계 CI/CD 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (CodeMender 환경 상태 및 인가 검증) | **NFR-01**, **NFR-03** |
+| **BR-02** (Git `pre-push` 심각도 차단 게이트 설치) | **NFR-02** |
+| **BR-03** (경량 스캔 명령 안전 합성) | **NFR-01** |
+| **BR-04** (마크다운 진단 리포트 자동 생성) | **NFR-03**, **NFR-04** |
+| **BR-05** (4대 표준 리소스 라벨링 준수) | **NFR-04** |
 
 ---
 

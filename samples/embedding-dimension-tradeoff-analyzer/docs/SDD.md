@@ -117,12 +117,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
-| 요구 사항 ID | 구분 | 상세 기준 |
-| :---: | :--- | :--- |
-| **NFR-01** | 최소 IAM 권한 및 비용 상한 표본 제한 | `roles/aiplatform.user`, `roles/bigquery.jobUser` 최소 권한만 요구하며 기본 평가 표본을 1,000건으로 제한해 임베딩 API 비용 누수와 인프라 변경을 차단한다. |
-| **NFR-02** | 비대화형 환경 무정지 호환성 | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | 민감 정보 및 실환경 프로젝트 비식별화 | 소스 코드 및 출력 리포트에 실제 프로젝트 ID나 개인 식별 정보(PII)를 노출하지 않고 `sample-project-id` 가명을 적용한다. |
-| **NFR-04** | 서울 리전 및 통합 MRL 모델 기본값 준수 | 임베딩 기본 모델은 `gemini-embedding-001`, 기본 인프라 리전은 서울 리전(`asia-northeast3`)을 적용한다. |
+- **NFR-01 (최소 IAM 권한 및 비용 상한 표본 제한)**: `roles/aiplatform.user`, `roles/bigquery.jobUser` 최소 권한만 요구하며 기본 평가 표본을 1,000건으로 제한해 임베딩 API 비용 누수와 인프라 변경을 차단한다.
+- **NFR-02 (비대화형 환경 무정지 호환성)**: `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다.
+- **NFR-03 (민감 정보 및 실환경 프로젝트 비식별화)**: 소스 코드 및 출력 리포트에 실제 프로젝트 ID나 개인 식별 정보(PII)를 노출하지 않고 `sample-project-id` 가명을 적용한다.
+- **NFR-04 (서울 리전 및 통합 MRL 모델 기본값 준수)**: 임베딩 기본 모델은 `gemini-embedding-001`, 기본 인프라 리전은 서울 리전(`asia-northeast3`)을 적용한다.
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Vector Search 인덱스 및 BigQuery 데이터셋 생성 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=embedding-dimension-tradeoff-analyzer,env=sample,created-by=customer-engineer`).
@@ -131,15 +129,29 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 모델/차원/표본 확정) | **NFR-02**, **NFR-04** | `diagnose.py` (`get_default_project`, `parse_args`) |
-| **BR-02** (MRL 다차원 검색 정확도 비교 평가) | **FR-02** (기준 차원 대비 Top-1/Top-3 Recall 및 MRR 평가) | **NFR-01**, **NFR-04** | `diagnose.py` (`evaluate_dimension_quality`) |
-| **BR-03** (전사 벡터 규모 기반 RAM 절감 추산) | **FR-03** (Float32 기준 인덱스 RAM 절감량 및 절감률 산출) | **NFR-01** | `diagnose.py` (`calculate_memory_savings`) |
-| **BR-04** (가상 실행 기반 무중단 사전 검증) | **FR-04** (`--dry-run` 외부 무호출 스모크 테스트 모드) | **NFR-03** | `diagnose.py` (`get_mock_eval_results`) |
-| **BR-05** (3대 최적 티어링 및 SDK 코드 제시) | **FR-05** (Tier 1/2/3 권고 및 `output_dimensionality` SDK 처방) | **NFR-04** | `diagnose.py` (`build_tier_recommendations`) |
-| **BR-06** (마크다운 리포트 및 콘솔 경로 생성) | **FR-06** (`report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력) | **NFR-03** | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (Vector Search 및 BigQuery 가이드 내 4대 표준 라벨 주입) | **NFR-03** | `diagnose.py`, `README.md`, `report.md` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 모델/차원/표본 확정) | `diagnose.py` (`get_default_project`, `parse_args`) |
+| **BR-02** (MRL 다차원 검색 정확도 비교 평가) | **FR-02** (기준 차원 대비 Top-1/Top-3 Recall 및 MRR 평가) | `diagnose.py` (`evaluate_dimension_quality`) |
+| **BR-03** (전사 벡터 규모 기반 RAM 절감 추산) | **FR-03** (Float32 기준 인덱스 RAM 절감량 및 절감률 산출) | `diagnose.py` (`calculate_memory_savings`) |
+| **BR-04** (가상 실행 기반 무중단 사전 검증) | **FR-04** (`--dry-run` 외부 무호출 스모크 테스트 모드) | `diagnose.py` (`get_mock_eval_results`) |
+| **BR-05** (3대 최적 티어링 및 SDK 코드 제시) | **FR-05** (Tier 1/2/3 권고 및 `output_dimensionality` SDK 처방) | `diagnose.py` (`build_tier_recommendations`) |
+| **BR-06** (마크다운 리포트 및 콘솔 경로 생성) | **FR-06** (`report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (Vector Search 및 BigQuery 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **NFR-02**, **NFR-04** |
+| **BR-02** (MRL 다차원 검색 정확도 비교 평가) | **NFR-01**, **NFR-04** |
+| **BR-03** (전사 벡터 규모 기반 RAM 절감 추산) | **NFR-01** |
+| **BR-04** (가상 실행 기반 무중단 사전 검증) | **NFR-03** |
+| **BR-05** (3대 최적 티어링 및 SDK 코드 제시) | **NFR-04** |
+| **BR-06** (마크다운 리포트 및 콘솔 경로 생성) | **NFR-03** |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **NFR-03** |
 
 ---
 

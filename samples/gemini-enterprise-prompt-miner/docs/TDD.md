@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Gemini Enterprise 프롬프트 마이너 (gemini-enterprise-prompt-miner)
 
-본 문서는 `gemini-enterprise-prompt-miner`의 기능 요구 사항(`FR-01`~`FR-06`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스(`TC-01`~`TC-06`, `TC-NFR-01`~`TC-NFR-04`), 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
+본 문서는 `gemini-enterprise-prompt-miner`의 기능 요구 사항(`FR-01`~`FR-06`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스(`TC-01`~`TC-06`, `TC-NFR-01`~`TC-NFR-04`), 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
@@ -33,14 +33,21 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :--- | :--- |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
 | **FR-01** (`cloudaudit_googleapis_com_data_access` 세션 병합 쿼리) | **TC-01** | `diagnose.py` (`--no-group-sessions` 분기 및 세션 병합) |
 | **FR-02** (6대 PII 정규식 살균 및 `emp-xxxx` 솔트 해시) | **TC-02** | `diagnose.py`, `report.md` |
 | **FR-03** (`ML.GENERATE_EMBEDDING` + `gemini-embedding-001`) | **TC-03** | `diagnose.py` (원격 모델 및 직교 벡터 폴백) |
 | **FR-04** (Auto-K 결정식 및 K-Means++ 코사인 군집화) | **TC-04** | `diagnose.py`, `report.md` (`--clusters auto` 및 고정 K) |
 | **FR-05** (자산 유형 매핑 및 `report.md` 생성) | **TC-05** | `diagnose.py`, `report.md` (`--output` 저장) |
 | **FR-06** (BigQuery 데이터셋 및 가이드 4대 표준 라벨 주입) | **TC-06** | `diagnose.py`, `report.md` |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
 | **NFR-01** (순수 Python 단일 실행 및 최소 권한 준수) | **TC-NFR-01** | `diagnose.py` (`--help` 12개 옵션 및 읽기 전용) |
 | **NFR-02** (인라인 PII 보호 및 임직원 가명화) | **TC-NFR-02** | `diagnose.py`, `report.md` (원문 PII 0건) |
 | **NFR-03** (결정론적 가상 실행 및 미구성 폴백) | **TC-NFR-03** | `diagnose.py`, `report.md` (`sample-project-id`) |

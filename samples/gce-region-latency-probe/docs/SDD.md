@@ -123,12 +123,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **무권한 소켓 프로빙 및 최소 읽기 권한 준수** | 로컬 소켓 RTT 측정은 무권한으로 동작하며, Compute Engine 조회 시 `roles/compute.viewer` 읽기 권한만 요구하고 클라우드 자원을 생성하지 않는다. |
-| **NFR-02** | **비대화형 환경 무정지 호환성** | `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다. |
-| **NFR-03** | **민감 정보 및 실환경 프로젝트 비식별화** | 소스 코드 및 출력 리포트에 실제 프로젝트 ID나 개인 식별 정보(PII)를 노출하지 않고 `sample-project-id` 가명을 적용한다. |
-| **NFR-04** | **서울 리전 기준 100ms SLA 평가 기준 준수** | 서울 리전(`asia-northeast3`) 워크로드 대체를 기준으로 기본 100ms 미만 RTT 임계치를 적용한다. |
+- **NFR-01 (무권한 소켓 프로빙 및 최소 읽기 권한 준수)**: 로컬 소켓 RTT 측정은 무권한으로 동작하며, Compute Engine 조회 시 `roles/compute.viewer` 읽기 권한만 요구하고 클라우드 자원을 생성하지 않는다.
+- **NFR-02 (비대화형 환경 무정지 호환성)**: `sys.stdin.isatty()` 검증을 통해 백그라운드 태스크나 CI/CD 파이프라인 실행 시 입력 대기 없이 안전하게 기본 후보를 채택한다.
+- **NFR-03 (민감 정보 및 실환경 프로젝트 비식별화)**: 소스 코드 및 출력 리포트에 실제 프로젝트 ID나 개인 식별 정보(PII)를 노출하지 않고 `sample-project-id` 가명을 적용한다.
+- **NFR-04 (서울 리전 기준 100ms SLA 평가 기준 준수)**: 서울 리전(`asia-northeast3`) 워크로드 대체를 기준으로 기본 100ms 미만 RTT 임계치를 적용한다.
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: 대체 리전에 Compute Engine 인스턴스 배포 가이드 작성 시 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gce-region-latency-probe`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입한다.
@@ -137,15 +135,29 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 GPU/임계치 파라미터 확정) | **NFR-02**, **NFR-04** | `diagnose.py` (`parse_args`, `get_default_project`) |
-| **BR-02** (APAC 병렬 TCP RTT 계측 및 SLA 판정) | **FR-02** (APAC 4대 리전 및 비교군 병렬 TCP RTT 계측) | **NFR-01**, **NFR-04** | `diagnose.py` (`measure_latency`) |
-| **BR-03** (목표 GPU 교차 필터링 및 순위화) | **FR-03** (GPU 가용성 카탈로그 필터링 및 최적 대체 리전 순위화) | **NFR-01** | `diagnose.py` (`REGIONS_DATA`, `rank_regions`) |
-| **BR-04** (가상 실행 기반 무중단 사전 검증) | **FR-04** (`--dry-run` 외부 프로브 무호출 스모크 테스트 모드) | **NFR-03** | `diagnose.py` (`get_mock_scenario`) |
-| **BR-05** (대체 리전 배포 가이드 및 `report.md`) | **FR-05** (대체 리전 배포 CLI, Teardown 안내 및 `report.md` 생성) | **NFR-03** | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 JSON 표준 출력) | **NFR-02** | `diagnose.py` (`emit_json_output`) |
-| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (대체 리전 배포 가이드 내 4대 표준 라벨 주입) | **NFR-03** | `diagnose.py`, `README.md`, `report.md` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **FR-01** (계층형 환경 설정 탐색 및 GPU/임계치 파라미터 확정) | `diagnose.py` (`parse_args`, `get_default_project`) |
+| **BR-02** (APAC 병렬 TCP RTT 계측 및 SLA 판정) | **FR-02** (APAC 4대 리전 및 비교군 병렬 TCP RTT 계측) | `diagnose.py` (`measure_latency`) |
+| **BR-03** (목표 GPU 교차 필터링 및 순위화) | **FR-03** (GPU 가용성 카탈로그 필터링 및 최적 대체 리전 순위화) | `diagnose.py` (`REGIONS_DATA`, `rank_regions`) |
+| **BR-04** (가상 실행 기반 무중단 사전 검증) | **FR-04** (`--dry-run` 외부 프로브 무호출 스모크 테스트 모드) | `diagnose.py` (`get_mock_scenario`) |
+| **BR-05** (대체 리전 배포 가이드 및 `report.md`) | **FR-05** (대체 리전 배포 CLI, Teardown 안내 및 `report.md` 생성) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-06** (자동화 파이프라인용 JSON 출력) | **FR-06** (`--json` 구조화 JSON 표준 출력) | `diagnose.py` (`emit_json_output`) |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **FR-07** (대체 리전 배포 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (계층형 환경 설정 및 파라미터 확정) | **NFR-02**, **NFR-04** |
+| **BR-02** (APAC 병렬 TCP RTT 계측 및 SLA 판정) | **NFR-01**, **NFR-04** |
+| **BR-03** (목표 GPU 교차 필터링 및 순위화) | **NFR-01** |
+| **BR-04** (가상 실행 기반 무중단 사전 검증) | **NFR-03** |
+| **BR-05** (대체 리전 배포 가이드 및 `report.md`) | **NFR-03** |
+| **BR-06** (자동화 파이프라인용 JSON 출력) | **NFR-02** |
+| **BR-07** (4대 표준 리소스 라벨링 준수) | **NFR-03** |
 
 ---
 

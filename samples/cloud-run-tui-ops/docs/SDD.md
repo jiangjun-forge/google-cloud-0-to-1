@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 시스템 설계서 (SDD): Cloud Run 다수 서비스 TUI 운영 및 카나리 롤백 가드 (`cloud-run-tui-ops`)
 
-본 문서는 `cloud-run-tui-ops`의 4계층 시스템 아키텍처, 종단간 제어 시퀀스, 계층형 요구 사항 추적성 매핑(`BR -> FR (1:N)`, `BR/FR <-> NFR (M:N 또는 N:1)`), 기능 및 비기능 설계와 환경 변수 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 테스트 전략과 상세 옵션은 [TDD](TDD.md)를 참고한다.
+본 문서는 `cloud-run-tui-ops`의 4계층 시스템 아키텍처, 종단간 제어 시퀀스, 계층형 요구 사항 추적성 매핑(`BR -> FR (1:N)`, `BR/FR <-> NFR (M:N 또는 N:1)`), 기능 및 비기능 설계와 환경 변수 규격을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를 참고한다.
 
 ---
 
@@ -106,25 +106,36 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (`NFR-01`~`NFR-04`)
 
-| 요구 사항 ID | 구분 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | 읽기 전용 최소 권한 및 비파괴 원칙 | 기본 진단 시 클라우드 서비스 트래픽이나 구성을 직접 변경하지 않고 읽기 전용 조회와 처방 명령 출력만 수행한다. |
-| **NFR-02** | 순수 Python 3 표준 라이브러리 실행 | 외부 PyPI 패키지 설치 없이 Python 3 표준 라이브러리만으로 Linux, macOS, Windows에서 실행된다. |
-| **NFR-03** | 외부 호출 없는 결정론적 가상 실행 | `--dry-run` 모드에서 `gcloud`, `gcrun`, 네트워크 호출 없이 1초 이내에 모의 진단과 `report.md` 생성을 완료한다. |
-| **NFR-04** | 비식별화 및 절대 경로 리포트 저장 | `--dry-run` 출력과 `report.md`에 실환경 프로젝트 ID나 PII를 노출하지 않으며(`sample-project-id`), 외부 작업 디렉터리 실행 시에도 샘플 루트에 `report.md`를 저장한다. |
+- **NFR-01 (읽기 전용 최소 권한 및 비파괴 원칙)**: 기본 진단 시 클라우드 서비스 트래픽이나 구성을 직접 변경하지 않고 읽기 전용 조회와 처방 명령 출력만 수행한다.
+- **NFR-02 (순수 Python 3 표준 라이브러리 실행)**: 외부 PyPI 패키지 설치 없이 Python 3 표준 라이브러리만으로 Linux, macOS, Windows에서 실행된다.
+- **NFR-03 (외부 호출 없는 결정론적 가상 실행)**: `--dry-run` 모드에서 `gcloud`, `gcrun`, 네트워크 호출 없이 1초 이내에 모의 진단과 `report.md` 생성을 완료한다.
+- **NFR-04 (비식별화 및 절대 경로 리포트 저장)**: `--dry-run` 출력과 `report.md`에 실환경 프로젝트 ID나 PII를 노출하지 않으며(`sample-project-id`), 외부 작업 디렉터리 실행 시에도 샘플 루트에 `report.md`를 저장한다.
 
 ---
 
 ## 5. 요구 사항 추적성 매핑 (`BR -> FR (1:N)`, `BR/FR <-> NFR (M:N / N:1)`)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (환경 설정 및 `gcrun` 탐지) | **FR-01** (계층형 설정 확정), **FR-02** (`gcrun` 바이너리 탐지) | **NFR-02**, **NFR-03** | `diagnose.py` (`resolve_runtime_config`, `detect_gcrun_binary`) |
-| **BR-02** (플릿 및 Advisor 일괄 점검) | **FR-03** (Cloud Run 플릿 상태 및 Advisor 진단) | **NFR-01** | `diagnose.py` (`simulate_dry_run_diagnostic`, `run_live_diagnostic`) |
-| **BR-03** (카나리 단계 및 롤백 계획) | **FR-04** (카나리 트래픽 단계 및 자동 롤백 기준 생성) | **NFR-01** | `diagnose.py` (`simulate_dry_run_diagnostic`) |
-| **BR-04** (5xx 임계치 경보 평가) | **FR-05** (서비스별 5xx 오류율 경보 판정) | **NFR-01**, **NFR-03** | `diagnose.py` (`simulate_dry_run_diagnostic`) |
-| **BR-05** (가상 실행 및 리포트 생성) | **FR-06** (`report.md` 저장 및 `--json` 구조화 출력) | **NFR-03**, **NFR-04** | `diagnose.py` (`render_markdown_report`, `main`) |
-| **BR-06** (4대 표준 라벨 거버넌스) | **FR-07** (`gcloud` 처방 명령 내 4대 표준 라벨 주입) | **NFR-04** | `diagnose.py` (`STANDARD_LABELS`, `labels_cli_flag`) |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (환경 설정 및 `gcrun` 탐지) | **FR-01** (계층형 설정 확정), **FR-02** (`gcrun` 바이너리 탐지) | `diagnose.py` (`resolve_runtime_config`, `detect_gcrun_binary`) |
+| **BR-02** (플릿 및 Advisor 일괄 점검) | **FR-03** (Cloud Run 플릿 상태 및 Advisor 진단) | `diagnose.py` (`simulate_dry_run_diagnostic`, `run_live_diagnostic`) |
+| **BR-03** (카나리 단계 및 롤백 계획) | **FR-04** (카나리 트래픽 단계 및 자동 롤백 기준 생성) | `diagnose.py` (`simulate_dry_run_diagnostic`) |
+| **BR-04** (5xx 임계치 경보 평가) | **FR-05** (서비스별 5xx 오류율 경보 판정) | `diagnose.py` (`simulate_dry_run_diagnostic`) |
+| **BR-05** (가상 실행 및 리포트 생성) | **FR-06** (`report.md` 저장 및 `--json` 구조화 출력) | `diagnose.py` (`render_markdown_report`, `main`) |
+| **BR-06** (4대 표준 라벨 거버넌스) | **FR-07** (`gcloud` 처방 명령 내 4대 표준 라벨 주입) | `diagnose.py` (`STANDARD_LABELS`, `labels_cli_flag`) |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (환경 설정 및 `gcrun` 탐지) | **NFR-02**, **NFR-03** |
+| **BR-02** (플릿 및 Advisor 일괄 점검) | **NFR-01** |
+| **BR-03** (카나리 단계 및 롤백 계획) | **NFR-01** |
+| **BR-04** (5xx 임계치 경보 평가) | **NFR-01**, **NFR-03** |
+| **BR-05** (가상 실행 및 리포트 생성) | **NFR-03**, **NFR-04** |
+| **BR-06** (4대 표준 라벨 거버넌스) | **NFR-04** |
 
 ---
 

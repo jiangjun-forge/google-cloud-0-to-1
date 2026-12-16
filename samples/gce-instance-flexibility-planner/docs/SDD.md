@@ -118,13 +118,11 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **읽기 전용 최소 IAM 권한 준수** | `roles/compute.viewer` 및 `roles/container.viewer` 조회 권한만 요구하며 운영 클러스터나 인스턴스 그룹을 변경하지 않는다. |
-| **NFR-02** | **순수 Python 단일 실행 및 비대화형 호환** | `python diagnose.py` 직접 실행 체계로 동작하며 비대화형 파이프라인(`not sys.stdin.isatty()`)에서도 입력 대기 없이 종료한다. |
-| **NFR-03** | **외부 호출 없는 결정론적 가상 실행** | `--dry-run` 실행 시 외부 GCP API 호출 없이 1초 내에 진단과 매니페스트 생성을 완주한다. |
-| **NFR-04** | **민감 정보 및 실환경 프로젝트 비식별화** | 출력 및 `report.md`에 실제 프로젝트 ID나 PII를 노출하지 않고 `sample-project-id` 가명을 적용한다. |
-| **NFR-05** | **서울 리전 기본 인프라 배치 준수** | GKE 노드 풀 및 Compute Engine MIG 점검 기본 리전으로 대한민국 서울 리전(`asia-northeast3`)을 적용한다. |
+- **NFR-01 (읽기 전용 최소 IAM 권한 준수)**: `roles/compute.viewer` 및 `roles/container.viewer` 조회 권한만 요구하며 운영 클러스터나 인스턴스 그룹을 변경하지 않는다.
+- **NFR-02 (순수 Python 단일 실행 및 비대화형 호환)**: `python diagnose.py` 직접 실행 체계로 동작하며 비대화형 파이프라인(`not sys.stdin.isatty()`)에서도 입력 대기 없이 종료한다.
+- **NFR-03 (외부 호출 없는 결정론적 가상 실행)**: `--dry-run` 실행 시 외부 GCP API 호출 없이 1초 내에 진단과 매니페스트 생성을 완주한다.
+- **NFR-04 (민감 정보 및 실환경 프로젝트 비식별화)**: 출력 및 `report.md`에 실제 프로젝트 ID나 PII를 노출하지 않고 `sample-project-id` 가명을 적용한다.
+- **NFR-05 (서울 리전 기본 인프라 배치 준수)**: GKE 노드 풀 및 Compute Engine MIG 점검 기본 리전으로 대한민국 서울 리전(`asia-northeast3`)을 적용한다.
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: 생성되는 GKE 노드 풀 및 Compute Engine MIG 리소스 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gce-instance-flexibility-planner`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입한다.
@@ -133,16 +131,31 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (단일 머신 고착 취약점 진단) | **FR-01** (단일 머신 의존성 및 스톡아웃 취약점 스캔) | **NFR-01**, **NFR-05** | `diagnose.py` (`scan_vulnerabilities`, `diagnose_workloads`) |
-| **BR-02** (동등 사양 대체 머신 랭킹 산출) | **FR-02** (`SHAPE_CATALOG` 기반 5단계 대체 머신 랭킹 산출) | **NFR-02** | `diagnose.py` (`get_machine_profile`, `SHAPE_CATALOG`) |
-| **BR-03** (GKE Custom ComputeClass 자동 생성) | **FR-03** (`activeMigration` 내장 `ComputeClass` YAML 생성) | **NFR-05** | `diagnose.py` (`generate_gke_compute_class_manifest`) |
-| **BR-04** (MIG `instanceSelections` 및 `bulkInsert`) | **FR-04** (Regional MIG `instanceSelections` 및 `bulkInsert` 생성) | **NFR-05** | `diagnose.py` (`generate_mig_policy_config`) |
-| **BR-05** (FinOps Flex CUD 결합 가이드 제공) | **FR-05** (금액 기반 Compute Flexible CUD 최적화 가이드 출력) | **NFR-01** | `diagnose.py` (`build_flex_cud_guide`) |
-| **BR-06** (마크다운 진단 리포트 자동 생성) | **FR-06** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | **NFR-03**, **NFR-04** | `diagnose.py` (`generate_report_markdown`), `report.md` |
-| **BR-07** (자동화 파이프라인용 JSON 출력) | **FR-07** (`--json` 구조화 JSON 표준 출력) | **NFR-02**, **NFR-03** | `diagnose.py` (`emit_json_output`) |
-| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (GKE 노드 풀 및 MIG 가이드 내 4대 표준 라벨 주입) | **NFR-04** | `diagnose.py`, `README.md`, `report.md` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (단일 머신 고착 취약점 진단) | **FR-01** (단일 머신 의존성 및 스톡아웃 취약점 스캔) | `diagnose.py` (`scan_vulnerabilities`, `diagnose_workloads`) |
+| **BR-02** (동등 사양 대체 머신 랭킹 산출) | **FR-02** (`SHAPE_CATALOG` 기반 5단계 대체 머신 랭킹 산출) | `diagnose.py` (`get_machine_profile`, `SHAPE_CATALOG`) |
+| **BR-03** (GKE Custom ComputeClass 자동 생성) | **FR-03** (`activeMigration` 내장 `ComputeClass` YAML 생성) | `diagnose.py` (`generate_gke_compute_class_manifest`) |
+| **BR-04** (MIG `instanceSelections` 및 `bulkInsert`) | **FR-04** (Regional MIG `instanceSelections` 및 `bulkInsert` 생성) | `diagnose.py` (`generate_mig_policy_config`) |
+| **BR-05** (FinOps Flex CUD 결합 가이드 제공) | **FR-05** (금액 기반 Compute Flexible CUD 최적화 가이드 출력) | `diagnose.py` (`build_flex_cud_guide`) |
+| **BR-06** (마크다운 진단 리포트 자동 생성) | **FR-06** (`report.md` 표준 마크다운 리포트 자동 덮어쓰기) | `diagnose.py` (`generate_report_markdown`), `report.md` |
+| **BR-07** (자동화 파이프라인용 JSON 출력) | **FR-07** (`--json` 구조화 JSON 표준 출력) | `diagnose.py` (`emit_json_output`) |
+| **BR-08** (4대 표준 리소스 라벨링 준수) | **FR-08** (GKE 노드 풀 및 MIG 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md`, `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (단일 머신 고착 취약점 진단) | **NFR-01**, **NFR-05** |
+| **BR-02** (동등 사양 대체 머신 랭킹 산출) | **NFR-02** |
+| **BR-03** (GKE Custom ComputeClass 자동 생성) | **NFR-05** |
+| **BR-04** (MIG `instanceSelections` 및 `bulkInsert`) | **NFR-05** |
+| **BR-05** (FinOps Flex CUD 결합 가이드 제공) | **NFR-01** |
+| **BR-06** (마크다운 진단 리포트 자동 생성) | **NFR-03**, **NFR-04** |
+| **BR-07** (자동화 파이프라인용 JSON 출력) | **NFR-02**, **NFR-03** |
+| **BR-08** (4대 표준 리소스 라벨링 준수) | **NFR-04** |
 
 ---
 

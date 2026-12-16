@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): 임베딩 벡터 차원 축소에 따른 용량 절감 및 검색 정확도 비교 분석기
 
-본 문서는 `embedding-dimension-tradeoff-analyzer`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `embedding-dimension-tradeoff-analyzer`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`FR -> TC`, `NFR -> TC`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,7 +30,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | **FR-01** (계층형 환경 설정 탐색 및 모델/차원/표본 확정) | **TC-01** | `--help` 9개 옵션 및 커스텀 `-m`/`-d`/`-s`/`-n` 파라미터 해석 검증 |
 | **FR-02** (기준 차원 대비 Top-1/Top-3 Recall 및 MRR 평가) | **TC-02** | `3072d` 기준 차원별 Top-1/Top-3 Recall, MRR 및 레이턴시 산출 검증 |
@@ -39,6 +41,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-05** (Tier 1/2/3 권고 및 `output_dimensionality` SDK 처방) | **TC-05** | 3대 티어링 권고 및 `google-genai` SDK 적용 코드 출력 검증 |
 | **FR-06** (`report.md` 자동 덮어쓰기 및 콘솔 Bare URL 출력) | **TC-06** | 스크립트 디렉터리 `report.md` 생성 및 Vector Search 콘솔 URL 포함 검증 |
 | **FR-07** (Vector Search 및 BigQuery 가이드 내 4대 표준 라벨 주입) | **TC-07** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
 | **NFR-01** (최소 IAM 권한 및 비용 상한 표본 제한) | **TC-NFR-01** | 진단 실행 중 클라우드 인덱스 미생성 및 표본 상한 준수 검증 |
 | **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
 | **NFR-03** (민감 정보 및 실환경 프로젝트 비식별화) | **TC-NFR-03** | `sample-project-id` 가명 유지 및 실환경 프로젝트 ID, PII 0건 검증 |

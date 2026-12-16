@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Cloud Run Compute CUD 약정 할인 최적화 및 권장 엔진 과소 약정 분석
 
-본 문서는 `cloud-run-cud-optimizer`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`SDD -> TDD`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)를, 시스템 아키텍처와 기능 및 비기능 설계(`BR -> FR/NFR`)는 [SDD](SDD.md)를 참고한다.
+본 문서는 `cloud-run-cud-optimizer`의 기능 요구 사항(`FR-01`~`FR-07`) 및 비기능 요구 사항(`NFR-01`~`NFR-04`)을 계층형(1:N)으로 검증하기 위한 테스트 전략, 추적성 매핑(`FR -> TC`, `NFR -> TC`), 테스트 케이스(`TC-01`~`TC-07`, `TC-NFR-01`~`TC-NFR-04`), 기본 옵션 외 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 시스템 아키텍처와 기능 및 비기능 설계는 [SDD](SDD.md)를 참고한다.
 
 ---
 
@@ -30,7 +30,9 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 단일 요구 사항 | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
 | :--- | :---: | :--- |
 | **FR-01** (계층형 환경 설정 탐색 및 분석 파라미터 확정) | **TC-01** | `--help` 7개 옵션 및 `--lookback-days`/`--safety-margin` 해석 검증 |
 | **FR-02** (CPU 상시 할당, `min-instances`, 동시성 사전 최적화 점검) | **TC-02** | Cloud Run 사전 인프라 최적화 항목 진단 출력 검증 |
@@ -39,6 +41,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-05** (`report.md` 자동 덮어쓰기 및 결제 콘솔 Bare URL 출력) | **TC-05** | `report.md` 자동 생성 및 Cloud Billing 결제 콘솔 Bare URL 포함 검증 |
 | **FR-06** (`--json` 구조화 JSON 표준 출력) | **TC-06** | `--json` 표준 출력 유효 JSON 파싱 및 핵심 지출/약정 필드 검증 |
 | **FR-07** (Cloud Run 최적화 가이드 내 4대 표준 라벨 주입) | **TC-07** | 출력 및 `report.md` 내 4대 표준 라벨 플래그 포함 검증 |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 | 단일 검증 대상 (1 TC = 1 Atomic Concern) |
+| :--- | :---: | :--- |
 | **NFR-01** (읽기 전용 최소 IAM 권한 준수) | **TC-NFR-01** | 진단 실행 중 CUD 자동 구매 및 서비스 구성 미변경 검증 |
 | **NFR-02** (비대화형 환경 무정지 호환성) | **TC-NFR-02** | 파이프 비대화형 입력(`echo ""`) 시 입력 대기 없이 종료 코드 `0` 반환 검증 |
 | **NFR-03** (민감 정보 및 결제 계정 비식별화) | **TC-NFR-03** | `sample-project-id`, `012345-6789AB-CDEF01` 가명 유지 및 PII 0건 검증 |

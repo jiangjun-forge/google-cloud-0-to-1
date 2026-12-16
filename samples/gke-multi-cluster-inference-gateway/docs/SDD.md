@@ -120,12 +120,10 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **최소 IAM 권한 준수** | 읽기 전용 인프라 진단 도구로서 `roles/compute.viewer` 권한만 요구하며 불필요한 쓰기 권한을 강제하지 않는다. |
-| **NFR-02** | **가상 실행 모드 (`--dry-run`)** | 실제 GCP 호출 없이도 17개 분산 클러스터를 가정한 모의 실행 환경에서 1초 만에 완제품 분석 리포트를 생성한다. |
-| **NFR-03** | **크로스 플랫폼 단일 실행 및 보안 규약** | 쉘 래퍼 없이 `python diagnose.py` 단일 명령으로 Linux, macOS, Cloud Shell 환경에서 동작하며 PII를 하드코딩하지 않는다. |
-| **NFR-04** | **리포트 절대 경로 저장 보장** | `report.md` 저장 시 스크립트 실행 작업 디렉터리(`cwd`)와 무관하게 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 파일 유실을 방지한다. |
+- **NFR-01 (최소 IAM 권한 준수)**: 읽기 전용 인프라 진단 도구로서 `roles/compute.viewer` 권한만 요구하며 불필요한 쓰기 권한을 강제하지 않는다.
+- **NFR-02 (가상 실행 모드 (`--dry-run`))**: 실제 GCP 호출 없이도 17개 분산 클러스터를 가정한 모의 실행 환경에서 1초 만에 완제품 분석 리포트를 생성한다.
+- **NFR-03 (크로스 플랫폼 단일 실행 및 보안 규약)**: 쉘 래퍼 없이 `python diagnose.py` 단일 명령으로 Linux, macOS, Cloud Shell 환경에서 동작하며 PII를 하드코딩하지 않는다.
+- **NFR-04 (리포트 절대 경로 저장 보장)**: `report.md` 저장 시 스크립트 실행 작업 디렉터리(`cwd`)와 무관하게 스크립트 파일이 위치한 디렉터리의 절대 경로를 기준으로 저장하여 파일 유실을 방지한다.
 
 ### 거버넌스 및 리전 정책
 - **4대 필수 표준 라벨**: GKE 클러스터 및 Global ALB 백엔드 서비스 생성 시 `managed-by=google-cloud-0-to-1`, `scenario=gke-multi-cluster-inference-gateway`, `env=sample`, `created-by=customer-engineer` 라벨을 주입한다.
@@ -135,15 +133,29 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 요구 사항 (`FR-*`) | SDD 비기능 요구 사항 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (글로벌 L7 로드 밸런서 및 URL Map 라우팅 토폴로지 진단) | **FR-01** (글로벌 L7 로드 밸런서 및 URL Map 라우팅 규칙 감사) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`audit_alb_and_url_maps`) |
-| **BR-02** (GPU 백엔드 부하 분산, KV-Cache 및 타임아웃 점검) | **FR-02** (백엔드 서비스 및 로드 밸런싱 알고리즘 검사) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`audit_backend_services`) |
-| **BR-03** (서킷 브레이커 및 이상치 탐지 정책 감사) | **FR-03** (서킷 브레이커 및 이상치 탐지 감사) | **NFR-01** (최소 IAM 권한 준수) | `diagnose.py` (`audit_backend_services`) |
-| **BR-04** (하이브리드 및 인터넷 NEG 멀티 클라우드 직결 검증) | **FR-04** (하이브리드 및 인터넷 NEG 구성 무결성 검증) | **NFR-02** (가상 실행 모드) | `diagnose.py` (`audit_neg_endpoints`) |
-| **BR-05** (지연 단축 및 비용 비교 완제품 리포트 자동 생성) | **FR-05** (원클릭 완제품 리포트 및 복구 처방 생성) | **NFR-04** (리포트 절대 경로 저장 보장) | `diagnose.py` (`generate_markdown_report`), `report.md` |
-| **BR-06** (공식 GKE Inference Gateway 3대 제약 준수 및 우회 처방) | **FR-06** (공식 3대 제약 조건 감사) | **NFR-03** (크로스 플랫폼 단일 실행 및 보안 규약) | `diagnose.py` (`audit_official_constraints`) |
-| **BR-07** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-07** (사내 거버넌스 4대 필수 라벨링 적용) | **NFR-03** (크로스 플랫폼 단일 실행 및 보안 규약) | `README.md`, `diagnose.py` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (글로벌 L7 로드 밸런서 및 URL Map 라우팅 토폴로지 진단) | **FR-01** (글로벌 L7 로드 밸런서 및 URL Map 라우팅 규칙 감사) | `diagnose.py` (`audit_alb_and_url_maps`) |
+| **BR-02** (GPU 백엔드 부하 분산, KV-Cache 및 타임아웃 점검) | **FR-02** (백엔드 서비스 및 로드 밸런싱 알고리즘 검사) | `diagnose.py` (`audit_backend_services`) |
+| **BR-03** (서킷 브레이커 및 이상치 탐지 정책 감사) | **FR-03** (서킷 브레이커 및 이상치 탐지 감사) | `diagnose.py` (`audit_backend_services`) |
+| **BR-04** (하이브리드 및 인터넷 NEG 멀티 클라우드 직결 검증) | **FR-04** (하이브리드 및 인터넷 NEG 구성 무결성 검증) | `diagnose.py` (`audit_neg_endpoints`) |
+| **BR-05** (지연 단축 및 비용 비교 완제품 리포트 자동 생성) | **FR-05** (원클릭 완제품 리포트 및 복구 처방 생성) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+| **BR-06** (공식 GKE Inference Gateway 3대 제약 준수 및 우회 처방) | **FR-06** (공식 3대 제약 조건 감사) | `diagnose.py` (`audit_official_constraints`) |
+| **BR-07** (사내 거버넌스 4대 필수 라벨링 준수) | **FR-07** (사내 거버넌스 4대 필수 라벨링 적용) | `README.md`, `diagnose.py` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (글로벌 L7 로드 밸런서 및 URL Map 라우팅 토폴로지 진단) | **NFR-01** (최소 IAM 권한 준수) |
+| **BR-02** (GPU 백엔드 부하 분산, KV-Cache 및 타임아웃 점검) | **NFR-01** (최소 IAM 권한 준수) |
+| **BR-03** (서킷 브레이커 및 이상치 탐지 정책 감사) | **NFR-01** (최소 IAM 권한 준수) |
+| **BR-04** (하이브리드 및 인터넷 NEG 멀티 클라우드 직결 검증) | **NFR-02** (가상 실행 모드) |
+| **BR-05** (지연 단축 및 비용 비교 완제품 리포트 자동 생성) | **NFR-04** (리포트 절대 경로 저장 보장) |
+| **BR-06** (공식 GKE Inference Gateway 3대 제약 준수 및 우회 처방) | **NFR-03** (크로스 플랫폼 단일 실행 및 보안 규약) |
+| **BR-07** (사내 거버넌스 4대 필수 라벨링 준수) | **NFR-03** (크로스 플랫폼 단일 실행 및 보안 규약) |
 
 ---
 

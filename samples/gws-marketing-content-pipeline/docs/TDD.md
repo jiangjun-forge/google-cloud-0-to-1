@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Google Workspace 마케팅 콘텐츠 파이프라인 (`gws-marketing-content-pipeline`)
 
-본 문서는 `gws-marketing-content-pipeline`의 기능 요구 사항(`FR-01`~`FR-27`)과 비기능 요구 사항(`NFR-01`~`NFR-07`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR-* / NFR-* -> TC-*`), 테스트 케이스 상세 명세, 번들러(`build_bundle.py`) 및 로컬 테스트 러너(`test_pipeline.py`) 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 설계와 저장소/환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
+본 문서는 `gws-marketing-content-pipeline`의 기능 요구 사항(`FR-01`~`FR-27`)과 비기능 요구 사항(`NFR-01`~`NFR-07`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR-* / NFR-* -> TC-*`), 테스트 케이스 상세 명세, 번들러(`build_bundle.py`) 및 로컬 테스트 러너(`test_pipeline.py`) 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 설계와 저장소/환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
@@ -33,8 +33,10 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :--- | :--- |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
 | **FR-01** (Zero-GCP 런타임 및 API Key 인증) | **TC-01** | `Code_Gemini.js`, `tests/test_gas_units.js`, `tests/test_live_api.py` |
 | **FR-02** (Google Drive 작업 폴더 및 9대 프롬프트 시딩) | **TC-02** | `Code_Workspace.js`, `tests/test_gas_units.js` |
 | **FR-03** (명세 주도 PLAN 및 SPEC 자동 도출) | **TC-03** | `Code_Content.js`, `tests/test_scenario.py` |
@@ -62,6 +64,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-25** (AI 코파일럿 대화창 및 실시간 드라이브 스캔 엔진) | **TC-25** | `Code_Sidebar.js`, `tests/test_gas_units.js` |
 | **FR-26** (자연어 SPEC 기반 미디어 스펙 지능형 컴파일) | **TC-26** | `Code_Content.js`, `tests/test_scenario.py`, `tests/test_gas_units.js` |
 | **FR-27** (사내 거버넌스 4대 필수 라벨링 적용) | **TC-27** | `README.md`, `docs/SDD.md` |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
 | **NFR-01** (브라우저 실행 성능 및 타임아웃 방어) | **TC-NFR-01** | `Code_Gemini.js`, `tests/test_edge_cases.py` |
 | **NFR-02** (보안 및 자격 증명 안전성) | **TC-NFR-02** | `Code_Config.js`, `bundle_apps_script.js` |
 | **NFR-03** (한글 맞춤법 복합어 띄어쓰기 및 문서 표준 준수) | **TC-NFR-03** | `prompts/*.md`, `docs/*.md` |

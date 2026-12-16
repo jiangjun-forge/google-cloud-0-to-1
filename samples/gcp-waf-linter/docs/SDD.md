@@ -97,27 +97,40 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 기준 |
-| :--- | :--- | :--- |
-| **NFR-01** | **무의존성 결정론적 실행** | Python 3 표준 라이브러리만으로 동작하며 외부 LLM 호출이나 클라우드 과금 없이 동일한 입력에 대해 100% 일관된 루브릭 점수를 반환한다. |
-| **NFR-02** | **비대화형 CI/CD 게이트 호환** | `--dry-run` 및 일반 실행 시 `not sys.stdin.isatty()` 환경에서도 입력 대기 없이 종료하며, `--fail-on-gate` 지정 시 `HOLD` 판정에서 종료 코드 `2`를 반환한다. |
-| **NFR-03** | **민감 정보 비식별화** | 내장 모의 문서 및 기본 리포트(`report.md`)에 특정 기업명, 실명, 사내 도메인, 실제 API Key를 포함하지 않고 `sample-project-id` 및 `sample-corp` 가명만 사용한다. |
-| **NFR-04** | **기본 리전 및 거버넌스 규약 감사** | 설계서 감사 시 일반 인프라 기본 리전(`asia-northeast3`), Gemini 호출 리전(`global`) 및 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gcp-waf-linter`, `env=sample`, `created-by=customer-engineer`) 기준을 일관되게 적용한다. |
+- **NFR-01 (무의존성 결정론적 실행)**: Python 3 표준 라이브러리만으로 동작하며 외부 LLM 호출이나 클라우드 과금 없이 동일한 입력에 대해 100% 일관된 루브릭 점수를 반환한다.
+- **NFR-02 (비대화형 CI/CD 게이트 호환)**: `--dry-run` 및 일반 실행 시 `not sys.stdin.isatty()` 환경에서도 입력 대기 없이 종료하며, `--fail-on-gate` 지정 시 `HOLD` 판정에서 종료 코드 `2`를 반환한다.
+- **NFR-03 (민감 정보 비식별화)**: 내장 모의 문서 및 기본 리포트(`report.md`)에 특정 기업명, 실명, 사내 도메인, 실제 API Key를 포함하지 않고 `sample-project-id` 및 `sample-corp` 가명만 사용한다.
+- **NFR-04 (기본 리전 및 거버넌스 규약 감사)**: 설계서 감사 시 일반 인프라 기본 리전(`asia-northeast3`), Gemini 호출 리전(`global`) 및 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gcp-waf-linter`, `env=sample`, `created-by=customer-engineer`) 기준을 일관되게 적용한다.
 
 ---
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (지정 경로 `*.md` 전수 수집 및 계층형 설정) | **FR-01** (`*.md` 전수 스캔 및 계층형 설정) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`collect_markdown_files`, `auto_detect_docs`) |
-| **BR-02** (요구 사항 ID 교차 참조 정적 검증) | **FR-02** (요구 사항 ID 교차 참조 검증) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`evaluate_rubric` `R-01`) |
-| **BR-03** (명세 내부 논리 모순 교차 검출) | **FR-03** (내부 논리 모순 교차 검출) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`detect_internal_contradictions`) |
-| **BR-04** (수치 근거성 및 가독성 평가) | **FR-04** (`(Proposed)` 태깅 및 가독성 분석) | **NFR-01** (무의존성 결정론적 실행) | `diagnose.py` (`evaluate_rubric`, `analyze_readability`) |
-| **BR-05** (WAF 7대 차원 25개 루브릭 채점) | **FR-05** (7대 차원 25개 항목 100점 채점) | **NFR-02** (비대화형 CI/CD 게이트 호환) | `diagnose.py` (`evaluate_rubric`) |
-| **BR-06** (최신 스택 업그레이드 및 보안 잔존 감사) | **FR-06** (PII, 시크릿, 최신 GCP 스택 감사) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`detect_gcp_upgrade_recommendations`) |
-| **BR-07** (가상 실행 스모크 테스트 지원) | **FR-07** (`--dry-run` 모의 명세 채점 모드) | **NFR-03** (민감 정보 비식별화) | `diagnose.py` (`get_mock_bundle`) |
-| **BR-08** (평가 리포트 산출 및 4대 라벨링 감사) | **FR-08** (`report.md`, JSON 출력 및 4대 라벨 점검) | **NFR-04** (기본 리전 및 거버넌스 규약) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (지정 경로 `*.md` 전수 수집 및 계층형 설정) | **FR-01** (`*.md` 전수 스캔 및 계층형 설정) | `diagnose.py` (`collect_markdown_files`, `auto_detect_docs`) |
+| **BR-02** (요구 사항 ID 교차 참조 정적 검증) | **FR-02** (요구 사항 ID 교차 참조 검증) | `diagnose.py` (`evaluate_rubric` `R-01`) |
+| **BR-03** (명세 내부 논리 모순 교차 검출) | **FR-03** (내부 논리 모순 교차 검출) | `diagnose.py` (`detect_internal_contradictions`) |
+| **BR-04** (수치 근거성 및 가독성 평가) | **FR-04** (`(Proposed)` 태깅 및 가독성 분석) | `diagnose.py` (`evaluate_rubric`, `analyze_readability`) |
+| **BR-05** (WAF 7대 차원 25개 루브릭 채점) | **FR-05** (7대 차원 25개 항목 100점 채점) | `diagnose.py` (`evaluate_rubric`) |
+| **BR-06** (최신 스택 업그레이드 및 보안 잔존 감사) | **FR-06** (PII, 시크릿, 최신 GCP 스택 감사) | `diagnose.py` (`detect_gcp_upgrade_recommendations`) |
+| **BR-07** (가상 실행 스모크 테스트 지원) | **FR-07** (`--dry-run` 모의 명세 채점 모드) | `diagnose.py` (`get_mock_bundle`) |
+| **BR-08** (평가 리포트 산출 및 4대 라벨링 감사) | **FR-08** (`report.md`, JSON 출력 및 4대 라벨 점검) | `diagnose.py` (`generate_markdown_report`), `report.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (지정 경로 `*.md` 전수 수집 및 계층형 설정) | **NFR-01** (무의존성 결정론적 실행) |
+| **BR-02** (요구 사항 ID 교차 참조 정적 검증) | **NFR-01** (무의존성 결정론적 실행) |
+| **BR-03** (명세 내부 논리 모순 교차 검출) | **NFR-01** (무의존성 결정론적 실행) |
+| **BR-04** (수치 근거성 및 가독성 평가) | **NFR-01** (무의존성 결정론적 실행) |
+| **BR-05** (WAF 7대 차원 25개 루브릭 채점) | **NFR-02** (비대화형 CI/CD 게이트 호환) |
+| **BR-06** (최신 스택 업그레이드 및 보안 잔존 감사) | **NFR-03** (민감 정보 비식별화) |
+| **BR-07** (가상 실행 스모크 테스트 지원) | **NFR-03** (민감 정보 비식별화) |
+| **BR-08** (평가 리포트 산출 및 4대 라벨링 감사) | **NFR-04** (기본 리전 및 거버넌스 규약) |
 
 ---
 

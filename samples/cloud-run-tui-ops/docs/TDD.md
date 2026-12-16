@@ -16,7 +16,7 @@ All contents, designs, and code examples are subject to change, modification, or
 
 # 테스트 설계서 (TDD): Cloud Run 다수 서비스 TUI 운영 및 카나리 롤백 가드 (`cloud-run-tui-ops`)
 
-본 문서는 `cloud-run-tui-ops`의 기능 요구 사항(`FR-01`~`FR-07`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스 상세 명세, 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 비즈니스 요구 사항은 [BRD](BRD.md)에서, 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
+본 문서는 `cloud-run-tui-ops`의 기능 요구 사항(`FR-01`~`FR-07`)과 비기능 요구 사항(`NFR-01`~`NFR-04`)을 검증하기 위한 테스트 전략, 요구 사항 추적성 매핑(`FR/NFR -> TC`), 테스트 케이스 상세 명세, 테스트용 세부 CLI 호출 옵션 명세 및 합격 기준을 정의한다. 시스템 설계와 환경 변수 규격은 [SDD](SDD.md)에서 다룬다.
 
 ---
 
@@ -30,8 +30,10 @@ All contents, designs, and code examples are subject to change, modification, or
 
 ## 2. 테스트 추적성 매핑 (Traceability Matrix: SDD -> TDD)
 
-| SDD 요구 사항 (`FR-*` / `NFR-*`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
-| :--- | :--- | :--- |
+### 2.1 기능 요구 사항 검증 매핑 (`FR` → `TC`)
+
+| 기능 요구 (`FR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
 | **FR-01** (계층형 환경 설정 및 기본 리전 확정) | **TC-01** | `diagnose.py` (`build_parser`, `resolve_runtime_config`) |
 | **FR-02** (로컬 `gcrun` 바이너리 탐지 및 설치 처방) | **TC-02** | `diagnose.py` (`detect_gcrun_binary`) |
 | **FR-03** (Cloud Run 서비스 플릿 및 Advisor 진단) | **TC-03** | `diagnose.py` (`simulate_dry_run_diagnostic`) |
@@ -39,6 +41,11 @@ All contents, designs, and code examples are subject to change, modification, or
 | **FR-05** (서비스별 5xx 오류율 `watch` 경보 판정) | **TC-05** | `diagnose.py` (`simulate_dry_run_diagnostic`) |
 | **FR-06** (표준 `report.md` 저장 및 `--json` 구조화 출력) | **TC-06** | `diagnose.py` (`render_markdown_report`, `main`) |
 | **FR-07** (`gcloud` 처방 명령 내 4대 표준 라벨 주입) | **TC-07** | `diagnose.py` (`STANDARD_LABELS`, `labels_cli_flag`) |
+
+### 2.2 비기능 요구 사항 검증 매핑 (`NFR` → `TC`)
+
+| 비기능 요구 (`NFR`) | 테스트 케이스 (`TC-*`) | 검증 대상 모듈 및 산출물 |
+| :--- | :---: | :--- |
 | **NFR-01** (읽기 전용 최소 권한 및 비파괴 원칙) | **TC-NFR-01** | `diagnose.py` |
 | **NFR-02** (순수 Python 3 표준 라이브러리 실행) | **TC-NFR-02** | `diagnose.py`, `requirements.txt` |
 | **NFR-03** (외부 호출 없는 결정론적 가상 실행) | **TC-NFR-03** | `diagnose.py` (`--dry-run`) |

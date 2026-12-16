@@ -21,13 +21,11 @@ Gemini 및 Vertex AI API 호출 시 발생하는 VPC Service Controls(VPC-SC) �
 
 ## 2. 핵심 비즈니스 요구 사항 (Business Requirements)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** | **계층형 환경 설정 및 감사 조회 범위 확정** | CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 대상 프로젝트, 최근 조회 기간(`DAYS`), 최대 출력 건수(`LIMIT_COUNT`)를 자동 확정하여야 한다. | 필수 (P0) |
-| **BR-02** | **VPC-SC 정책 감사 로그 역추적 및 사유 판정** | Cloud Logging 정책 감사 로그(`cloudaudit.googleapis.com/policy`)에서 거부 UUID, 호출 주체, 대상 서비스 및 거부 사유 코드(`NO_MATCHING_INGRESS_POLICY` 등)를 자동 추출하여 근본 원인을 판정하여야 한다. | 필수 (P0) |
-| **BR-03** | **가상 실행(Dry-run) 기반 무중단 사전 검증** | 실제 Cloud Logging 조회 권한 없이도 `--dry-run` 모드로 내장 모의 거부 사례와 처방 로직을 안전하게 검증하여야 한다. | 필수 (P0) |
-| **BR-04** | **수신 허용 규칙 처방 및 표준 리포트 생성** | 보안 담당자가 즉시 검토 및 적용할 수 있는 `gcloud access-context-manager` 수신 규칙 명령, 문제 해결사 콘솔 URL 및 복습용 표준 리포트(`report.md`)를 자동 생성하여야 한다. | 필수 (P0) |
-| **BR-05** | **사내 거버넌스 4대 필수 라벨링 준수** | 연관 클라우드 인프라 자원 배포 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다. | 필수 (P0) |
+- **BR-01 (계층형 환경 설정 및 감사 조회 범위 확정, 필수 (P0))**: CLI 인자, `.env`, `gcloud config` 및 대화형 번호 선택기 순으로 대상 프로젝트, 최근 조회 기간(`DAYS`), 최대 출력 건수(`LIMIT_COUNT`)를 자동 확정하여야 한다.
+- **BR-02 (VPC-SC 정책 감사 로그 역추적 및 사유 판정, 필수 (P0))**: Cloud Logging 정책 감사 로그(`cloudaudit.googleapis.com/policy`)에서 거부 UUID, 호출 주체, 대상 서비스 및 거부 사유 코드(`NO_MATCHING_INGRESS_POLICY` 등)를 자동 추출하여 근본 원인을 판정하여야 한다.
+- **BR-03 (가상 실행(Dry-run) 기반 무중단 사전 검증, 필수 (P0))**: 실제 Cloud Logging 조회 권한 없이도 `--dry-run` 모드로 내장 모의 거부 사례와 처방 로직을 안전하게 검증하여야 한다.
+- **BR-04 (수신 허용 규칙 처방 및 표준 리포트 생성, 필수 (P0))**: 보안 담당자가 즉시 검토 및 적용할 수 있는 `gcloud access-context-manager` 수신 규칙 명령, 문제 해결사 콘솔 URL 및 복습용 표준 리포트(`report.md`)를 자동 생성하여야 한다.
+- **BR-05 (사내 거버넌스 4대 필수 라벨링 준수, 필수 (P0))**: 연관 클라우드 인프라 자원 배포 시 4대 표준 라벨(`managed-by`, `scenario`, `env`, `created-by`)을 필수로 주입하여 FinOps 비용 추적성을 확보하여야 한다.
 
 ---
 

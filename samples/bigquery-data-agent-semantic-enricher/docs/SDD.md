@@ -126,13 +126,11 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
-| 요구 사항 ID | 구분 | 상세 기준 |
-| :---: | :--- | :--- |
-| **NFR-01** | 비파괴 읽기 전용 경계 (Zero Risk) | 기본 실행은 순수 읽기 전용으로 동작하며, `--apply` 명시 시에도 실제 데이터 레코드 변경 없이 `description` 및 `schema` 필드만 원자적으로 패치한다. |
-| **NFR-02** | 외부 호출 없는 결정론적 가상 실행 | 외부 네트워크나 GCP 권한 없이 `python diagnose.py --dry-run --enrich`로 4개 모의 테이블 점수 산출 및 YAML 생성을 1초 내에 시뮬레이션한다. |
-| **NFR-03** | 대규모 데이터셋 스캔 확장성 | 단일 테이블부터 대규모 데이터 웨어하우스 데이터셋까지 동일한 메타데이터 조회 파이프라인으로 지연 없이 스캔한다. |
-| **NFR-04** | 기본 모델 및 리전 배치 표준 준수 | BigQuery 및 Knowledge Catalog 인프라는 서울 리전(`asia-northeast3`), 시맨틱 추론용 Gemini 모델은 `global` 리전의 `gemini-4-hydrogen`을 기본값으로 적용한다. |
-| **NFR-05** | 실환경 프로젝트 ID 및 PII 비식별화 | 가상 실행 출력과 리포트에는 가명 프로젝트(`sample-project-id`)와 샘플 데이터셋(`cymbal_gold`)만 사용하며 PII를 노출하지 않는다. |
+- **NFR-01 (비파괴 읽기 전용 경계 (Zero Risk))**: 기본 실행은 순수 읽기 전용으로 동작하며, `--apply` 명시 시에도 실제 데이터 레코드 변경 없이 `description` 및 `schema` 필드만 원자적으로 패치한다.
+- **NFR-02 (외부 호출 없는 결정론적 가상 실행)**: 외부 네트워크나 GCP 권한 없이 `python diagnose.py --dry-run --enrich`로 4개 모의 테이블 점수 산출 및 YAML 생성을 1초 내에 시뮬레이션한다.
+- **NFR-03 (대규모 데이터셋 스캔 확장성)**: 단일 테이블부터 대규모 데이터 웨어하우스 데이터셋까지 동일한 메타데이터 조회 파이프라인으로 지연 없이 스캔한다.
+- **NFR-04 (기본 모델 및 리전 배치 표준 준수)**: BigQuery 및 Knowledge Catalog 인프라는 서울 리전(`asia-northeast3`), 시맨틱 추론용 Gemini 모델은 `global` 리전의 `gemini-4-hydrogen`을 기본값으로 적용한다.
+- **NFR-05 (실환경 프로젝트 ID 및 PII 비식별화)**: 가상 실행 출력과 리포트에는 가명 프로젝트(`sample-project-id`)와 샘플 데이터셋(`cymbal_gold`)만 사용하며 PII를 노출하지 않는다.
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: 데이터셋, 테이블, Knowledge Catalog 데이터 스캔 생성 및 패치 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=bigquery-data-agent-semantic-enricher,env=sample,created-by=customer-engineer`).
@@ -141,18 +139,35 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (테이블 설명 감사) | **FR-01** (테이블 메타데이터 설명 전수 검사) | **NFR-01**, **NFR-03** | `diagnose.py` (`inspect_table_descriptions`) |
-| **BR-02** (컬럼 설명 감사) | **FR-02** (컬럼 설명 커버리지 및 축약어 감사) | **NFR-01**, **NFR-03** | `diagnose.py` (`inspect_column_descriptions`) |
-| **BR-03** (프로파일링 검증) | **FR-03** (Knowledge Catalog 데이터 프로파일 통계 연동) | **NFR-01**, **NFR-04** | `diagnose.py` (`inspect_dataplex_profiles`) |
-| **BR-04** (용어집 공식 감사) | **FR-04** (Knowledge Catalog 비즈니스 용어집 수식 감사) | **NFR-01**, **NFR-04** | `diagnose.py` (`inspect_catalog_glossary`) |
-| **BR-05** (준비도 점수화) | **FR-05** (4대 지표 기반 100점 준비도 점수 및 등급 산출) | **NFR-03** | `diagnose.py` (`calculate_readiness_score`) |
-| **BR-06** (지능형 보강 계획) | **FR-06** (Gemini 기반 표준 설명 생성 및 휴리스틱 폴백) | **NFR-04** | `diagnose.py` (`enrich_metadata_with_gemini`) |
-| **BR-07** (용어집 템플릿화) | **FR-07** (Knowledge Catalog 용어집 YAML 매니페스트 생성) | **NFR-04** | `diagnose.py` (`generate_glossary_yaml`) |
-| **BR-08** (스키마 패치 반영) | **FR-08** (`--apply` BigQuery 스키마 메타데이터 원자적 패치) | **NFR-01** | `diagnose.py` (`apply_schema_updates`) |
-| **BR-09** (가상 모의 실행) | **FR-09** (`--dry-run` 결정론적 샘플 기반 스모크 실행) | **NFR-02**, **NFR-05** | `diagnose.py` (`run_mock_diagnosis`) |
-| **BR-10** (자원 거버넌스 라벨링) | **FR-10** (메타데이터 패치 및 가이드 내 4대 표준 라벨 주입) | **NFR-05** | `diagnose.py`, `README.md` |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (테이블 설명 감사) | **FR-01** (테이블 메타데이터 설명 전수 검사) | `diagnose.py` (`inspect_table_descriptions`) |
+| **BR-02** (컬럼 설명 감사) | **FR-02** (컬럼 설명 커버리지 및 축약어 감사) | `diagnose.py` (`inspect_column_descriptions`) |
+| **BR-03** (프로파일링 검증) | **FR-03** (Knowledge Catalog 데이터 프로파일 통계 연동) | `diagnose.py` (`inspect_dataplex_profiles`) |
+| **BR-04** (용어집 공식 감사) | **FR-04** (Knowledge Catalog 비즈니스 용어집 수식 감사) | `diagnose.py` (`inspect_catalog_glossary`) |
+| **BR-05** (준비도 점수화) | **FR-05** (4대 지표 기반 100점 준비도 점수 및 등급 산출) | `diagnose.py` (`calculate_readiness_score`) |
+| **BR-06** (지능형 보강 계획) | **FR-06** (Gemini 기반 표준 설명 생성 및 휴리스틱 폴백) | `diagnose.py` (`enrich_metadata_with_gemini`) |
+| **BR-07** (용어집 템플릿화) | **FR-07** (Knowledge Catalog 용어집 YAML 매니페스트 생성) | `diagnose.py` (`generate_glossary_yaml`) |
+| **BR-08** (스키마 패치 반영) | **FR-08** (`--apply` BigQuery 스키마 메타데이터 원자적 패치) | `diagnose.py` (`apply_schema_updates`) |
+| **BR-09** (가상 모의 실행) | **FR-09** (`--dry-run` 결정론적 샘플 기반 스모크 실행) | `diagnose.py` (`run_mock_diagnosis`) |
+| **BR-10** (자원 거버넌스 라벨링) | **FR-10** (메타데이터 패치 및 가이드 내 4대 표준 라벨 주입) | `diagnose.py`, `README.md` |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) |
+| :--- | :--- |
+| **BR-01** (테이블 설명 감사) | **NFR-01**, **NFR-03** |
+| **BR-02** (컬럼 설명 감사) | **NFR-01**, **NFR-03** |
+| **BR-03** (프로파일링 검증) | **NFR-01**, **NFR-04** |
+| **BR-04** (용어집 공식 감사) | **NFR-01**, **NFR-04** |
+| **BR-05** (준비도 점수화) | **NFR-03** |
+| **BR-06** (지능형 보강 계획) | **NFR-04** |
+| **BR-07** (용어집 템플릿화) | **NFR-04** |
+| **BR-08** (스키마 패치 반영) | **NFR-01** |
+| **BR-09** (가상 모의 실행) | **NFR-02**, **NFR-05** |
+| **BR-10** (자원 거버넌스 라벨링) | **NFR-05** |
 
 ---
 

@@ -21,15 +21,13 @@ Gemini Enterprise 웹 앱 프로젝트와 타 프로젝트 또는 타 조직의 
 
 ## 2. 핵심 비즈니스 요구 사항 (1 BR = 1 Atomic Concern)
 
-| 요구 사항 ID | 요구 사항 명칭 | 상세 설명 | 우선순위 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** | **계층형 환경 설정 및 교차 프로젝트 식별자 탐지** | CLI 인자(`--ge-project`, `--agent-project`, `--engine-id`), `.env`, `gcloud config` 순으로 양측 프로젝트와 Agent Engine ID를 자동 확정하여야 한다. | 필수 (P0) |
-| **BR-02** | **크로스 조직 계보 및 도메인 제한 공유(DRS) 정책 진단** | 양측 프로젝트의 부모 조직(Org ID)을 비교하여 타 조직(Cross-Org) 연동 여부를 판별하고 `constraints/iam.allowedPolicyMemberDomains` 차단 상태를 감사하여야 한다. | 필수 (P0) |
-| **BR-03** | **서비스 에이전트 IAM, 런타임 식별자 및 VPC-SC 경계 감사** | GE 서비스 에이전트의 `roles/aiplatform.user` 바인딩, Agent Engine 리소스 식별자 규격 및 VPC-SC 인그레스 경계 위반 여부를 판정하여야 한다. | 필수 (P0) |
-| **BR-04** | **가상 실행(`--dry-run`) 기반 무과금 사전 검증** | 외부 GCP API 호출 없이 `sample-ge-project` 및 `sample-agent-project` 모의 데이터로 4대 관문 진단을 1초 이내에 검증할 수 있어야 한다. | 필수 (P0) |
-| **BR-05** | **자동화 파이프라인 연계용 JSON 구조화 출력** | `--json` 플래그 지정 시 4대 점검 항목과 `PASS`/`WARN`/`CRITICAL` 상태를 유효한 JSON 포맷으로 표준 출력하여야 한다. | 필수 (P0) |
-| **BR-06** | **복구 처방 명령어, 콘솔 가이드 및 `report.md` 생성** | IAM 바인딩 추가 및 DRS 예외 복구 CLI, Google Cloud Console Bare URL과 종합 진단 매트릭스를 `report.md`로 자동 기록하여야 한다. | 필수 (P0) |
-| **BR-07** | **에이전트 연동 리소스 4대 표준 라벨링 준수** | 에이전트 연동 및 후속 리소스 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-agent-resolver`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입하여야 한다. | 필수 (P0) |
+- **BR-01 (계층형 환경 설정 및 교차 프로젝트 식별자 탐지, 필수 (P0))**: CLI 인자(`--ge-project`, `--agent-project`, `--engine-id`), `.env`, `gcloud config` 순으로 양측 프로젝트와 Agent Engine ID를 자동 확정하여야 한다.
+- **BR-02 (크로스 조직 계보 및 도메인 제한 공유(DRS) 정책 진단, 필수 (P0))**: 양측 프로젝트의 부모 조직(Org ID)을 비교하여 타 조직(Cross-Org) 연동 여부를 판별하고 `constraints/iam.allowedPolicyMemberDomains` 차단 상태를 감사하여야 한다.
+- **BR-03 (서비스 에이전트 IAM, 런타임 식별자 및 VPC-SC 경계 감사, 필수 (P0))**: GE 서비스 에이전트의 `roles/aiplatform.user` 바인딩, Agent Engine 리소스 식별자 규격 및 VPC-SC 인그레스 경계 위반 여부를 판정하여야 한다.
+- **BR-04 (가상 실행(`--dry-run`) 기반 무과금 사전 검증, 필수 (P0))**: 외부 GCP API 호출 없이 `sample-ge-project` 및 `sample-agent-project` 모의 데이터로 4대 관문 진단을 1초 이내에 검증할 수 있어야 한다.
+- **BR-05 (자동화 파이프라인 연계용 JSON 구조화 출력, 필수 (P0))**: `--json` 플래그 지정 시 4대 점검 항목과 `PASS`/`WARN`/`CRITICAL` 상태를 유효한 JSON 포맷으로 표준 출력하여야 한다.
+- **BR-06 (복구 처방 명령어, 콘솔 가이드 및 `report.md` 생성, 필수 (P0))**: IAM 바인딩 추가 및 DRS 예외 복구 CLI, Google Cloud Console Bare URL과 종합 진단 매트릭스를 `report.md`로 자동 기록하여야 한다.
+- **BR-07 (에이전트 연동 리소스 4대 표준 라벨링 준수, 필수 (P0))**: 에이전트 연동 및 후속 리소스 생성 가이드에 4대 표준 라벨(`managed-by=google-cloud-0-to-1`, `scenario=gemini-enterprise-agent-resolver`, `env=sample`, `created-by=customer-engineer`)을 필수로 주입하여야 한다.
 
 ---
 

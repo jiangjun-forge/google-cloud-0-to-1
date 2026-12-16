@@ -100,14 +100,12 @@ sequenceDiagram
 
 ## 4. 비기능 요구 사항 및 거버넌스 규약 (NFR & Governance: 1 NFR = 1 Atomic Concern)
 
-| 요구 사항 ID | 구분 | 상세 기준 |
-| :---: | :--- | :--- |
-| **NFR-01** | 무과금 결정론적 가상 실행 (`--dry-run`) | GCP API 호출이나 비용 발생 없이 내장된 7개 엔터프라이즈 앱 인벤토리와 멀티홉 리니지 시드 데이터로 5초 이내에 전체 5단계 파이프라인을 완주한다. |
-| **NFR-02** | 시크릿 제로 유출 (Zero Secret Leakage) | 콜드라인 버킷 매니페스트나 마크다운 리포트에 평문 API 키, 비밀번호, 베어러 토큰이 기록되지 않도록 정규식 기반 자동 마스킹을 강제한다. |
-| **NFR-03** | 블라스트 반경 안전 게이트 (Blast-Radius Gate) | 활성 자동화 호출자(`is_active=True` 및 비브라우저 호출)에 대해 결정론적 차단 명령어가 확보되지 않으면(`safe_to_dispose=False`) 냉동 아카이빙을 즉시 거부(`ValueError`)한다. |
-| **NFR-04** | 일반 GCP 인프라 서울 리전 기본 배치 | Cloud Run, BigQuery, Cloud Storage, Knowledge Catalog 등 일반 클라우드 인프라는 서울 리전(`asia-northeast3`)을 기본값으로 적용한다. |
-| **NFR-05** | Gemini 글로벌 리전 및 실행 모델 ID 준수 | 시맨틱 임베딩 및 추론 호출은 `global` 리전과 유효 실행 모델 ID(`gemini-4-hydrogen`, `gemini-embedding-001`) 표준을 준수한다. |
-| **NFR-06** | 실환경 프로젝트 ID 및 PII 비식별화 | 가상 실행 및 리포트 출력 시 실환경 프로젝트 ID와 PII를 노출하지 않고 가명(`sample-project-id`)을 적용한다. |
+- **NFR-01 (무과금 결정론적 가상 실행 `--dry-run`)**: GCP API 호출이나 비용 발생 없이 내장된 7개 엔터프라이즈 앱 인벤토리와 멀티홉 리니지 시드 데이터로 5초 이내에 전체 5단계 파이프라인을 완주한다.
+- **NFR-02 (시크릿 제로 유출)**: 콜드라인 버킷 매니페스트나 마크다운 리포트에 평문 API 키, 비밀번호, 베어러 토큰이 기록되지 않도록 정규식 기반 자동 마스킹을 강제한다.
+- **NFR-03 (블라스트 반경 안전 게이트)**: 활성 자동화 호출자(`is_active=True` 및 비브라우저 호출)에 대해 결정론적 차단 명령어가 확보되지 않으면(`safe_to_dispose=False`) 냉동 아카이빙을 즉시 거부(`ValueError`)한다.
+- **NFR-04 (일반 GCP 인프라 서울 리전 기본 배치)**: Cloud Run, BigQuery, Cloud Storage, Knowledge Catalog 등 일반 클라우드 인프라는 서울 리전(`asia-northeast3`)을 기본값으로 적용한다.
+- **NFR-05 (Gemini 글로벌 리전 및 실행 모델 ID 준수)**: 시맨틱 임베딩 및 추론 호출은 `global` 리전과 유효 실행 모델 ID(`gemini-4-hydrogen`, `gemini-embedding-001`) 표준을 준수한다.
+- **NFR-06 (실환경 프로젝트 ID 및 PII 비식별화)**: 가상 실행 및 리포트 출력 시 실환경 프로젝트 ID와 PII를 노출하지 않고 가명(`sample-project-id`)을 적용한다.
 
 ### 거버넌스 및 리소스 표준
 - **4대 필수 라벨 규약**: Cloud Storage Coldline 아카이브 버킷, BigQuery 거버넌스 데이터셋, Knowledge Catalog Aspect 생성 시 다음 4대 표준 라벨을 필수로 주입한다 (`--labels=managed-by=google-cloud-0-to-1,scenario=app-lifecycle-manager,env=sample,created-by=customer-engineer`).
@@ -116,20 +114,39 @@ sequenceDiagram
 
 ## 5. 요구 사항 추적성 매핑 (Traceability Matrix: BRD -> SDD)
 
-| BRD (`BR-*`) | SDD 기능 (`FR-*`) | SDD 비기능 (`NFR-*`) | 구현 파일 및 모듈 |
-| :--- | :--- | :--- | :--- |
-| **BR-01** (시맨틱 중복 생성 방지 게이트) | **FR-01** (코사인 유사도 기반 사전 빌드 중복 차단 게이트) | **NFR-01**, **NFR-05** | `diagnose.py` (`CatalogVectorEngine.pre_build_semantic_gate`) |
-| **BR-02** (앱 카탈로그 및 거버넌스 Aspect 등록) | **FR-02** (Knowledge Catalog 커스텀 엔트리 및 Aspect 등록) | **NFR-04** | `diagnose.py` (`CatalogVectorEngine.register_or_update_aspect`) |
-| **BR-03** (호출 수 및 TTL 기반 4대 코호트 분류) | **FR-03** (Hit-Count 및 TTL 기반 4대 코호트 분류 엔진) | **NFR-01** | `diagnose.py` (`HitCountTTLDetector.evaluate_fleet`) |
-| **BR-04** (BigQuery Graph 멀티홉 리니지 역추적) | **FR-04** (BigQuery Property Graph DDL 및 GQL 쿼리 생성) | **NFR-03**, **NFR-04** | `diagnose.py` (`LineageGraphEngine.build_property_graph_ddl`) |
-| **BR-05** (업스트림 호출자 차단 및 드레이닝) | **FR-05** (업스트림 트리거 차단 및 트래픽 0% 전환 명령 합성) | **NFR-03** | `diagnose.py` (`LineageGraphEngine.analyze_and_sever`) |
-| **BR-06** (비인간 서비스 계정 NHI IAM 회수) | **FR-06** (만료 앱 NHI 서비스 계정 IAM 권한 회수 명령 합성) | **NFR-03** | `diagnose.py` (`LineageGraphEngine.build_nhi_revoke_commands`) |
-| **BR-07** (시크릿 살균 및 Coldline 타임캡슐) | **FR-07** (시크릿 살균 및 Coldline 타임캡슐 매니페스트 생성) | **NFR-02**, **NFR-04** | `diagnose.py` (`CryoArchiver.create_cryo_capsule`) |
-| **BR-08** (60초 부활 스크립트 `rehydrate.sh`) | **FR-08** (60초 원상 복구 부활 스크립트 `rehydrate.sh` 생성) | **NFR-02**, **NFR-04** | `diagnose.py` (`CryoArchiver.generate_rehydrate_script`) |
-| **BR-09** (자연어 시맨틱 복원 검색) | **FR-09** (`CRYO_ARCHIVED` 대상 Search-to-Restore 검색) | **NFR-01**, **NFR-05** | `diagnose.py` (`CatalogVectorEngine.search_to_restore`) |
-| **BR-10** (상위 4% 프로덕션 승격 패키지) | **FR-10** (Cloud Build 승격 패키지 및 5대 보안 하드닝 명세) | **NFR-02**, **NFR-04** | `diagnose.py` (`CryoArchiver.build_graduation_package`) |
-| **BR-11** (FinOps/SecOps 절감 영수증 산출) | **FR-11** (순 절감액 산출 및 `report.md` 영수증 자동 생성) | **NFR-01**, **NFR-06** | `diagnose.py` (`GovernanceReceiptGenerator.render_markdown_report`) |
-| **BR-12** (4대 표준 리소스 라벨링 준수) | **FR-12** (모든 생성 리소스 및 가이드 내 4대 표준 라벨 주입) | **NFR-04**, **NFR-06** | `diagnose.py` (`STANDARD_LABELS`) |
+### 5.1 비즈니스 → 기능 요구 사항 매핑 (`BR` → `FR`, `1:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 기능 요구 사항 (`FR`) | 구현 파일 및 모듈 |
+| :--- | :--- | :--- |
+| **BR-01** (시맨틱 중복 생성 방지 게이트) | **FR-01** (코사인 유사도 기반 사전 빌드 중복 차단 게이트) | `diagnose.py` (`CatalogVectorEngine.pre_build_semantic_gate`) |
+| **BR-02** (앱 카탈로그 및 거버넌스 Aspect 등록) | **FR-02** (Knowledge Catalog 커스텀 엔트리 및 Aspect 등록) | `diagnose.py` (`CatalogVectorEngine.register_or_update_aspect`) |
+| **BR-03** (호출 수 및 TTL 기반 4대 코호트 분류) | **FR-03** (Hit-Count 및 TTL 기반 4대 코호트 분류 엔진) | `diagnose.py` (`HitCountTTLDetector.evaluate_fleet`) |
+| **BR-04** (BigQuery Graph 멀티홉 리니지 역추적) | **FR-04** (BigQuery Property Graph DDL 및 GQL 쿼리 생성) | `diagnose.py` (`LineageGraphEngine.build_property_graph_ddl`) |
+| **BR-05** (업스트림 호출자 차단 및 드레이닝) | **FR-05** (업스트림 트리거 차단 및 트래픽 0% 전환 명령 합성) | `diagnose.py` (`LineageGraphEngine.analyze_and_sever`) |
+| **BR-06** (비인간 서비스 계정 NHI IAM 회수) | **FR-06** (만료 앱 NHI 서비스 계정 IAM 권한 회수 명령 합성) | `diagnose.py` (`LineageGraphEngine.build_nhi_revoke_commands`) |
+| **BR-07** (시크릿 살균 및 Coldline 타임캡슐) | **FR-07** (시크릿 살균 및 Coldline 타임캡슐 매니페스트 생성) | `diagnose.py` (`CryoArchiver.create_cryo_capsule`) |
+| **BR-08** (60초 부활 스크립트 `rehydrate.sh`) | **FR-08** (60초 원상 복구 부활 스크립트 `rehydrate.sh` 생성) | `diagnose.py` (`CryoArchiver.generate_rehydrate_script`) |
+| **BR-09** (자연어 시맨틱 복원 검색) | **FR-09** (`CRYO_ARCHIVED` 대상 Search-to-Restore 검색) | `diagnose.py` (`CatalogVectorEngine.search_to_restore`) |
+| **BR-10** (상위 4% 프로덕션 승격 패키지) | **FR-10** (Cloud Build 승격 패키지 및 5대 보안 하드닝 명세) | `diagnose.py` (`CryoArchiver.build_graduation_package`) |
+| **BR-11** (FinOps/SecOps 절감 영수증 산출) | **FR-11** (순 절감액 산출 및 `report.md` 영수증 자동 생성) | `diagnose.py` (`GovernanceReceiptGenerator.render_markdown_report`) |
+| **BR-12** (4대 표준 리소스 라벨링 준수) | **FR-12** (모든 생성 리소스 및 가이드 내 4대 표준 라벨 주입) | `diagnose.py` (`STANDARD_LABELS`) |
+
+### 5.2 비즈니스 → 비기능 요구 사항 매핑 (`BR` → `NFR`, `M:N`)
+
+| 비즈니스 요구 사항 (`BR`) | 비기능 요구 사항 (`NFR`) | 통제 기준 |
+| :--- | :--- | :--- |
+| **BR-01** (시맨틱 중복 생성 방지 게이트) | **NFR-01**, **NFR-05** | `--dry-run` 5초 이내 완주 및 Gemini `global` 모델 표준 |
+| **BR-02** (앱 카탈로그 및 거버넌스 Aspect 등록) | **NFR-04** | 서울 리전(`asia-northeast3`) 기본 배치 |
+| **BR-03** (호출 수 및 TTL 기반 4대 코호트 분류) | **NFR-01** | 무과금 결정론적 가상 실행 |
+| **BR-04** (BigQuery Graph 멀티홉 리니지 역추적) | **NFR-03**, **NFR-04** | 블라스트 반경 안전 게이트 및 서울 리전 배치 |
+| **BR-05** (업스트림 호출자 차단 및 드레이닝) | **NFR-03** | 활성 호출처 0건 확인 시에만 냉동 허용 |
+| **BR-06** (비인간 서비스 계정 NHI IAM 회수) | **NFR-03** | 블라스트 반경 안전 게이트 |
+| **BR-07** (시크릿 살균 및 Coldline 타임캡슐) | **NFR-02**, **NFR-04** | 시크릿 제로 유출 및 서울 리전 배치 |
+| **BR-08** (60초 부활 스크립트 `rehydrate.sh`) | **NFR-02**, **NFR-04** | 시크릿 참조 살균 및 서울 리전 배치 |
+| **BR-09** (자연어 시맨틱 복원 검색) | **NFR-01**, **NFR-05** | `--dry-run` 검증 및 Gemini 임베딩 모델 표준 |
+| **BR-10** (상위 4% 프로덕션 승격 패키지) | **NFR-02**, **NFR-04** | 시크릿 제로 유출 및 서울 리전 배치 |
+| **BR-11** (FinOps/SecOps 절감 영수증 산출) | **NFR-01**, **NFR-06** | 무과금 가상 실행 및 `sample-project-id` 비식별화 |
+| **BR-12** (4대 표준 리소스 라벨링 준수) | **NFR-04**, **NFR-06** | 서울 리전 배치 및 4대 표준 라벨 거버넌스 |
 
 ---
 
